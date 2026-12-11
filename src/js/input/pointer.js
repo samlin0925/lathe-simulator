@@ -14,20 +14,22 @@ import {compAngle} from '../sim/geometry.js';
 import {IA} from '../render/three/builders.js';
 import {R3} from '../render/three/machine.js';
 import {msg} from '../ui/notify.js';
-import {estop,jog,jogC,measure,setOp,setSpindle,syncManualUI} from '../ui/controls.js';
+import {estop,gripLoosen,gripTighten,jog,jogC,measure,setOp,setSpindle,syncManualUI} from '../ui/controls.js';
 import {DROBTN,droKey} from '../ui/dro.js';
 import {clunk,wheelTick} from '../audio/audio.js';
 import {TW,isTailOp} from '../sim/tailstock.js';
+import {FJ} from '../sim/fourjaw.js';
+import {openTrue,trueText} from '../features/truing.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 let HOVER=null,DRAG=null,LASTHIT=null,MISS=null;
-export const PICK={n:0,at:{},intercept:null,onMiss:null};   // 最近點到的 3D 零件（教學課程用來判斷「點一下○○」）；intercept(id) 回傳 true 就不執行該零件的動作，onMiss() 點到空白處
+export const PICK={n:0,at:{},intercept:null,onMiss:null,care:false};   // care：收工保養的步驟中，切屑盤、床軌、導螺桿才可以點；最近點到的 3D 零件（教學課程用來判斷「點一下○○」）；intercept(id) 回傳 true 就不執行該零件的動作，onMiss() 點到空白處
 function pickIA(e){
   const cv=R3.renderer.domElement,r=cv.getBoundingClientRect();
   ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
   ray.setFromCamera(ptr,R3.cam);
   const hits=ray.intersectObjects(IA,true);
-  for(const h of hits){let o=h.object;while(o&&!o.userData.ia)o=o.parent;if(o&&o.visible!==false&&isVisible(o)){LASTHIT=h;return o;}}
+  for(const h of hits){let o=h.object;while(o&&!o.userData.ia)o=o.parent;if(o&&o.visible!==false&&isVisible(o)&&(PICK.care||!o.userData.ia.care)){LASTHIT=h;return o;}}
   return null;
 }
 function isVisible(o){while(o){if(o.visible===false)return false;o=o.parent;}return true;}
@@ -113,7 +115,10 @@ function clickPart(id,e,uv){
     case 'fdir':msg('進給方向變換手柄：可改變自動進給方向。本模擬固定為向主軸頭（左）進給。','info');break;
     case 'power':$('#bPower').click();break;
     case 'estop':estop();break;
-    case 'key':$('#bKey').click();break;
+    case 'key':popMenu(e,`夾頭扳手（夾緊 ${S.grip}%）`,[
+      {t:S.grip>=100?'鎖緊夾頭｜已鎖緊':'鎖緊夾頭｜轉一下',on:S.grip>=100,f:gripTighten},
+      {t:'放鬆夾頭',f:gripLoosen},
+      {t:'取下扳手',f:()=>$('#bKey').click()}]);break;
     case 'guard':$('#bGuard').click();break;
     case 'coolSw':case 'nozzle':$('#bCool').click();break;
     case 'lamp':case 'lampSw':$('#bLight').click();break;
@@ -129,8 +134,8 @@ function clickPart(id,e,uv){
     case 'speed':popMenu(e,'主軸轉速（變速桿）',SPEEDS.map(v=>({t:`${v} rpm`,on:v===S.N,f:()=>{const sel=$('#selN');sel.value=v;sel.dispatchEvent(new Event('change'));}})));break;
     case 'feed':popMenu(e,S.op==='thread'?'螺距（進給箱）':'進給量（進給箱）',S.op==='thread'?PITCHES.map(v=>({t:`P ${v} mm`,on:v===S.pitch,f:()=>{const s=$('#selP');s.value=v;s.dispatchEvent(new Event('change'));}})):FEEDS.map(v=>({t:`${v.toFixed(2)} mm/rev`,on:v===S.f,f:()=>{const s=$('#selF');s.value=v;s.dispatchEvent(new Event('change'));}})));break;
     case 'post':popMenu(e,'換刀（四方刀座）',Object.entries(OPS).filter(([k,o])=>!['center','drill','ream'].includes(o.tool)).map(([k,o])=>({t:`${o.tn}｜${o.name}`,on:k===S.op,f:()=>setOp(k)})));break;
-    case 'comp':msg(`複式刀座目前偏轉 ${compAngle()}°${S.op==='thread'?'（單側進刀）':S.op==='taper'?'':'（平行床軌）'}。轉動小刀台手輪可讓刀尖沿此方向移動。${S.op==='taper'?'可在右側調整偏轉角 α。':''}`,'info');break;
-    case 'chuck':popMenu(e,'三爪夾頭',[{t:'重新裝夾新料',f:()=>$('#bNew').click()},{t:'游標卡尺量測工件',f:measure}]);break;
+    case 'comp':msg(`複式刀座目前偏轉 ${compAngle()}°${S.op==='thread'?'（單側進刀）':S.op==='taper'?'':'（平行床軌）'}。轉動複式刀座手輪可讓刀尖沿此方向移動。${S.op==='taper'?'可在右側調整偏轉角 α。':''}`,'info');break;
+    case 'chuck':popMenu(e,FJ.on?'四爪夾頭':'三爪夾頭',[{t:'重新裝夾新料',f:()=>$('#bNew').click()},...(FJ.on?[{t:trueText(),on:FJ.done,f:openTrue}]:[]),{t:S.grip>=100?'夾頭扳手｜已鎖緊':`夾頭扳手｜鎖緊（目前 ${S.grip}%）`,on:S.grip>=100,f:gripTighten},{t:'游標卡尺量測工件',f:measure}]);break;
     case 'work':measure();break;
     case 'td':msg(`牙標：${tdRule()}「自動車一刀」會自動對準。`,'info');break;
   }

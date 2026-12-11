@@ -6,7 +6,7 @@ Local development server.
                                    # http://localhost:8000/       (the built single-file app)
   python tools/serve.py 9000       # another port
 
-Why not `python -m http.server`: in development the browser loads ~40 module files at once,
+Why not `python -m http.server`: in development the browser loads ~50 module files at once,
 and the standard server's small connection backlog makes some of them fail on Windows
 (net::ERR_CONNECTION_REFUSED). This server accepts more pending connections and sends
 no-cache headers so a reload always picks up edited files.

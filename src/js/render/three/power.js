@@ -9,6 +9,7 @@ import {sync3D} from './workpiece-mesh.js';
 import {resize3D} from './camera.js';
 import {updLabels} from '../../ui/labels.js';
 import {FOCUS} from '../../ui/cockpit.js';
+import {ACC} from '../../sim/accident.js';
 /* ---------- 省電繪圖：畫面沒有變化時不重繪 3D，並依效能調整解析度 ---------- */
 const PX_MAX=2.4e6;          // 3D 畫布最多約 240 萬像素（避免平板、高解析螢幕負擔過重）
 let R3q=1,R3wake=0,R3last=0,R3ema=16,R3slow=0;
@@ -22,7 +23,7 @@ export function need3D(now){
   if(!R3){R3last=now;return true;}                     // 無 WebGL：仍需更新 2D 放大圖
   const moved=R3.follow||R3.ctl.update();              // 跟隨刀尖時由 render3D 更新控制器
   return moved||now<R3wake||now-R3last>1000||Math.abs(S.rpm)>0.01||S.running||S.halfNut||S.hnWait||S.autoFeed||ST.dirty||FOCUS||
-    (S.coolant&&S.power&&!S.estop)||R3.cool.length>0||R3.chips.some(c=>!c.rest)||R3.pieces.some(p=>!p.rest);
+    (S.coolant&&S.power&&!S.estop)||R3.cool.length>0||R3.chips.some(c=>!c.rest)||R3.pieces.some(p=>!p.rest)||ACC.fx.length>0;
 }
 export function perf3D(now){                                  // 連續繪圖時偵測過慢 → 降低解析度
   const gap=now-R3last;R3last=now;if(!R3)return;

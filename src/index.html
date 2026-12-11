@@ -101,9 +101,9 @@
       <div class="vw" data-w="cw"><div class="vwd" id="vwdX"><svg viewBox="-60 -60 120 120"><circle r="54" fill="none" stroke="#8d989f" stroke-width="7"/><circle r="54" fill="none" stroke="#d6dce0" stroke-width="3"/>
 <g stroke="#9aa4ab" stroke-width="7" stroke-linecap="round"><line x1="0" y1="0" x2="0" y2="-50"/><line x1="0" y1="0" x2="43.3" y2="25"/><line x1="0" y1="0" x2="-43.3" y2="25"/></g>
 <circle r="15" fill="#c3cad0" stroke="#7b868d" stroke-width="3"/><circle cx="0" cy="-48" r="9" fill="#1b1f22"/><circle cx="-3" cy="-51" r="3" fill="#5b646a"/></svg></div><div class="vwl">橫向手輪 X<b id="vwX">Ø0.000</b></div></div>
-      <div class="vw vsm" data-w="cmw" title="小刀台（複式刀座）手輪：每格 0.025 mm，鍵盤 [ ]"><div class="vwd" id="vwdC"><svg viewBox="-60 -60 120 120"><circle r="54" fill="none" stroke="#8d989f" stroke-width="9"/>
+      <div class="vw vsm" data-w="cmw" title="複式刀座手輪：每格 0.025 mm，鍵盤 [ ]"><div class="vwd" id="vwdC"><svg viewBox="-60 -60 120 120"><circle r="54" fill="none" stroke="#8d989f" stroke-width="9"/>
 <g stroke="#9aa4ab" stroke-width="9" stroke-linecap="round"><line x1="0" y1="0" x2="0" y2="-50"/><line x1="0" y1="0" x2="43.3" y2="25"/><line x1="0" y1="0" x2="-43.3" y2="25"/></g>
-<circle r="17" fill="#c3cad0" stroke="#7b868d" stroke-width="3"/><circle cx="0" cy="-48" r="11" fill="#1b1f22"/></svg></div><div class="vwl">小刀台<b id="vwC">0 格</b></div></div>
+<circle r="17" fill="#c3cad0" stroke="#7b868d" stroke-width="3"/><circle cx="0" cy="-48" r="11" fill="#1b1f22"/></svg></div><div class="vwl">複式刀座<b id="vwC">0 格</b></div></div>
     </div>
   </div>
 
@@ -150,12 +150,14 @@
         <h3>開關</h3>
         <div class="tgrid toolbar">
           <button class="tb" id="bPower"><span class="led"></span>總電源</button>
+          <button class="tb warn" id="bGrip" title="用夾頭扳手鎖緊夾頭：每按一次多鎖一些，到 100% 才算鎖緊"><span class="led"></span><span id="tGrip">夾頭：夾緊 30%</span></button>
           <button class="tb warn" id="bKey"><span class="led"></span><span id="tKey">夾頭扳手：插著</span></button>
           <button class="tb" id="bGuard"><span class="led"></span><span id="tGuard">護罩：開</span></button>
           <button class="tb" id="bCool"><span class="led"></span>切削液</button>
           <button class="tb on" id="bLight"><span class="led"></span>工作燈</button>
           <button class="tb" id="bTail"><span class="led"></span>尾座頂心</button>
           <button class="tb on" id="bSound"><span class="led"></span>音效</button>
+          <button class="tb on" id="bHap" title="遊戲手把震動；手機與平板在撞刀時震動"><span class="led"></span>震動回饋</button>
           <button class="tb hide" id="bVW"><span class="led"></span>觸控手輪</button>
         </div>
         <h3>操作</h3>
@@ -163,6 +165,7 @@
           <button class="btn" id="bPrep">一鍵開機準備</button>
           <button class="btn" id="bHome">刀具回原點</button>
           <button class="btn" id="bNew">裝夾新料… <kbd>R</kbd></button>
+          <button class="btn" id="bCare" title="主軸停止、電源關閉後才能收工">收工保養…</button>
           <button class="btn" id="bMeasure">游標卡尺量測 <kbd>M</kbd></button>
           <button class="btn" id="bLabels">零件標示 <kbd>L</kbd></button>
           <button class="btn danger" id="bRestart">⟲ 重新開始</button>
@@ -175,19 +178,29 @@
         <h3>手輪微調</h3>
         <div class="jog" id="jogZ"><span class="jl">Z</span><button data-z="-10">◀10</button><button data-z="-1">◀1</button><button data-z="-0.1">◀.1</button><button data-z="0.1">.1▶</button><button data-z="1">1▶</button><button data-z="10">10▶</button></div>
         <div class="jog" id="jogX" style="margin-top:4px"><span class="jl">X</span><button data-x="-2">進2</button><button data-x="-0.5">進.5</button><button data-x="-0.05">進.05</button><button data-x="0.05">退.05</button><button data-x="0.5">退.5</button><button data-x="2">退2</button></div>
-        <div class="jog" id="jogC" style="margin-top:4px" title="小刀台（複式刀座）"><span class="jl">C</span><button data-c="1">進1</button><button data-c="0.1">進.1</button><button data-c="0.025">進.025</button><button data-c="-0.025">退.025</button><button data-c="-0.1">退.1</button><button data-c="-1">退1</button></div>
+        <div class="jog" id="jogC" style="margin-top:4px" title="複式刀座"><span class="jl">C</span><button data-c="1">進1</button><button data-c="0.1">進.1</button><button data-c="0.025">進.025</button><button data-c="-0.025">退.025</button><button data-c="-0.1">退.1</button><button data-c="-1">退1</button></div>
         <label class="f" style="margin-top:8px">背隙（螺桿間隙）</label>
         <select id="selBL" class="full"><option value="0">無背隙（理想機台）</option><option value="1" selected>一般（橫向約 2 格）</option><option value="2.5">磨耗較大（舊機台）</option></select>
         <div class="hint">手輪換向時會先空轉一段，刀具才移動。刻度環讀的是手輪，DRO 光學尺讀的是滑台實際位置。</div>
+        <h3>後果模式</h3>
+        <div class="tgrid toolbar"><button class="tb" id="bAcc"><span class="led"></span>顯示錯誤操作的後果</button></div>
+        <div class="hint">開啟後，忘了取下夾頭扳手、吃刀過大、車刀撞夾爪或頂心時不再被擋下，而是演出機台、工件、刀具的損壞並顯示事故報告。教學課程中一律關閉。</div>
         <h3>外觀</h3>
         <select id="selPaint" class="full"><option value="ivory">機身顏色：象牙白（新式）</option><option value="green">機身顏色：蘋果綠（學校工場）</option><option value="blue">機身顏色：灰藍色</option></select>
         <div class="author-line" data-noi18n>© 2026 Sam Lin · <a href="mailto:samlin0925@gmail.com">samlin0925@gmail.com</a> · MIT License</div>
-        <div class="howto"><b>操作方式：</b>拖曳下方大手輪或 3D 機台上的手輪轉動；點機台上的零件操作（操作桿、開關、刀座換刀、尾座…）。拖曳空白處旋轉視角、右鍵平移、滾輪縮放。鍵盤：<kbd>←</kbd><kbd>→</kbd> 縱向、<kbd>↑</kbd><kbd>↓</kbd> 進退刀、<kbd>[</kbd><kbd>]</kbd> 小刀台、<kbd>Space</kbd> 自動車一刀、<kbd>Esc</kbd> 急停。</div>
+        <div class="howto"><b>操作方式：</b>拖曳下方大手輪或 3D 機台上的手輪轉動；點機台上的零件操作（操作桿、開關、刀座換刀、尾座…）。拖曳空白處旋轉視角、右鍵平移、滾輪縮放。鍵盤：<kbd>←</kbd><kbd>→</kbd> 縱向、<kbd>↑</kbd><kbd>↓</kbd> 進退刀、<kbd>[</kbd><kbd>]</kbd> 複式刀座、<kbd>Space</kbd> 自動車一刀、<kbd>Esc</kbd> 急停。</div>
       </div>
       <!-- 數據 -->
       <div class="dpane" data-pane="data">
         <div class="sub" id="roNote" style="margin-bottom:8px"></div>
         <div class="readouts" id="readouts"></div>
+        <h3>刀況</h3>
+        <div class="tcond" id="tcond">
+          <div class="wrow"><span class="k">刀尖溫度</span><span class="wbar"><i id="wHeat"></i></span><span class="v" id="wHeatV"></span></div>
+          <div class="wrow"><span class="k">刀具磨耗</span><span class="wbar"><i id="wWear"></i></span><span class="v" id="wWearV"></span></div>
+          <button class="btn" id="bInsert">換刀片</button>
+        </div>
+        <div class="hint" id="wNote"></div>
         <h3>提醒與建議</h3>
         <ul class="warnlist" id="warns"></ul>
       </div>
@@ -266,7 +279,18 @@
         <li><b>水溶性切削液</b>：冷卻效果好，粗車常用。</li>
         <li><b>非水溶性切削油</b>：潤滑性佳，車螺紋、精車常用。</li>
         <li><b>鑄鐵</b>通常乾切削；<b>鋁</b>可用切削液防止積屑刃。</li>
+        <li><b>純銅</b>很黏、容易積屑刃，用切削油潤滑；<b>熱處理鋼</b>用 CBN 刀片時多採乾切削。</li>
         <li>功用：冷卻、潤滑、排屑、防鏽。</li>
+      </ul></div>
+    <div class="card"><h2>常用車削材料</h2>
+      <ul>
+        <li><b>低碳鋼 S20C、中碳鋼 S45C</b>：最常見的機械零件材料，S45C 較硬、切削力較大。開切削液。</li>
+        <li><b>不鏽鋼 SUS304</b>：加工硬化、導熱差，熱集中在刀尖：轉速要低、吃刀不可太淺、一定要開切削液。</li>
+        <li><b>鋁合金 6061</b>：輕、好切，可用高轉速；刀刃要利，加切削液防止積屑刃。</li>
+        <li><b>快削黃銅 C3604</b>：含鉛、切屑碎、表面漂亮，初學者練習很適合。</li>
+        <li><b>純銅 C1100</b>：軟而黏，切屑捲成長條、容易積屑刃；轉速太低表面會拉毛，用切削油。</li>
+        <li><b>灰鑄鐵 FC250</b>：切屑成粉狀，乾切削；黑皮表面硬，第一刀要吃到皮下。</li>
+        <li><b>熱處理鋼（58 HRC）</b>：淬火後很硬，高速鋼刀一碰就崩，要用 CBN 刀片；傳統車床不建議，通常改用研磨。</li>
       </ul></div>
     <div class="card"><h2>車床安全守則</h2>
       <ul>
@@ -299,18 +323,49 @@
   <div class="card narrow" id="quizBox"></div>
 </section>
 </main>
+<div class="modal" id="mTrue"><div class="mbox tj">
+  <h2>四爪夾頭：百分表找正</h2>
+  <div class="sub">四爪單動夾頭的每一支爪各自移動，裝上的工件不會剛好在中心。百分表的測頭壓在工件外徑正上方：用手轉動夾頭，讀值最大的方向就是工件偏過去的那一側。把那一側的爪鎖緊（對面的爪先放鬆），每次調整「兩側讀值差的一半」，直到轉一圈指針擺動小於 0.02 mm（2 格）。</div>
+  <div class="tjrow"><svg id="tjChuck" viewBox="-112 -112 224 224" aria-label="夾頭正視圖"></svg><svg id="tjDial" viewBox="-100 -100 200 200" aria-label="百分表"></svg></div>
+  <div class="hint" style="margin:0">左圖：從尾座方向看夾頭，偏心放大 25 倍顯示；藍色是百分表測頭。點一支爪選取它。</div>
+  <label>用手轉動夾頭（主軸停止）</label><input type="range" id="tjAng" min="0" max="355" step="5" class="full">
+  <div class="tjbtns"><button class="btn sm" data-j="0">第 1 爪朝上</button><button class="btn sm" data-j="1">第 2 爪朝上</button><button class="btn sm" data-j="2">第 3 爪朝上</button><button class="btn sm" data-j="3">第 4 爪朝上</button><button class="btn sm" id="tjZero">百分表歸零</button></div>
+  <div class="tjread" id="tjRead"></div>
+  <label>調整 <b id="tjSel">第 1 爪</b></label>
+  <div class="tjbtns"><select id="tjStep"><option value="0.5">0.5 mm</option><option value="0.1">0.1 mm</option><option value="0.05" selected>0.05 mm</option><option value="0.01">0.01 mm</option></select><button class="btn" id="tjIn">鎖緊這一爪（工件推離這一爪）</button><button class="btn" id="tjOut">放鬆這一爪（工件往這一爪靠）</button></div>
+  <div class="mact"><button class="btn" data-close>關閉</button><button class="big" id="tjDone">完成找正</button></div>
+</div></div>
 <div class="modal" id="mStock"><div class="mbox">
   <h2>裝夾新料</h2>
   <div style="font-size:13px;color:var(--muted)">選擇材料與尺寸，鬆開夾爪換上新的圓棒料。</div>
   <label>材料</label><select id="mMat"></select>
   <label>材料直徑 D（mm，10～100）</label><input type="number" id="mD" min="10" max="100" step="1">
   <label>伸出長度 L（夾頭外，mm，20～250）</label><input type="number" id="mL" min="20" max="250" step="5">
+  <label>夾頭</label><select id="mChuck"><option value="3">三爪自動定心夾頭（裝上就在中心）</option><option value="4">四爪單動夾頭（要用百分表找正）</option></select>
   <div class="presets" id="mPre"><button data-d="20" data-l="60">Ø20 × 60</button><button data-d="25" data-l="90">Ø25 × 90</button><button data-d="30" data-l="80">Ø30 × 80</button><button data-d="40" data-l="100">Ø40 × 100</button><button data-d="50" data-l="120">Ø50 × 120</button><button data-d="80" data-l="150">Ø80 × 150</button></div>
   <div class="mact"><button class="btn" data-close>取消</button><button class="big" id="mStockOk">裝夾</button></div>
 </div></div>
 <div class="modal" id="mConfirm"><div class="mbox">
   <h2 id="mcT"></h2><p id="mcP" style="margin:6px 0 0"></p>
   <div class="mact"><button class="btn" data-close>取消</button><button class="big" id="mcOk">確定</button></div>
+</div></div>
+<div class="modal" id="mPPE"><div class="mbox">
+  <h2>開機前個人防護檢查</h2><p class="ppe-sub">旋轉中的夾頭與工件會把手套、袖口、頭髮捲進去，一瞬間就會出事。逐項確認後打勾：</p>
+  <div class="ppe" id="ppeList">
+    <label><input type="checkbox"><span><b>不戴手套操作旋轉中的機器</b><small>手套被工件或切屑勾住，會連手一起捲進去。也不戴手錶、戒指。</small></span></label>
+    <label><input type="checkbox"><span><b>袖口扣好或穿短袖，不穿寬鬆衣物</b><small>鬆開的袖口、領帶、外套下擺會被旋轉的夾頭或光桿捲住。</small></span></label>
+    <label><input type="checkbox"><span><b>長髮盤起並戴帽</b><small>頭髮靠近旋轉的工件會被捲入。</small></span></label>
+    <label><input type="checkbox"><span><b>戴護目鏡</b><small>切屑和切削液會高速飛出，傷到眼睛。</small></span></label>
+  </div>
+  <div class="mact"><button class="btn" data-close>稍後</button><button class="big" id="ppeOk" disabled>完成檢查</button></div>
+</div></div>
+<div class="modal" id="mAcc"><div class="mbox acc">
+  <h2 id="accT"></h2>
+  <h4>發生了什麼</h4><p id="accWhat"></p>
+  <h4>原因</h4><p id="accWhy"></p>
+  <h4>正確做法</h4><p id="accFix"></p>
+  <h4>模擬維修費用（示意金額）</h4><p id="accCost" class="acc-cost"></p>
+  <div class="mact"><button class="btn" data-close>關閉</button><button class="big" id="accOk">繼續</button></div>
 </div></div>
 <div class="modal" id="mTask"><div class="mbox wide" id="mTaskBox"></div></div>
 <div class="modal" id="mGal"><div class="mbox gal3d">
@@ -328,7 +383,7 @@
     <tr><th>作者</th><td data-noi18n>Sam Lin</td></tr>
     <tr><th>Email</th><td data-noi18n><a href="mailto:samlin0925@gmail.com">samlin0925@gmail.com</a></td></tr>
     <tr><th>授權</th><td><span data-noi18n>MIT License</span></td></tr>
-    <tr><th>版本</th><td data-noi18n>v1.1.2（2026）</td></tr>
+    <tr><th>版本</th><td data-noi18n>v1.2.0（2026）</td></tr>
     <tr><th>使用元件</th><td data-noi18n>three.js（MIT License）</td></tr>
   </table>
   <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">歡迎使用、修改與再發布；請保留作者資訊與授權聲明。</p>

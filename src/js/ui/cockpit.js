@@ -6,16 +6,20 @@ import * as THREE from 'three';
 import {$,$$} from '../core/dom.js';
 import {OPS} from '../data/catalog.js';
 import {S} from '../sim/state.js';
-import {ST} from '../sim/workpiece.js';
 import {startPause} from '../sim/programs.js';
 import {R3} from '../render/three/machine.js';
 import {setCam} from '../render/three/camera.js';
 import {hidePop,popMenu} from '../input/pointer.js';
 import {parts3D} from './labels.js';
-import {FLASH,clearFlash} from './notify.js';
+import {FLASH,clearFlash,updNext} from './notify.js';
 import {estop} from './controls.js';
 import {isTailOp} from '../sim/tailstock.js';
 import {lessonStep} from '../features/lessons.js';
+import {openPPE} from './dialogs.js';
+import {careAck,careDue} from '../features/care.js';
+import {ST,endZ} from '../sim/workpiece.js';
+import {openTrue,trueNeeded} from '../features/truing.js';
+import {fjRunout} from '../sim/fourjaw.js';
 /* ---------- 操作台：面板、下一步提示、零件定位 ---------- */
 const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
 const isPhone=()=>PHONE_MQ.matches;
@@ -72,7 +76,12 @@ export function nextStep(){
   if(D)return {cls:'demo',t:`DEMO「${D.d.name}」步驟 ${D.i}/${D.steps.length}：${D.steps[D.i-1]?D.steps[D.i-1].t:''}`,btn:'停止',act:()=>$('#demoStop').click()};
   if(S.estop)return {cls:'stop',t:'緊急停止中：確認安全後，再按一次「解除急停」',btn:'解除',act:()=>estop()};
   const ls=lessonStep();if(ls)return ls;
+  if(endZ()<=0)return {t:'夾頭上沒有工件：先裝夾新料（按 R）',btn:'裝料',act:()=>$('#bNew').click()};
+  if(careDue())return {t:'上次使用後沒有收工保養：先檢查床軌有沒有切屑、生鏽，油窗的油位夠不夠',btn:'知道了',act:()=>{careAck();updNext();}};
+  if(trueNeeded()&&S.spindle===0&&Math.abs(S.rpm)<1)return {t:`下一步：四爪夾頭要用百分表找正（目前跳動約 ${fjRunout().toFixed(2)} mm）`,part:'ch',btn:'找正',act:()=>openTrue()};
+  if(!S.power&&!S.ppe)return {t:'下一步：開機前個人防護檢查（手套、袖口、頭髮、護目鏡）',btn:'檢查',act:()=>openPPE()};
   if(!S.power)return {t:'下一步：開啟總電源（床腳電氣箱的紅色旋鈕）',part:'el'};
+  if(S.grip<100&&S.spindle===0)return {t:`下一步：用夾頭扳手鎖緊夾頭（目前夾緊 ${S.grip}%，點夾頭上的扳手選「鎖緊」）`,part:S.keyIn?'ck':'ch',btn:'鎖緊',act:()=>$('#bGrip').click()};
   if(S.keyIn)return {t:'下一步：取下夾頭扳手（點夾頭上的紅色扳手）',part:'ck'};
   if(!S.guard)return {t:'下一步：關上夾頭護罩（點橘色透明護罩）',part:'gd'};
   if(S.spindle===0)return {t:'下一步：主軸操作桿扳到「正轉」（下方 ▲ 正轉）',part:'sp'};

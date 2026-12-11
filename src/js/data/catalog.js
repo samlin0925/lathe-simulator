@@ -3,13 +3,17 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 /* ---------- 資料 ---------- */
+/* rho：密度 g/cm³（夾持力計算工件質量與慣量用）；bue：切削速度太低時積屑刃讓表面變粗的倍數（預設 1.5）；
+   hard：熱處理硬化鋼，高速鋼刀一切就崩刃，碳化物也只能低速輕切（實務上用 CBN 刀片） */
 export const MAT={
-  s20c:{raw:'#4a4743',cut:'#d5d9dd',name:'低碳鋼 S20C',kc:2000,vc:{hss:30,carb:150},c1:'#7d858d',c2:'#c3c9cf',chip:'#8e959c',curl:true},
-  s45c:{raw:'#3d3b39',cut:'#cdd2d7',name:'中碳鋼 S45C',kc:2300,vc:{hss:25,carb:120},c1:'#6f7880',c2:'#b8bfc6',chip:'#858c93',curl:true},
-  sus304:{raw:'#9ba0a3',cut:'#e1e4e7',name:'不鏽鋼 SUS304',kc:2600,vc:{hss:15,carb:90},c1:'#8b9298',c2:'#d4d8dc',chip:'#a7adb2',curl:true},
-  al6061:{raw:'#b4b9be',cut:'#eef1f4',name:'鋁合金 6061',kc:800,vc:{hss:90,carb:400},c1:'#a3abb2',c2:'#e9edf0',chip:'#c9d0d6',curl:true},
-  c3604:{raw:'#a3843d',cut:'#efcd70',name:'快削黃銅 C3604',kc:1000,vc:{hss:60,carb:250},c1:'#a8873a',c2:'#ecd58c',chip:'#d4b25a',curl:false},
-  fc250:{raw:'#3a3b3c',cut:'#9a9fa4',name:'灰鑄鐵 FC250',kc:1200,vc:{hss:20,carb:100},c1:'#4f555a',c2:'#8f969c',chip:'#5c6267',curl:false}
+  s20c:{raw:'#4a4743',cut:'#d5d9dd',name:'低碳鋼 S20C',kc:2000,vc:{hss:30,carb:150},c1:'#7d858d',c2:'#c3c9cf',chip:'#8e959c',rho:7.85,curl:true},
+  s45c:{raw:'#3d3b39',cut:'#cdd2d7',name:'中碳鋼 S45C',kc:2300,vc:{hss:25,carb:120},c1:'#6f7880',c2:'#b8bfc6',chip:'#858c93',rho:7.85,curl:true},
+  sus304:{raw:'#9ba0a3',cut:'#e1e4e7',name:'不鏽鋼 SUS304',kc:2600,vc:{hss:15,carb:90},c1:'#8b9298',c2:'#d4d8dc',chip:'#a7adb2',rho:7.93,curl:true},
+  al6061:{raw:'#b4b9be',cut:'#eef1f4',name:'鋁合金 6061',kc:800,vc:{hss:90,carb:400},c1:'#a3abb2',c2:'#e9edf0',chip:'#c9d0d6',rho:2.7,curl:true},
+  c3604:{raw:'#a3843d',cut:'#efcd70',name:'快削黃銅 C3604',kc:1000,vc:{hss:60,carb:250},c1:'#a8873a',c2:'#ecd58c',chip:'#d4b25a',rho:8.5,curl:false},
+  fc250:{raw:'#3a3b3c',cut:'#9a9fa4',name:'灰鑄鐵 FC250',kc:1200,vc:{hss:20,carb:100},c1:'#4f555a',c2:'#8f969c',chip:'#5c6267',rho:7.2,curl:false},
+  c1100:{raw:'#8c4f33',cut:'#eda57c',name:'純銅 C1100',kc:1100,vc:{hss:40,carb:200},c1:'#a8603d',c2:'#f0b48e',chip:'#cf7a4e',rho:8.94,curl:true,bue:1.8},
+  hrc58:{raw:'#2b2e33',cut:'#c2c7cc',name:'熱處理鋼 58 HRC',kc:3500,vc:{hss:5,carb:40},c1:'#5d646b',c2:'#aeb5bb',chip:'#4b5068',rho:7.85,curl:false,hard:true}
 };
 export const OPS={
   turn:{name:'外徑車削',tool:'turn',tn:'外徑車刀',desc:'車刀沿工件軸向往主軸頭方向縱向進給，使外徑變小。每按一次「開始切削」車一刀，直徑減少 2a。'},

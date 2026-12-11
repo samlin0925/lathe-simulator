@@ -13,6 +13,7 @@ import {ST,barLen,toolType} from '../../sim/workpiece.js';
 import {compDir} from '../../sim/compound.js';
 import {boreBarD,geom} from '../../sim/geometry.js';
 import {isTailOp,tailTool} from '../../sim/tailstock.js';
+import {FJ,fjAng,fjJawOff} from '../../sim/fourjaw.js';
 import {screen} from '../detail/canvas2d.js';
 import {addMesh,box,canvasTex,cylX,cylY,cylZ,dialTex,handwheel,leverY,leverZ,mergeStatic,plate,setIA,sph,std,tdTex} from './builders.js';
 import {buildWork} from './workpiece-mesh.js';
@@ -79,12 +80,16 @@ export function init3D(){
   // 煞車踏板
   cylX(G,M.steelD,-40,470,9,-880,205);box(G,M.steelD,-60,-40,-900,-860,170,215);box(G,M.steelD,470,490,-900,-860,170,215);
   /* 切屑盤、防濺擋板 */
-  box(G,M.pan,-40,470,-425,-410,-200,240);box(G,M.pan,-40,470,-425,-370,232,240);box(G,M.pan,-40,-30,-425,-370,-200,240);box(G,M.pan,460,470,-425,-370,-200,240);
+  /* 切屑盤、床軌、導螺桿、進刀桿：只在收工保養的步驟可以點（ia.care，見 pointer.js），平常不會擋住其他零件的提示 */
+  const careIA=(o,id,name,hint)=>{setIA(o,id,name,hint);o.userData.ia.care=true;return o;};
+  const panG=new THREE.Group();G.add(panG);careIA(panG,'pan','切屑盤','收工時清除切屑：用刷子或鉤子，不可以用手');
+  box(panG,M.pan,-40,470,-425,-410,-200,240);box(panG,M.pan,-40,470,-425,-370,232,240);box(panG,M.pan,-40,-30,-425,-370,-200,240);box(panG,M.pan,460,470,-425,-370,-200,240);
   box(G,M.paint,-40,700,-410,-40,-186,-176,3);
   /* 床台 */
   box(G,M.paint,-310,690,-330,-187,-150,150,6);
-  box(G,M.ways,-310,690,-187,-166,96,140);box(G,M.ways,-310,690,-187,-166,-140,-96);
-  box(G,M.ways,-310,690,-187,-172,-80,-56);box(G,M.ways,-310,690,-187,-172,40,64);
+  const waysG=new THREE.Group();G.add(waysG);careIA(waysG,'ways','床軌（導軌）','收工時擦拭、上油');
+  box(waysG,M.ways,-310,690,-187,-166,96,140);box(waysG,M.ways,-310,690,-187,-166,-140,-96);
+  box(waysG,M.ways,-310,690,-187,-172,-80,-56);box(waysG,M.ways,-310,690,-187,-172,40,64);
   for(let x=-200;x<680;x+=110) box(G,M.paint2,x,x+16,-200,-188,-94,94);
   box(G,M.steelD,-300,690,-222,-206,150,157); // 齒條
   /* 導螺桿、進刀桿、操作桿 */
@@ -93,6 +98,7 @@ export function init3D(){
   const lscrew=cylX(G,new THREE.MeshStandardMaterial({map:lsTex,metalness:0.9,roughness:0.3}),-110,660,11,-240,178,24);
   const frod=cylX(G,M.steel,-110,660,9,-275,178,20);
   const crod=cylX(G,M.steel,-110,660,7,-305,178,16);
+  careIA(lscrew,'screw','導螺桿','收工時擦拭、上油');careIA(frod,'screw','進刀桿','收工時擦拭、上油');
   box(G,M.paint,650,695,-330,-210,150,200,4);
   /* 頭座 */
   box(G,M.paint,-325,-85,-187,145,-155,155,12);
@@ -118,15 +124,15 @@ export function init3D(){
   const chuckG=new THREE.Group();G.add(chuckG);
   cylX(chuckG,M.chuck,-70,-18,82,0,0,56);cylX(chuckG,M.chuck,-18,-14,80,0,0,56,82);
   for(let k=0;k<3;k++){const a=k*2*PI/3+PI/3;const h=cylX(chuckG,M.black,-15,-13.5,6,Math.cos(a)*62,Math.sin(a)*62,12);}
-  setIA(chuckG,'chuck','三爪夾頭','點一下：重新裝夾新料（須停車）');
-  const jaws=[];for(let k=0;k<3;k++){const j=new THREE.Group();chuckG.add(j);jaws.push(j);}
+  setIA(chuckG,'chuck','三爪夾頭','點一下：重新裝夾新料、用扳手鎖緊（須停車）');
+  const jaws=[];for(let k=0;k<4;k++){const j=new THREE.Group();chuckG.add(j);jaws.push(j);}
   const workG=new THREE.Group();chuckG.add(workG);
   setIA(workG,'work','工件','停車後點一下：用游標卡尺量測');
   // 夾頭扳手
   const keyG=new THREE.Group();keyG.position.set(-42,0,0);G.add(keyG);
   const kk=new THREE.Group();keyG.add(kk);kk.rotation.x=-PI/4;
   cylY(kk,M.steelD,70,125,7,0,0,12);box(kk,M.red,-60,60,122,138,-8,8,6);
-  setIA(keyG,'key','夾頭扳手','點一下 取下／插上（主軸須停止）');
+  setIA(keyG,'key','夾頭扳手','點一下：鎖緊／放鬆夾頭、取下扳手（主軸須停止）');
   // 夾頭護罩
   const guardG=new THREE.Group();guardG.position.set(-40,0,0);G.add(guardG);
   const gg=new THREE.CylinderGeometry(112,112,104,40,1,true,0,PI);gg.rotateZ(PI/2);
@@ -193,8 +199,8 @@ export function init3D(){
   const carG=new THREE.Group();G.add(carG);
   box(carG,M.paint,-95,95,-166,-138,-150,150,4);
   box(carG,M.paint,-125,98,-335,-150,148,196,8);
-  const aw=handwheel(72,M);aw.position.set(-70,-245,206);carG.add(aw);
-  const awDial=new THREE.Mesh(new THREE.CylinderGeometry(28,28,14,48,1,true),new THREE.MeshStandardMaterial({map:dialTex(100),metalness:0.6,roughness:0.35}));awDial.geometry.rotateX(PI/2);awDial.position.set(-70,-245,201);carG.add(awDial);
+  const aw=handwheel(72,M);aw.position.set(-95,-255,206);carG.add(aw);
+  const awDial=new THREE.Mesh(new THREE.CylinderGeometry(28,28,14,48,1,true),new THREE.MeshStandardMaterial({map:dialTex(100),metalness:0.6,roughness:0.35}));awDial.geometry.rotateX(PI/2);awDial.position.set(-95,-255,201);carG.add(awDial);
   setIA(aw,'aw','縱向進給手輪','拖曳轉動（或滾輪），1 圈 = 25 mm；順時針往尾座');
   const afPiv=new THREE.Group();afPiv.position.set(25,-200,196);carG.add(afPiv);afPiv.add(leverZ(52,M));
   setIA(afPiv,'af','自動進給桿','點一下：停／縱向／橫向自動進給');
@@ -223,8 +229,8 @@ export function init3D(){
   cylX(compG,M.steel,82,110,7,-86,0,12);const cmwP=new THREE.Group();cmwP.rotation.y=PI/2;cmwP.position.set(118,-86,0);compG.add(cmwP);
   const cmw=handwheel(26,M);cmw.scale.set(1,1,0.6);cmwP.add(cmw);
   const cmDial=new THREE.Mesh(new THREE.CylinderGeometry(13,13,8,40,1,true),new THREE.MeshStandardMaterial({map:dialTex(100),metalness:0.6,roughness:0.35}));cmDial.geometry.rotateX(PI/2);cmDial.position.set(0,0,-8);cmwP.add(cmDial);
-  setIA(cmw,'cmw','小刀台手輪（刻度環）','拖曳轉動（或滾輪），每格 0.025 mm；順時針進刀');
-  setIA(compG,'comp','複式刀座（小刀台）','車錐度時偏轉 α 角；車螺紋偏轉 29.5°');
+  setIA(cmw,'cmw','複式刀座手輪（刻度環）','拖曳轉動（或滾輪），每格 0.025 mm；順時針進刀');
+  setIA(compG,'comp','複式刀座','車錐度時偏轉 α 角；車螺紋偏轉 29.5°');
   const postG=new THREE.Group();crossG.add(postG);
   box(postG,M.post,-30,30,-74,22,-30,30,3);
   [[-14,-14],[14,-14],[-14,14],[14,14]].forEach(([a,b])=>cylY(postG,M.steel,22,34,6,a,b,12));
@@ -245,7 +251,7 @@ export function init3D(){
   knTex.wrapS=knTex.wrapT=THREE.RepeatWrapping;
   const workMat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.88,roughness:0.3});
   const pieceGroup=new THREE.Group();scene.add(pieceGroup);
-  mergeStatic(G,new Set([jaws[0],jaws[1],jaws[2],workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,drillG,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
+  mergeStatic(G,new Set([...jaws,workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,drillG,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
   R3={droCv,droTex,droKey:'',renderer,scene,cam,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,drillG,twheel,drillKey:'',carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
       spL1a,spL2a,fbL,fbL2,lscrew,frod,crod,pwr,led,csh,lsh,lampG,bulb,spot,es,esb,chipsC,chipsB,chipMat,coolPts,coolGeo,knTex,workMat,pieceGroup,
       chips:[],cool:[],pieces:[],workMesh:null,knMeshes:[],lastBuild:0,toolKey:'',stage,dummy:new THREE.Object3D(),follow:false,camMode:'op'};
@@ -259,9 +265,18 @@ export function init3D(){
 export function applyPaint(k){const P=PAINTS[k],M=R3.M;M.paint.color.set(P.paint);M.paint2.color.set(P.paint2);M.base.color.set(P.base);M.trim.color.set(P.trim);}
 export function rebuildJaws(){
   const R0=ST.R0;
-  R3.jaws.forEach((j,k)=>{j.children.forEach(o=>o.geometry?.dispose());j.clear();const a=k*2*PI/3+PI/2;j.rotation.x=a;
-    box(j,R3.M.jaw,-14,0,R0,R0+14,-8,8,1.5);box(j,R3.M.jaw,-14,-6,R0+14,R0+26,-8,8,1.5);
-    for(let t=0;t<4;t++) box(j,R3.M.steelD,-6,0,R0-0.01+t*0+0,R0+0.6,-8+t*4,-6.5+t*4);
+  const four=FJ.on;R3.chuckG.userData.ia.name=four?'四爪夾頭':'三爪夾頭';
+  R3.jaws.forEach((j,k)=>{j.children.forEach(o=>o.geometry?.dispose());j.clear();j.visible=four||k<3;if(!j.visible)return;
+    if(four){   // 四爪單動：每支爪各有一根調整螺桿（外緣的方孔），接觸面跟著工件偏心進退
+      const r=R0+fjJawOff(k);j.rotation.x=fjAng(k);
+      box(j,R3.M.jaw,-16,0,r,r+12,-9,9,1.5);box(j,R3.M.jaw,-16,-5,r+12,r+22,-9,9,1.5);box(j,R3.M.jaw,-16,-8,r+22,r+30,-9,9,1.5);
+      for(let t=0;t<4;t++) box(j,R3.M.steelD,-8,0,r-0.01,r+0.6,-9+t*5,-7.5+t*5);
+      cylY(j,R3.M.black,80,83,4.5,-44,0,4);   // 外緣的調整螺桿方孔
+    }else{
+      const a=k*2*PI/3+PI/2;j.rotation.x=a;
+      box(j,R3.M.jaw,-14,0,R0,R0+14,-8,8,1.5);box(j,R3.M.jaw,-14,-6,R0+14,R0+26,-8,8,1.5);
+      for(let t=0;t<4;t++) box(j,R3.M.steelD,-6,0,R0-0.01+t*0+0,R0+0.6,-8+t*4,-6.5+t*4);
+    }
     mergeStatic(j,new Set());
   });
 }

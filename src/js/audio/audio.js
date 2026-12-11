@@ -12,7 +12,7 @@ export function audioStart(){
   try{
     const C=new (window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
     const master=C.createGain();master.gain.value=0.7;master.connect(C.destination);AU.master=master;
-    const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.nb=nb;
     const noise=()=>{const s=C.createBufferSource();s.buffer=nb;s.loop=true;s.start();return s;};
     const flt=(type,f,q)=>{const b=C.createBiquadFilter();b.type=type;b.frequency.value=f;if(q)b.Q.value=q;return b;};
     const gain=()=>{const g=C.createGain();g.gain.value=0;g.connect(master);return g;};
@@ -34,7 +34,7 @@ export function updAudio(){
   set(AU.mg.gain,on&&r>2?0.035+0.06*r/1800:0,0.2);
   set(AU.bp1.frequency,350+r*1.4);set(AU.wg.gain,on&&r>2?0.03+0.07*r/1800:0,0.2);
   const cr=Math.min(1,Math.sqrt(Math.max(0,S.cutRate)/25));
-  const f0={s20c:2500,s45c:2200,sus304:3300,al6061:1600,c3604:2000,fc250:1100}[S.mat]||2200;
+  const f0={s20c:2500,s45c:2200,sus304:3300,al6061:1600,c3604:2000,fc250:1100,c1100:1800,hrc58:3800}[S.mat]||2200;
   set(AU.bp2.frequency,f0*(0.75+0.5*Math.min(1,r/900)));set(AU.lfo.frequency,Math.max(3,r/60*1.5));
   set(AU.cg.gain,on?cr*0.55:0,0.03);
   const c=calc(),hot=c.Vc>c.vrec*1.3||S.op==='part'&&S.f>0.12;
@@ -43,6 +43,22 @@ export function updAudio(){
 }
 export function clunk(){if(!AU.ctx||!AU.on)return;const C=AU.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.1);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.14);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.15);}
 export function beep(){if(!AU.ctx||!AU.on)return;const C=AU.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.frequency.value=2600;g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.07);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.08);}
+/* 撞機聲：一段噪音（高通＋帶通）加幾個不和諧的金屬泛音，快速衰減；k 0～1 = 撞擊強度（音量與長度） */
+export function playCrash(k=1){
+  if(!AU.ctx||!AU.on||document.hidden)return;
+  const C=AU.ctx,t=C.currentTime;if(t-(AU.lastCrash||-9)<0.45)return;AU.lastCrash=t;   // 拖曳手輪連續撞到時不要一直重播
+  const dur=0.3+0.3*k,out=C.createGain();out.gain.value=0.25+0.45*k;out.connect(AU.master);
+  const src=C.createBufferSource();src.buffer=AU.nb;src.playbackRate.value=0.8+0.4*Math.random();
+  const hp=C.createBiquadFilter();hp.type='highpass';hp.frequency.value=600;
+  const bp=C.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1800+800*Math.random();bp.Q.value=0.9;
+  const ng=C.createGain();ng.gain.setValueAtTime(0.9,t);ng.gain.exponentialRampToValueAtTime(0.001,t+dur*0.6);
+  src.connect(hp);hp.connect(bp);bp.connect(ng);ng.connect(out);src.start(t,Math.random());src.stop(t+dur);
+  const th=C.createOscillator(),tg=C.createGain();th.type='sine';th.frequency.setValueAtTime(140,t);th.frequency.exponentialRampToValueAtTime(50,t+0.12);   // 低頻「咚」
+  tg.gain.setValueAtTime(0.8,t);tg.gain.exponentialRampToValueAtTime(0.001,t+0.18);th.connect(tg);tg.connect(out);th.start(t);th.stop(t+0.2);
+  for(const f of [523,1187,1931,2763,3517]){   // 不成整數倍的金屬泛音
+    const o=C.createOscillator(),g=C.createGain();o.type='sine';o.frequency.value=f*(0.97+0.06*Math.random());
+    g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur*(0.4+0.6*Math.random()));o.connect(g);g.connect(out);o.start(t);o.stop(t+dur);}
+}
 let lastTickZ=0,lastTickX=0;
 export function wheelTick(){if(!AU.ctx||!AU.on)return;const zq=Math.round(S.tz/0.5),xq=Math.round(S.tx/0.05);if(zq===lastTickZ&&xq===lastTickX)return;lastTickZ=zq;lastTickX=xq;
   const C=AU.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.value=1800;g.gain.setValueAtTime(0.015,t);g.gain.exponentialRampToValueAtTime(0.0005,t+0.02);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.025);}

@@ -15,6 +15,7 @@ import {hash,tdTex} from './builders.js';
 import {R3,buildDrill,buildTool,toolTipLocal} from './machine.js';
 import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
+import {FJ} from '../../sim/fourjaw.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
   const m=MAT[S.mat],geo=workGeo(ST,m,true);
@@ -145,7 +146,8 @@ export function sync3D(){
   if(ST.dirty&&performance.now()-R3.lastBuild>70) buildWork();
   buildTool();
   R3.chuckG.rotation.x=-S.angle;
-  R3.keyG.visible=S.keyIn;
+  if(FJ.on)R3.workG.position.set(0,FJ.e[0],FJ.e[1]);else R3.workG.position.set(0,0,0);   // 四爪夾頭沒找正時工件偏心（跟著夾頭轉，看得到偏擺）
+  R3.keyG.visible=S.keyIn;R3.keyG.children[0].rotation.y=S.grip/100*PI*1.5;   // 鎖得越緊，T 形把手轉得越多
   R3.guardG.rotation.x=S.guard?0:-1.9;
   R3.carG.position.x=g.az;
   R3.crossG.position.z=-g.ay;

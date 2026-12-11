@@ -9,7 +9,7 @@ import {ST,toolType} from '../sim/workpiece.js';
 import {spinning} from '../sim/cutting.js';
 import {hwPos} from '../sim/compound.js';
 import {nutCheck} from '../sim/thread-dial.js';
-import {moveTool} from '../sim/motion.js';
+import {moveTool,toolChip} from '../sim/motion.js';
 import {runProgram} from '../sim/programs.js';
 import {stepParticles} from '../sim/particles.js';
 import {drawDetail} from '../render/detail/detail-view.js';
@@ -23,6 +23,9 @@ import {updAudio} from '../audio/audio.js';
 import {FOCUS,updFocus} from '../ui/cockpit.js';
 import {updTouchWheels} from '../ui/dock.js';
 import {recTick} from '../features/gallery.js';
+import {padPoll} from '../input/gamepad.js';
+import {stepAccident} from '../sim/accident.js';
+import {wearStep} from '../sim/toolwear.js';
 /* ---------- 主迴圈 ---------- */
 let last=performance.now(),acc=0;
 export function frame(now){
@@ -32,6 +35,7 @@ export function frame(now){
    S.angle+=Math.sign(S.rpm)*Math.min(Math.abs(S.rpm),150)/60*2*PI*dt;}
   const sdt=dt*S.sim,dRev=S.rpm/60*sdt;
   S.rev+=dRev;S.ls+=S.pitch*dRev;
+  padPoll(dt);
   if(S.running) runProgram(sdt);
   else if(S.halfNut){
     if(Math.abs(dRev)>0){const v=S.pitch*dRev;
@@ -44,11 +48,12 @@ export function frame(now){
     else if(S.autoFeed===2){const v=S.f*S.N/60*sdt,dir=toolType()==='bore'?1:-1;const nx=S.tx+dir*v;
       if(dir<0&&nx<-0.5){moveTool(-0.5,S.tz);S.autoFeed=0;syncManualUI();msg('已到中心，橫向自動進給已脫開。','info');}else if(dir>0&&nx>ST.R0){S.autoFeed=0;syncManualUI();}else moveTool(nx,S.tz);}
   }
+  {const ch=wearStep(dt,sdt);if(ch)toolChip(ch);}
   if(S.hnWait&&!S.running) nutCheck();
   S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;
   updAudio();
   stepParticles(dt);
-  step3D(dt);
+  step3D(dt);stepAccident(dt);
   const redraw=(S.view==='sim'||S.view==='parts')&&need3D(now);
   if(redraw){perf3D(now);render3D();}
   if(S.view==='sim') updTouchWheels();

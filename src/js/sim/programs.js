@@ -89,7 +89,7 @@ function buildProgram(){
       for(let i=Math.floor(zB/ST.dz);i<=Math.round(e/ST.dz);i++){ if(ST.r[i]<=0)continue; c=Math.min(c,ST.r[i]-(e-i*ST.dz)*ta);}
       const cn=c-S.a, R=maxRin(zB,e);
       if(cn<Math.max(1.5,minRiIn(zB,e)+1.5)) return '小端直徑已太小，錐度車削完成或請重新裝夾。';
-      // 橫向進到起點 → 小刀台進給車錐度 → 橫向退 3 mm → 小刀台搖回 → 橫向退出
+      // 橫向進到起點 → 複式刀座進給車錐度 → 橫向退 3 mm → 複式刀座搖回 → 橫向退出
       const x0=cn-2*ta,x1=cn+Lt*ta;
       RP(R+3,e+2);F(x0,e+2,fast,false);F(x1,zB,fv,true,true);RP(x1+3,zB);RP(x0+3,e+2,true);RP(R+3,e+2);
       info={D:2*R,a:S.a,len:Lt/Math.cos(S.taper*PI/180),d:2*cn,Db:2*(cn+Lt*ta)};break;}
@@ -135,6 +135,7 @@ function finishProgram(){
 function preflight(){
   if(S.estop) return '緊急停止按鈕已按下，請先解除。';
   if(!S.power) return '請先開啟電源（總開關）。';
+  if(endZ()<=0) return '夾頭上沒有工件：先裝夾新料。';
   if(S.keyIn) return '夾頭扳手還插在夾頭上！開車前務必取下。';
   if(!S.guard) return '請先關上夾頭護罩（安全連鎖）。';
   if(S.spindle===0) return '主軸尚未旋轉，請將主軸操作桿扳至「正轉」。';

@@ -10,16 +10,20 @@ import {setCam} from '../render/three/camera.js';
 import {PICK} from '../input/pointer.js';
 import {clearFlash,log,msg,updNext} from '../ui/notify.js';
 import {syncManualUI,updToolbar} from '../ui/controls.js';
-import {confirmBox,restartAll,syncCondUI} from '../ui/dialogs.js';
+import {confirmBox,openPPE,restartAll,syncCondUI} from '../ui/dialogs.js';
 import {focusPart,showTab} from '../ui/cockpit.js';
 import {calc,updReadouts} from '../ui/readouts.js';
 import {ST,endZ,maxRin} from '../sim/workpiece.js';
 import {PI} from '../core/math.js';
 import {MAT,SPEEDS} from '../data/catalog.js';
+import {abortProg} from '../sim/programs.js';
+import {TASK,setTask,taskUI} from './tasks.js';
+import {isTailOp} from '../sim/tailstock.js';
+import {CARE,careDone,careReset,clearChips,oilOn,scatterChips,unloadWork,wipeDown} from './care.js';
 /* ---------- 互動式教學課程 ----------
    步驟欄位：t 要做什麼（也顯示在上方提示列）、d 說明、why 為什麼、part 聚焦的零件（labels.js 的 id）、cam 視角、
-   pick 點到這個 3D 零件（pointer.js 的 ia id）就完成、done(b) 依機台狀態判斷完成（b 是進入步驟時記下的基準）、
-   bad(b) 回傳提醒文字、how 補充的操作說明、on() 進入步驟時先調整機台（例如把扳手插回去）、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
+   btn／act 上方提示列的按鈕、pick 點到這個 3D 零件（pointer.js 的 ia id）就完成、done(b) 依機台狀態判斷完成（b 是進入步驟時記下的基準）、
+   bad(b) 回傳提醒文字、how 補充的操作說明、fix {ia, f, tip} 點到 ia 裡的 3D 零件就執行 f(id)（收工保養：清切屑、上油……），點到別的零件提醒 tip、on() 進入步驟時先調整機台（例如把扳手插回去）、live() 回傳即時數據（HTML，每 0.25 秒更新）。沒有 pick／done 的步驟是「看完按下一步」。 */
 const zNow=()=>S.tz-(S.dro.inc?S.dro.z0:ST.L0);   // 與 DRO 的 Z 相同（課程中用直徑模式、往復台車刀）
 const xNow=()=>2*S.tx-(S.dro.inc?S.dro.x0:0);      // 與 DRO 的 XØ 相同
 const odEnd=()=>{const e=endZ();return 2*maxRin(e-3,e);};   // 端部外徑（游標卡尺量的值）
@@ -38,7 +42,7 @@ const spinWhy=()=>S.estop?'緊急停止還按著：先按畫面下方的「解�
   S.keyIn?'夾頭扳手還插著：先點紅色扳手把它取下，主軸才轉得起來。':!S.guard?'夾頭護罩沒關：先點橘色護罩把它放下來。':'';
 /* 課程的零件 id（labels.js）對應可以點的 3D 物件（pointer.js 的 ia id）：「看說明」的步驟點到圈起來的零件就算看過了 */
 const PART_IA={hs:['speed'],sl:['speed'],ch:['chuck'],ck:['key'],gd:['guard'],wk:['work'],tl:['post'],tp:['post'],cp:['comp','cmw'],cs:['cw'],cw:['cw'],
-  ap:['af','hn','aw'],aw:['aw'],fl:['af'],hn:['hn'],sp:['sp'],td:['td'],ts:['tail','tw'],es:['estop'],el:['elec','power','coolSw','lampSw'],dr:['dro'],gb:['feed'],lt:['lamp','lampSw'],nz:['nozzle']};
+  ap:['af','hn','aw'],aw:['aw'],fl:['af'],hn:['hn'],sp:['sp'],td:['td'],ts:['tail','tw'],es:['estop'],el:['elec','power','coolSw','lampSw'],dr:['dro'],gb:['feed'],lt:['lamp','lampSw'],nz:['nozzle'],pan:['pan'],wy:['ways'],ls:['screw'],fr:['screw']};
 const READ_HINT='這一步只要看說明，不用操作機台。看完按「下一步 →」繼續。';
 /* 第 6 課重複的動作：縱向車到 Z −40、退刀、進刀到某個直徑 */
 const cutTo40=fin=>({t:'縱向車到 Z −40.00',part:'fl',done:()=>!S.autoFeed&&zNow()<=-39.85&&zNow()>=-40.3,
@@ -64,7 +68,7 @@ const LESSONS=[
         why:'扳手插著就開車，扳手會被高速甩出去，這是車床最常見的重大事故之一。下一課會練習正確的順序。'},
       {t:'點一下工件',part:'wk',pick:'work',d:'工件就是被夾住、要被切削的材料。點工件會用游標卡尺量測，上方提示列會顯示全長與外徑。'},
       {t:'車刀與四方刀座',part:'tp',d:'四方刀座可以同時裝四支車刀，轉一下就能換刀。車刀伸出要短，刀尖要和工件中心一樣高。'},
-      {t:'往復台：帶著車刀走',part:'ap',mark:'往復台',d:'床鞍跨在床軌上，上面依序裝著橫向滑座、小刀台和刀座；床鞍前面掛著護板，縱向手輪和各操作桿都在護板上。床鞍和護板合起來叫往復台，沿著床軌左右移動，車刀就跟著走。'},
+      {t:'往復台：帶著車刀走',part:'ap',mark:'往復台',d:'床鞍跨在床軌上，上面依序裝著橫向滑座、複式刀座（俗稱小刀台）和刀座；床鞍前面掛著護板，縱向手輪和各操作桿都在護板上。床鞍和護板合起來叫往復台，沿著床軌左右移動，車刀就跟著走。'},
       {t:'轉動縱向手輪，讓車刀左右移動',part:'aw',done:b=>Math.abs(S.tz-b.tz)>=5,
         d:'拖曳 3D 機台上的大手輪轉圈，或用畫面下方的「縱向手輪 Z」，也可以把滑鼠移到手輪上滾動滾輪。',
         why:'往復台左右移動的方向叫 Z 軸，和主軸平行，決定車多長。'},
@@ -81,13 +85,19 @@ const LESSONS=[
     ],
     end:'你已經認識車床的主要部位。下一課學怎麼安全地開機、停機。'},
   {id:'l2',no:2,name:'安全與開機',sub:'正確的開機、停機與緊急停止',
+    setup:()=>{S.ppe=false;S.grip=30;},   // 上課要親手做一次個人防護檢查、用扳手鎖緊夾頭
     steps:[
-      {t:'先穿對、戴對',cam:'op',d:'戴護目鏡，穿合身的工作服並扣好袖口，長髮要綁起來。不戴手套，也不戴手錶、戒指。',
+      {t:'先穿對、戴對',cam:'op',done:()=>S.ppe,on:()=>{if(!S.ppe)openPPE();},btn:'檢查',act:()=>openPPE(),
+        d:'開機前做個人防護檢查：不戴手套（也不戴手錶、戒指）、袖口扣好或穿短袖、長髮盤起並戴帽、戴護目鏡。在檢查表上逐項打勾，按「完成檢查」。',
         why:'旋轉的工件會把手套、袖口、頭髮捲進去，這類事故往往一瞬間就發生。'},
       {t:'先找到緊急停止按鈕',part:'es',d:'開機前，先確認紅色緊急停止按鈕的位置。',why:'出事的時候沒有時間找，手要能直接拍到。'},
       {t:'開機前檢查',part:'ow',d:'看頭座正面的油窗，確認潤滑油有油；主軸操作桿要在「停止」；床軌和刀座上不可以放工具、量具或抹布。',
         why:'沒有潤滑油就開車會燒壞軸承和齒輪；操作桿不在停止位置，一開電源主軸就可能突然轉起來。'},
-      {t:'取下夾頭扳手',part:'ck',done:()=>!S.keyIn,d:'工件已經夾好，但扳手還插在夾頭上。點夾頭上的紅色扳手把它取下。',
+      {t:'用扳手鎖緊夾頭',part:'ck',done:()=>S.grip>=100,live:()=>`夾緊程度：<b>${S.grip}%</b>`,
+        bad:()=>!S.keyIn&&S.grip<100?'扳手先不要取下：工件還沒鎖緊。點夾頭，選「夾頭扳手｜鎖緊」會把扳手插回去。':'',
+        d:'新料裝上去時只用手轉緊（夾緊 30%）。點夾頭上的紅色扳手，選「鎖緊夾頭｜轉一下」，鎖到 100%（也可以按「開關」區的「夾頭」按鈕）。',
+        why:'夾頭沒鎖緊，切削力或主軸起動的慣性會讓工件在夾爪裡打滑，甚至整支飛出去。工件伸出越長、吃刀越重，需要的夾持力越大。'},
+      {t:'取下夾頭扳手',part:'ck',done:()=>!S.keyIn,d:'工件已經鎖緊，但扳手還插在夾頭上。點夾頭上的紅色扳手，選「取下扳手」。',
         why:'規矩是「扳手不離手」：夾完立刻取下，手上沒拿著扳手，才可以開車。本機有安全連鎖，扳手插著主軸不會轉，但真的車床不一定有。'},
       {t:'關上夾頭護罩',part:'gd',done:()=>S.guard,d:'點橘色透明護罩，把它放下來。',
         why:'護罩擋住飛出的切屑與切削液。它有安全連鎖：護罩沒關，主軸不能啟動；轉動中打開，主軸會立刻停止。'},
@@ -106,7 +116,7 @@ const LESSONS=[
         why:'解除後主軸不會自己轉起來，要重新扳到正轉，這是為了避免機器突然啟動。'},
       {t:'關機：關閉總電源',part:'el',done:()=>!S.power,d:'再點一次電氣箱的總電源旋鈕把電源關掉。',
         why:'離開機台前一定要停機、斷電，別人才不會誤觸啟動。下課前還要清掉切屑、擦乾淨機台。'},
-      {t:'把順序記起來',d:'開機：取下扳手 → 關護罩 → 開電源 → 主軸正轉。停機：停主軸 → 等它完全停止 → 關電源。'},
+      {t:'把順序記起來',d:'開機：穿戴檢查 → 鎖緊夾頭 → 取下扳手 → 關護罩 → 開電源 → 主軸正轉。停機：停主軸 → 等它完全停止 → 關電源。'},
     ],
     end:'你已經會安全地開機、停機和使用緊急停止。下一課學手輪的刻度和數位顯示器。'},
   {id:'l3',no:3,name:'手輪與刻度',sub:'一格多少、直徑與半徑、背隙、DRO 歸零',
@@ -251,9 +261,37 @@ const LESSONS=[
       {t:'對照圖面檢查',d:'直徑在 Ø45.90～Ø46.10 就合格。長度看肩部的位置：Z 停在 −40.00，肩部就在離端面 40 mm 的地方。最後別忘了清切屑、關電源。',
         why:'實際工作中，每一刀都要確認尺寸，才不會一路錯下去。'},
     ],
-    end:'你已經能照圖面車出一段有公差的外徑。到「任務」分頁做「外徑車削入門」，系統會依圖面評分。下一課「階級軸」製作中。'},
+    end:'你已經能照圖面車出一段有公差的外徑。到「任務」分頁做「外徑車削入門」，系統會依圖面評分。下一課學收工與日常保養。'},
+  {id:'l7',no:7,name:'收工與日常保養',sub:'停機斷電、清切屑、擦拭、上油、刀具歸位、取下工件',keep:true,   // keep：不重新開始，接著剛才用過的機台做
+    setup:()=>{careReset();scatterChips();},
+    steps:[
+      {t:'停止主軸、關閉總電源',part:'el',done:()=>!S.power&&S.spindle===0&&Math.abs(S.rpm)<1,
+        d:'主軸操作桿扳回「■ 停止」，等工件完全停下來，再點電氣箱的總電源旋鈕把電源關掉。已經關好了，這一步會自動完成。',
+        why:'保養時手會伸到夾頭和床軌附近，一定要先停機、斷電，別人也不會誤觸開車。',
+        bad:()=>S.spindle!==0?'先把主軸操作桿扳回「停止」，等它完全停下來。':''},
+      {t:'清除切屑',part:'pan',fix:{ia:['pan','ways'],f:clearChips,tip:'點切屑盤或床軌，把切屑清掉。'},done:()=>CARE.chips,
+        d:'點切屑盤或床軌：用刷子把床軌、往復台上的切屑掃進切屑盤，長的捲屑用切屑鉤撈起來，倒進切屑桶。',
+        why:'切屑又燙又利，邊緣像刀片一樣，<b>不可以用手抓</b>；也不要用壓縮空氣吹，會把細屑吹進床軌縫和眼睛。'},
+      {t:'擦拭床面與滑台',part:'wy',fix:{ia:['ways'],f:wipeDown,tip:'點床軌，把床面擦乾淨。'},done:()=>CARE.wipe,
+        d:'點床軌：用抹布把床軌、往復台、橫向滑座上的切削液和細屑擦乾淨。',
+        why:'切削液留在床軌上會生鏽，細屑夾在滑動面之間會把精密研磨的床軌刮傷。'},
+      {t:'床軌、導螺桿與進刀桿上油',part:'ls',fix:{ia:['ways','screw'],f:oilOn,tip:'點床軌，再點導螺桿或進刀桿上油。'},done:()=>CARE.oilW&&CARE.oilS,
+        d:'用油槍在滑動面薄薄上一層機油：點床軌，再點導螺桿或進刀桿。上過油的地方會閃一下油光。',
+        why:'薄薄一層油可以防鏽，明天往復台也滑得順。油不用多，多了反而會黏住切屑。'},
+      {t:'刀具退回、尾座退到床尾',part:'ts',done:()=>!S.tail&&(isTailOp()?S.tz>=S.qh-0.1:S.tz>=endZ()+8),
+        d:'按「機台」分頁的「刀具回原點」，把車刀退離工件；尾座如果頂著工件，按「尾座頂心」把它退回床尾。',
+        why:'車刀退開，取工件時手才不會碰到刀尖；尾座退到床尾，床軌中段空出來，下次裝料不會撞到。',
+        bad:()=>S.tail?'尾座頂心還頂著工件：按「機台」分頁的「尾座頂心」把它退回。':''},
+      {t:'取下工件、擦拭夾頭',part:'ch',fix:{ia:['chuck','work','key'],f:unloadWork,tip:'點夾頭，把工件取下來。'},done:()=>CARE.chuck,
+        d:'點夾頭：用扳手放鬆夾爪取下工件，再把夾爪和夾頭表面擦乾淨，扳手放回工具架。',
+        why:'工件留在夾頭上過夜，夾爪一直受力；夾爪縫裡的切屑不清掉，下次就夾不正。'},
+      {t:'今日收工完成',cam:'all',on:careDone,
+        d:'機台已經停機斷電、清潔、上油，工件也取下了。明天開機前，記得先看油窗的油位、床軌有沒有生鏽。',
+        why:'每天花五分鐘保養，車床可以用幾十年；精度跑掉的車床，再會車也做不出好零件。'},
+    ],
+    end:'你已經會收工保養。之後每次用完機台，在「機台」分頁按「收工保養」就會帶你做一遍。'},
 ];
-const COMING=['階級軸','尾座作業','錐度、螺紋、切斷','結業任務'];
+const COMING=['階級軸','尾座作業','錐度、螺紋、切斷','結業任務'];   // 第 8 課起，製作中
 const KEY='lathe-lessons';
 export let LESSON=null;   // {L, i, b: 進入步驟時的基準, ok: 本步已完成, fin: 整課完成, warned}
 function doneIds(){try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));}catch(e){return new Set();}}
@@ -264,7 +302,7 @@ function enter(i){
   const L=LESSON;L.i=i;L.ok=false;L.warned='';
   L.b={tz:S.tz,tx:S.tx,pick:PICK.n,flips:S.xFlips,passes:S.passes,meas:S.meas};L.live='';
   L.act=performance.now();L.sig='';L.nudged=false;
-  const st=step();if(st.on)st.on();
+  const st=step();PICK.care=!!st.fix;if(st.on)st.on();
   if(st.part)focusPart(st.part,st.mark);else if(st.cam)setCam(st.cam);
   lessonUI();updNext();
 }
@@ -273,29 +311,40 @@ function go(d){
   if(LESSON.fin){if(d<0){LESSON.fin=false;enter(LESSON.L.steps.length-1);}return;}
   const n=LESSON.i+d;
   if(n<0)return;
-  if(n>=LESSON.L.steps.length){LESSON.fin=true;markDone(LESSON.L.id);log(`完成第 ${LESSON.L.no} 課「${LESSON.L.name}」`,'ok');lessonUI();updNext();return;}
+  if(n>=LESSON.L.steps.length){LESSON.fin=true;PICK.care=false;markDone(LESSON.L.id);log(`完成第 ${LESSON.L.no} 課「${LESSON.L.name}」`,'ok');lessonUI();updNext();return;}
   enter(n);
 }
 export function startLesson(id){
   const L=LESSONS.find(x=>x.id===id);if(!L)return;
+  if(L.keep){   // 收工保養：接著剛才的機台狀態做，只結束 DEMO 與任務
+    const keep=()=>{
+      S.demo=null;abortProg();if(TASK){setTask(null);taskUI();}
+      if(L.setup)L.setup();
+      updToolbar();syncManualUI();clearFlash();
+      LESSON={L,i:0};S.lesson=true;enter(0);showTab('lesson',false);
+      log(`開始第 ${L.no} 課「${L.name}」`,'info');
+    };
+    if(TASK)confirmBox(`第 ${L.no} 課：${L.name}`,'收工保養會結束目前的任務（不交件）。開始嗎？',keep);else keep();
+    return;
+  }
   const run=()=>{
-    restartAll();S.N=450;
+    restartAll();S.N=450;S.grip=100;   // 上課的料已經鎖緊；第 2 課 setup 會改回手轉緊，練習用扳手鎖緊
     if(L.setup)L.setup();
     syncCondUI();updReadouts();updToolbar();syncManualUI();clearFlash();
-    LESSON={L,i:0};enter(0);showTab('lesson',false);
+    LESSON={L,i:0};S.lesson=true;enter(0);showTab('lesson',false);
     log(`開始第 ${L.no} 課「${L.name}」`,'info');
   };
   if(S.demo||S.power||S.cutTime>0)confirmBox(`第 ${L.no} 課：${L.name}`,'機台會回到上課需要的狀態（換上新料、清除操作紀錄）。開始嗎？',run);
   else run();
 }
-export function stopLesson(){LESSON=null;lessonUI();updNext();}
+export function stopLesson(){LESSON=null;S.lesson=false;PICK.care=false;lessonUI();updNext();}
 /* 上方提示列：上課中顯示目前步驟 */
 export function lessonStep(){
   const st=step();if(!st)return null;
   const n=LESSON.L.steps.length,t=`第 ${LESSON.L.no} 課 ${LESSON.i+1}/${n}：${st.t}`;
   if(LESSON.ok)return {cls:'ok',t:`✓ ${st.t}`};
   if(!st.pick&&!st.done)return {cls:'lesson',t,btn:'下一步',act:()=>go(1)};
-  return {cls:'lesson',t,part:st.part,mark:st.mark};
+  return {cls:'lesson',t,part:st.part,mark:st.mark,btn:st.btn,act:st.act};
 }
 /* 每 0.25 秒檢查目前步驟是否完成 */
 function tick(){
@@ -316,16 +365,19 @@ function tick(){
 /* 「看說明」的步驟：點到圈起來的零件就算看過、進到下一步；點到別的東西不動作，只提醒按「下一步」 */
 const readStep=()=>{const st=step();return st&&!LESSON.ok&&!st.pick&&!st.done?st:null;};
 PICK.intercept=id=>{
+  const fx=step();
+  if(fx&&fx.fix&&!LESSON.ok){if(fx.fix.ia.includes(id)){fx.fix.f(id);updNext();}else msg(fx.fix.tip,'info');return true;}   // 保養步驟：點對零件就做保養動作，點到別的零件不執行原本的動作
   const st=readStep();if(!st)return false;
   if(st.part&&(PART_IA[st.part]||[]).includes(id)){LESSON.ok=true;lessonUI();updNext();setTimeout(()=>{if(LESSON&&LESSON.ok&&step()===st)go(1);},900);}
   else msg(READ_HINT,'info');
   return true;
 };
 PICK.onMiss=()=>{if(readStep())msg(READ_HINT,'info');};
+$('#bCare').onclick=()=>startLesson('l7');   // 「機台」分頁的「收工保養」：帶做第 7 課
 setInterval(tick,250);
 /* 面板 */
 const card=(L,ok)=>`<button class="lsn-card${ok?' done':''}" data-l="${L.id}"><span class="lsn-no">${ok?'✓':L.no}</span><span class="lsn-tx"><b>第 ${L.no} 課　${L.name}</b><small>${L.sub}</small></span><span class="lsn-n">${L.steps.length} 步</span></button>`;
-const soon=(t,i)=>`<div class="lsn-card soon"><span class="lsn-no">${i+7}</span><span class="lsn-tx"><b>第 ${i+7} 課　${t}</b><small>製作中</small></span></div>`;
+const soon=(t,i)=>`<div class="lsn-card soon"><span class="lsn-no">${i+LESSONS.length+1}</span><span class="lsn-tx"><b>第 ${i+LESSONS.length+1} 課　${t}</b><small>製作中</small></span></div>`;
 export function lessonUI(){
   const box=$('#lessonBox');if(!box)return;
   if(!LESSON){

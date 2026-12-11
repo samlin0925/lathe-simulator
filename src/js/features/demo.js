@@ -18,6 +18,7 @@ import {syncCondUI} from '../ui/dialogs.js';
 import {TASK,setTask,taskUI} from './tasks.js';
 import {focusStage} from '../ui/mobile.js';
 import {ctrDepth,drillTip,isTailOp,peckPath} from '../sim/tailstock.js';
+import {FJ} from '../sim/fourjaw.js';
 /* ---------- DEMO 示範加工 ---------- */
 export function rAt(pts,d){if(d<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++){const [d1,r1]=pts[i],[d0,r0]=pts[i-1];if(d<=d1)return d1===d0?r1:r0+(r1-r0)*(d-d0)/(d1-d0);}return pts[pts.length-1][1];}
 function pawnR(d){
@@ -92,8 +93,8 @@ export function demoStart(id){
   if(TASK){setTask(null);taskUI();log('已結束加工任務（開始 DEMO）','info');}
   S.demo=null;abortProg();
   Object.assign(S,{mat:d.mat,D:d.D,L:d.L,toolMat:'carb',tail:false,estop:false,autoFeed:0,halfNut:false,hnWait:false,op:'turn',sim:20});
-  $('#selTool').value='carb';newStock(true);
-  Object.assign(S,{power:true,keyIn:false,guard:true,coolant:d.mat!=='fc250',spindle:1});
+  $('#selTool').value='carb';FJ.on=false;newStock(true);
+  Object.assign(S,{power:true,keyIn:false,grip:100,guard:true,coolant:d.mat!=='fc250',spindle:1});
   syncCondUI();opgrid();updToolbar();syncManualUI();
   S.demo={d,steps:demoSteps(d),i:0,E:null};
   if(R3)setCam('work');

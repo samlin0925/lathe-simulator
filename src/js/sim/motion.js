@@ -12,8 +12,15 @@ import {spawnChips} from './particles.js';
 import {R3} from '../render/three/machine.js';
 import {dropPiece3D} from '../render/three/workpiece-mesh.js';
 import {log,msg} from '../ui/notify.js';
+import {playCrash} from '../audio/audio.js';
 import {TASK,taskUI} from '../features/tasks.js';
 import {recCut,recPartOff} from '../features/gallery.js';
+import {crashBuzz} from '../input/haptics.js';
+import {ACC,accidentMode,triggerAccident} from './accident.js';
+import {gripLoad,overhangLD} from './grip.js';
+import {wearMark} from './toolwear.js';
+import {fjRunout,fjTrue} from './fourjaw.js';
+import {MAT} from '../data/catalog.js';
 import {isTailOp,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
@@ -21,25 +28,34 @@ export function blSettle(ax,h,moved){S.gap[ax]=clamp(h-moved,0,blOf(ax));}
 export function blHint(ax,d,mv){
   if(!S.blk||ax==='z'||!d||Math.abs(mv)>1e-9)return;
   const now=performance.now();if(now-S.blTip<20000)return;S.blTip=now;
-  msg(`背隙：手輪換向後，刻度環轉了但${ax==='x'?'橫向滑台':'小刀台'}還沒動。退刀過頭要多退半圈再進刀，從同一方向對刻度。`,'info');
+  msg(`背隙：手輪換向後，刻度環轉了但${ax==='x'?'橫向滑台':'複式刀座'}還沒動。退刀過頭要多退半圈再進刀，從同一方向對刻度。`,'info');
+}
+/* 擋下移動：停止自動進給、顯示訊息；危險（撞刀、吃刀過大等）時播放撞擊聲，k = 撞擊強度 0～1 */
+function halt(t,lv,k){
+  const demo=!!S.demo;stopFeeds();msg(t,lv);   // stopFeeds 會結束 DEMO，先記下
+  if(lv==='danger'&&!demo){playCrash(k??0.7);crashBuzz(k??0.7);}
+  return false;
 }
 export function moveTool(nx,nz){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
   const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0;let removed=0;
   for(let k=1;k<=steps;k++){
     const x=x0+dx*k/steps,z=z0+dz*k/steps;
-    if(tail){const lim=tailLimit(z); if(lim){stopFeeds();msg(lim[0],lim[1]);return false;} if(z>=e&&S.dIn)tailOut();}
-    else{const ob=obstacle(x,z); if(ob){stopFeeds();msg(ob,'danger');return false;}}
+    if(tail){const lim=tailLimit(z); if(lim)return halt(lim[0],lim[1]); if(z>=e&&S.dIn)tailOut();}
+    else{const ob=obstacle(x,z); if(ob)return accidentMode()&&!ACC.broken?triggerAccident('tool',ob):halt(ob,'danger',1);}
     const t=applyTool(x,z,true);
-    if(t.crash){stopFeeds();msg(t.crash,'danger');return false;}
+    if(t.crash)return halt(t.crash,'danger',0.8);
     if(t.rem>1e-7){
-      if(!spinning()){stopFeeds();msg(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger');return false;}
-      if(S.spindle<0){stopFeeds();msg('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');return false;}
+      if(!spinning())return halt(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger',0.35);
+      if(!fjTrue()&&!S.demo)return halt(`四爪夾頭還沒找正（跳動約 ${fjRunout().toFixed(2)} mm）：工件偏擺，車出來會偏心。請停車，用百分表找正後再切削。`,'warn');
+      if(ACC.broken&&!tail)return halt('車刀已崩損，不能再切削！請停車換刀片（數據頁「換刀片」，或重新選一次加工種類）。','warn');
+      if(S.spindle<0)return halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
       if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
-        const c=tailCut(z); if(c){stopFeeds();msg(c[0],c[1]);return false;} }
-      const engage=engagement(x,z);
-      const lim=toolType()==='part'?ST.R0+1:toolType()==='chamfer'?6.5:Math.max(6,ST.R0*0.35);
-      if(engage>lim&&!S.demo){stopFeeds();msg(`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger');return false;}
+        const c=tailCut(z); if(c)return halt(c[0],c[1]); }
+      const [engage,lim,rad]=engagement(x,z);
+      if(engage>lim&&!S.demo){if(accidentMode())return triggerAccident('eject');return halt(rad?`吃刀量過大（徑向 ${rad.toFixed(1)} mm、縱向已切入端面 ${engage.toFixed(1)} mm）！車外徑請分多刀車削；車端面時每刀縱向只進 0.5～2 mm，再橫向進給。`:`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger',Math.min(1,0.6+0.4*(engage/lim-1)));}
+      if(!S.demo&&!tail){const g=gripCheck(x,z,engage);if(g!==true)return g;}
+      if(!tail)wearMark(x,lim>0?engage/lim:0);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else spawnChips(res.rem,x,z);
     }
@@ -48,11 +64,48 @@ export function moveTool(nx,nz){
   if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
 }
+/* 車刀崩刃（toolwear.js 的 wearStep 判定）：一般模式停止進給並標記車刀損壞，後果模式演出崩刀 */
+export function toolChip(why){
+  const t=`車刀崩刃！${why}`;
+  if(accidentMode())return triggerAccident('chip',t);
+  ACC.broken=true;halt(t,'danger',0.6);log('車刀已崩刃，換刀片（數據頁「換刀片」或重新選一次加工種類）後才能繼續切削。','danger');
+  return false;
+}
+/* 夾持力檢查（外徑、仿形、錐度、端面車刀）：負載超過 80 % 黃色警告，超過 100 % 一般模式擋下，後果模式工件鬆脫飛出。
+   伸出長度超過直徑 4 倍又沒用尾座頂住時，每支料提醒一次。回傳 true = 可以繼續 */
+let gripTip=0;
+function gripCheck(x,z,engage){
+  const T=toolType();if(T!=='turn'&&T!=='profile')return true;
+  if(!ST.ldTip&&!S.tail&&S.op!=='face'&&overhangLD()>4){ST.ldTip=true;msg(`伸出過長（伸出 ${endZ().toFixed(0)} mm，約直徑的 ${overhangLD().toFixed(1)} 倍）：請用尾座活頂心頂住工件，否則切削時工件會彎曲、振動，甚至從夾頭被扳出來。`,'warn');}
+  if(engage<=0)return true;
+  const Fc=MAT[S.mat].kc*engage*S.f,ld=gripLoad(Fc,Math.max(x,0)+engage/2,z);
+  if(ld>1){
+    const t=`夾持力不足（夾緊 ${S.grip}%，夾持負載約 ${Number.isFinite(ld)?Math.round(ld*100):'∞'}%）！切削力會把工件從夾頭扳出來。請停車、用夾頭扳手鎖緊夾頭，或減少吃刀量、進給量。`;
+    if(accidentMode())return triggerAccident('grip',t);
+    return halt(t,'danger',0.8);
+  }
+  if(ld>0.8){const now=performance.now();if(now-gripTip>5000){gripTip=now;msg(`夾持負載 ${Math.round(ld*100)}%，快要抓不住工件了：${S.grip<100?'請停車把夾頭鎖緊，':''}或減少吃刀量、進給量。`,'warn');}}
+  return true;
+}
+/* 本步的吃刀量與上限 [mm, mm]。外徑車刀分三種情形：
+   1. 橫向往中心進給、刀前方材料一路連到端面（車端面）：吃刀量是軸向寬度（端面車削深度），
+      切屑斷面和外徑車削同樣是「深度 × 進給」，所以沿用外徑的徑向上限。
+   2. 縱向移動：吃刀量是徑向深度（外徑車削）。但若刀尖右側連續的材料很短（刀尖在端面或段差面上只切入一點點），
+      實際上是整段刀刃貼著端面軸向切入：徑向寬度不限制，只限制軸向切入量 max(2, R0×0.1) mm，
+      避免「X 在外徑內、縱向碰端面再車端面」被誤判為吃刀過大，又能擋下一次縱向切入好幾 mm 的情形。
+   3. 其他橫向移動（工件中段）：不檢查（行為與先前相同）。 */
 function engagement(x,z){
-  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream') return 0;
-  if(T==='chamfer') return Math.max(0,maxRin(z-6,z+6)-Math.max(x,0));   // V 刀成形切削：橫向切入也算
+  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream') return [0,1];
+  if(T==='chamfer') return [Math.max(0,maxRin(z-6,z+6)-Math.max(x,0)),6.5];   // V 刀成形切削：橫向切入也算
   const i=clamp(Math.round(z/ST.dz),0,ST.n-1);
-  return T==='part'?Math.max(0,ST.r[i]-x):Math.max(0,maxRin(z,z+12)-Math.max(x,0))*(S.tx>x+0.01?0:1);
+  if(T==='part') return [Math.max(0,ST.r[i]-x),ST.R0+1];
+  const radLim=Math.max(6,ST.R0*0.35),faceLim=Math.max(2,ST.R0*0.1),nx=Math.max(x,0);
+  const run=(gt)=>{let k=Math.max(0,Math.ceil(z/ST.dz-1e-6));const kz=Math.floor((z+12)/ST.dz+1e-6),k1=Math.min(ST.n-1,kz),a=k;
+    while(k<=k1&&(gt?ST.r[k]>nx+1e-4:ST.r[k]>=nx-1e-3)){k++;} return {len:(k-a)*ST.dz,face:k<=kz&&(k>=ST.n||ST.r[k]<=0)};};
+  if(S.tx>x+0.01){const q=run(true);return [q.face?q.len:0,radLim];}
+  const rad=Math.max(0,maxRin(z,z+12)-nx);
+  if(rad<=radLim) return [rad,radLim];
+  const q=run(false);return q.len<12-ST.dz?[q.len,faceLim,rad]:[rad,radLim];
 }
 function detachCheck(){
   const r=ST.r;let gap=-1;

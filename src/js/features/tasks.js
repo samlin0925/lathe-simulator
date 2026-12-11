@@ -19,6 +19,9 @@ import {opgrid,syncManualUI,updStart,updToolbar} from '../ui/controls.js';
 import {confirmBox,openModal,syncCondUI} from '../ui/dialogs.js';
 import {demoUI,rAt} from './demo.js';
 import {drillTip} from '../sim/tailstock.js';
+import {MASTER_FACE,masterKey,masterLine} from '../data/master-lines.js';
+import {WEAR} from '../sim/toolwear.js';
+import {FJ} from '../sim/fourjaw.js';
 export let TASK=null;   // 進行中的加工任務
 /* ---------- 加工任務與評分 ----------
    尺寸 d 一律從工件自由端（尾座側端面）量起，r 為半徑。od／id 的 lo、hi 是直徑公差（mm），fit 是公差等級（只用來標示），p 是配分。
@@ -42,7 +45,7 @@ const TASKS=[
   {id:'t4',lv:2,name:'錐度銷',sub:'中碳鋼 S45C Ø30 × 70：複式刀座車錐度',mat:'s45c',D:30,L:70,
     prof:[[0,13.25],[20,15],[50,15]],
     feats:[{t:'od',nm:'錐度小端',a:0,b:0,m:0,D:26.5,lo:-0.1,hi:0.1,p:30},{t:'taper',a:2,b:18,ang:5,tol:0.25,p:40},{t:'ra',a:1,b:19,max:1.6,p:30}],
-    tips:['「加工方式」選錐度車削，複式刀座偏轉角 α 設 5°。','用橫向手輪定吃刀深度，再搖小刀台手輪（[ ]）沿錐角進給。','小端 Ø26.50 在端面量；大端會接到 Ø30 外徑，錐長約 20 mm。','tan α = (D − d)／(2ℓ) = (30 − 26.5)／40，α ≈ 5°。']},
+    tips:['「加工方式」選錐度車削，複式刀座偏轉角 α 設 5°。','用橫向手輪定吃刀深度，再搖複式刀座手輪（[ ]）沿錐角進給。','小端 Ø26.50 在端面量；大端會接到 Ø30 外徑，錐長約 20 mm。','tan α = (D − d)／(2ℓ) = (30 − 26.5)／40，α ≈ 5°。']},
   {id:'t8',lv:2,name:'鑽孔與倒角',sub:'鋁合金 Ø30 × 60：中心孔、鑽孔、倒角',mat:'al6061',D:30,L:60,
     prof:[[0,14],[1,15],[45,15]],holes:[[0,25,5,1]],
     feats:[{t:'id',a:0,b:25,D:10,lo:0,hi:0.15,p:35,lx:14,adv:'內徑：先用中心鑽鑽中心孔，鑽頭才不會在端面上滑動偏擺、把孔鑽大。'},
@@ -57,7 +60,7 @@ const TASKS=[
   {id:'t5',lv:3,name:'螺桿 M20×2.5',sub:'中碳鋼 S45C Ø25 × 90：外徑＋外螺紋',mat:'s45c',D:25,L:90,
     prof:[[0,10],[40,10],[40,12.5],[60,12.5]],thread:{a:0,b:30,D:20,P:2.5},
     feats:[{t:'od',nm:'螺紋外徑',a:0,b:30,D:20,lo:-0.3,hi:-0.05,p:20,nolab:true},{t:'len',L:40,d1:20,d2:25,tol:0.3,p:15},{t:'thread',a:0,b:30,D:20,P:2.5,p:45},{t:'ra',a:34,b:40,max:3.2,p:20}],
-    tips:['先車外徑 Ø20、長 40 mm（螺紋外徑通常比公稱小 0.1～0.2 mm）。','「加工方式」選車外螺紋，螺距 2.5，轉速 110 rpm 以下。','每刀用小刀台（[ ]）沿 29.5° 進刀；合半螺帽時對準牙標刻線，不要亂牙。','牙深 0.6134P ≈ 1.53 mm。螺紋車到約 30 mm 就脫開半螺帽，別撞到肩部。']},
+    tips:['先車外徑 Ø20、長 40 mm（螺紋外徑通常比公稱小 0.1～0.2 mm）。','「加工方式」選車外螺紋，螺距 2.5，轉速 110 rpm 以下。','每刀用複式刀座（[ ]）沿 29.5° 進刀；合半螺帽時對準牙標刻線，不要亂牙。','牙深 0.6134P ≈ 1.53 mm。螺紋車到約 30 mm 就脫開半螺帽，別撞到肩部。']},
   {id:'t6',lv:3,name:'軸套',sub:'鋁合金 Ø40 × 60：外徑＋搪孔',mat:'al6061',D:40,L:60,
     prof:[[0,19],[45,19],[45,20],[55,20]],holes:[[0,40,12],[40,55,8]],
     feats:[{t:'id',a:0,b:40,D:24,lo:0,hi:0.1,p:35,lx:12},{t:'od',a:0,b:45,D:38,lo:-0.05,hi:0.05,p:25,lx:32},{t:'len',L:45,d1:38,d2:40,tol:0.3,p:15},{t:'ra',a:0,b:45,max:0.8,p:25}],
@@ -72,13 +75,13 @@ const TASKLV=['','入門','基礎','進階'];
 const TASKFN={od:'外徑',id:'內徑',rai:'內孔粗糙度',len:'肩部位置（自端面）',total:'全長',taper:'錐角 α',thread:'螺紋',knurl:'壓花範圍',ra:'表面粗糙度',depth:'鑽孔深度（全徑）',chamfer:'倒角'};
 const TASKADV={od:'外徑：用 DRO 的 X 對尺寸，最後一刀前先停車量測，再用刻度補足。',id:'內徑：搪孔每刀少量擴孔，接近尺寸時停車量測。',
   len:'長度：接近肩部時改用手輪，看 DRO 的 Z 停刀。',total:'全長：切斷刀寬 3 mm，DRO 的 Z 是刀寬中心，要把半個刀寬算進去。',
-  taper:'錐角：複式刀座偏轉角要設對，並且只用小刀台手輪進給。',thread:'螺紋：每刀都在牙標同一組刻線合半螺帽，進刀到牙深 0.6134P。',
+  taper:'錐角：複式刀座偏轉角要設對，並且只用複式刀座手輪進給。',thread:'螺紋：每刀都在牙標同一組刻線合半螺帽，進刀到牙深 0.6134P。',
   knurl:'壓花：縱向進給要走完整段範圍，壓入深度要夠。',
   depth:'鑽孔深度：設好鑽孔深度再自動鑽孔；手動時看放大圖 A 的「全徑深度」，鑽尖深度要再加上鑽尖長（約 0.3D）。',
   chamfer:'倒角：換 90° 倒角車刀、選好 C 值，在端面自動車一刀；手動時刀尖對準端面，從外徑往內進 C 值。',ra:'表面粗糙度：精車時降低進給量、加大刀鼻半徑，轉速不要太低。',
   rai:'內孔粗糙度：鑽出來的孔壁很粗（約 Ra 6.3），要用鉸刀鉸過；鉸削裕量、轉速、進給量要適當，並加切削油。'};
 /* 安全扣分：這些危險訊息代表操作錯誤（緊急停止本身不算） */
-const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪)/;
+const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊)/;
 export function taskFault(t){
   if(!TASK||!TASK_FAULT.test(t))return;
   const now=performance.now(),L=TASK.faults[TASK.faults.length-1];
@@ -86,6 +89,13 @@ export function taskFault(t){
   TASK.faults.push({t,at:now});taskState();
 }
 function taskBest(){try{return JSON.parse(localStorage.getItem('lathe-task-best'))||{};}catch(e){return {};}}
+/* 每個任務在本機保留前 5 名成績（含日期） */
+function taskTop(){try{return JSON.parse(localStorage.getItem('lathe-task-top'))||{};}catch(e){return {};}}
+function taskTopAdd(id,score,tm){
+  const A=taskTop(),L=A[id]||[],d=new Date(),it={s:score,d:`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`,tm};
+  L.push(it);L.sort((a,b)=>b.s-a.s);A[id]=L.slice(0,5);try{localStorage.setItem('lathe-task-top',JSON.stringify(A));}catch(e){}
+  return {L:A[id],me:A[id].indexOf(it)};
+}
 function tolStr(lo,hi){return Math.abs(lo+hi)<1e-9?`±${hi}`:`${hi>0?'+':''}${hi} / ${lo>0?'+':''}${lo}`;}
 function featName(f){return f.nm||TASKFN[f.t];}
 function featReq(f){
@@ -222,7 +232,7 @@ export function taskUI(){
   const box=$('#taskBox');if(!box)return;
   if(!TASK){const B=taskBest();
     box.innerHTML=`<div class="hint" style="margin:0 0 8px">選一個任務：機台會換上指定的材料，照圖面自己操作車床加工。完成後停車按「交件評分」，依尺寸公差、表面粗糙度與安全操作給分。</div>
-      <div class="demogrid taskgrid">${TASKS.map(t=>`<button data-task="${t.id}"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${B[t.id]!=null?`<em title="最佳成績">★ ${B[t.id]}</em>`:''}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div>`;
+      <div class="demogrid taskgrid">${TASKS.map(t=>`<button data-task="${t.id}"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${B[t.id]!=null?`<em title="${topTitle(t.id)}">★ ${B[t.id]}</em>`:''}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div>`;
     return;}
   const t=TASK.t;
   box.innerHTML=`<div class="taskhd"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${t.name}</div><div class="sub">${t.sub}</div>
@@ -233,6 +243,8 @@ export function taskUI(){
     <h3>提示</h3><ul class="tips">${t.tips.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   taskState();
 }
+function topRec(x){return `${x.s} 分（${x.d}）`;}
+function topTitle(id){const L=taskTop()[id];if(!L||!L.length)return '最佳成績';const s=L.map(x=>T(topRec(x))).join(' / ');return `前 5 名：${s}`;}
 function taskState(){
   const el=$('#tkState');if(!el||!TASK)return;const n=TASK.faults.length;
   el.textContent=TASK.t.part&&TASK.piece?'已切斷：評分會量測切下來的成品。':n?`安全扣分：${n} 次`:'放大圖 A 上的藍色虛線是目標輪廓。';
@@ -253,8 +265,8 @@ export function taskStart(id){
   if(spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能換料開始任務。','warn');return;}
   S.demo=null;abortProg();
   Object.assign(S,{mat:t.mat,D:t.D,L:t.L,spindle:0,autoFeed:0,halfNut:false,hnWait:false,keyIn:true});
-  newStock(true);
-  TASK={t,t0:performance.now(),faults:[],piece:null};
+  FJ.on=false;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
+  TASK={t,t0:performance.now(),faults:[],piece:null};WEAR.peak=WEAR.wear;   // 任務期間的最高刀具磨耗
   syncCondUI();opgrid();updToolbar();syncManualUI();updStart();updReadouts();demoUI();taskUI();
   if(R3&&R3.camMode==='pan')setCam('op');
   log(`任務開始：${t.name}（${MAT[t.mat].name} Ø${t.D} × ${t.L}）`,'info');
@@ -270,16 +282,21 @@ function taskGrade(){
   const sum=rows.reduce((a,r)=>a+r.got,0),nf=TASK.faults.length,pen=Math.min(30,nf*5),score=Math.max(0,sum-pen);
   const sec=Math.round((performance.now()-TASK.t0)/1000),tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
   const B=taskBest();if(B[t.id]==null||score>B[t.id]){B[t.id]=score;try{localStorage.setItem('lathe-task-best',JSON.stringify(B));}catch(e){}}
+  const top=taskTopAdd(t.id,score,tm),say=masterLine(masterKey(score,TASK.faults,rows));
+  const topList=top.L.map((x,i)=>'<li'+(i===top.me?' class="me"':'')+'>'+topRec(x)+'<small>'+(x.tm||'')+'</small></li>').join('');
   const best=B[t.id],cls=score>=60?'ok':'no',grade=score>=90?'優良':score>=60?'合格':'不合格';
   const adv=[...new Set(rows.filter(r=>r.v<2).map(r=>r.f.adv||TASKADV[r.f.t]))];
+  if(WEAR.peak>0.6)adv.push(`刀具磨耗過大（最高約 ${Math.round(WEAR.peak*100)}%），表面會越車越粗：精車前請停車換刀片，轉速依建議切削速度選檔、鋼料開切削液。`);
   if(nf)adv.push('安全：吃刀量要分多刀、刀具不要撞到夾爪或尾座，開車前取下扳手，停車後才量測或變速。');
   $('#mTaskBox').innerHTML=`<h2>評分結果</h2><div class="sub">${t.name}</div>
+    <div class="master"><div class="mface">${MASTER_FACE}</div><div class="msay"><b>老師傅講評</b><p>${say}</p></div></div>
     <div class="gwrap"><span class="gscore ${cls}">${score}</span><span class="gof">/ 100</span><span class="glab ${cls}">${grade}</span></div>
     <table class="t gtb"><tr><th>項目</th><th>要求</th><th>實測</th><th>得分</th></tr>
     ${rows.map(r=>`<tr><td>${featName(r.f)}</td><td>${featReq(r.f)}</td><td class="mono">${r.m}</td><td class="vk v${r.v}">${VK[r.v]} ${r.got}/${r.f.p}</td></tr>`).join('')}</table>
     ${nf?`<h3>安全扣分</h3><ul class="tips">${TASK.faults.map(x=>`<li>${x.t}</li>`).join('')}</ul><div class="hint">每次扣 5 分，最多扣 30 分：共扣 ${pen} 分</div>`:''}
     ${adv.length?`<h3>改進建議</h3><ul class="tips">${adv.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
     <div class="gmeta"><span>用時 ${tm}</span><span>最佳成績 ${best} 分</span></div>
+    <h3>本機前 5 名</h3><ol class="gtop">${topList}</ol>
     <div class="mact"><button class="btn" data-close>關閉</button><button class="big" id="tgAgain">重新領料再做一次</button></div>`;
   openModal('#mTask');
   log(`交件評分：${t.name} ${score} 分（${grade}）`,score>=60?'ok':'warn');
