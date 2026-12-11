@@ -38,9 +38,12 @@ kbd{font-family:var(--mono);font-size:11px;background:#eef1f3;border:1px solid #
 .ro .v{font-family:var(--mono);font-size:19px;font-weight:600;color:#14232b}
 .ro .u{font-size:11px;color:var(--muted);margin-left:3px;font-family:var(--mono)}
 .ro.hot{border-color:#efb3b0;background:#fff5f4}.ro.hot .v{color:var(--red)}
-.tcond{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px 14px;align-items:center}
-@media (max-width:600px){.tcond{grid-template-columns:1fr}}
+/* 兩列上下排、各佔滿寬度（並排時窄面板的進度條會被擠到看不見，英文標籤也會換行疊到數值）；換刀片按鈕在右側跨兩列 */
+.tcond{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
+.tcond #bInsert{grid-column:2;grid-row:1 / span 2}
+@media (max-width:600px){.tcond{grid-template-columns:1fr}.tcond #bInsert{grid-column:auto;grid-row:auto}}
 .wrow{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.wrow .k{white-space:nowrap}
 .wrow .v{font-family:var(--mono);font-weight:600;color:#14232b;text-align:right}
 .wbar{height:10px;border-radius:5px;background:#e6eaed;overflow:hidden}
 .wbar i{display:block;height:100%;width:0;background:#3d9a5b;transition:width .2s}

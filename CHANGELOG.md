@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 修正 Fixed
+- 「數據」分頁的「刀況」兩條進度條並排時，面板較窄就被擠得幾乎看不到，英文標籤還會換行疊到數值；改成上下兩列各佔滿寬度，「換刀片」按鈕放在右側。
+  The two tool-condition bars on the Data tab sat side by side, so in a narrow panel they were squeezed almost out of sight and the English labels wrapped onto the values; they are now stacked full width with the "Change insert" button on the right.
+- 更新 README 截圖（v1.2.0 介面：複式刀座、刀況與夾持讀值、老師傅講評）。
+  Updated the README screenshots to the v1.2.0 interface (compound rest, tool condition and grip readouts, the master's verdict).
+
 ## [1.2.0] - 2026-12-11
 
 ### 新增 Added
