@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### 新增 Added
 - **低畫質（省電）開關**：「設定」分頁「開關」區新增「低畫質（省電）」（預設關，存在本機）。開啟後 3D 畫面解析度上限 1 倍、像素上限約 120 萬、不畫陰影、每秒最多約 30 格，工件圓周分段減少（一般 72→48、螺紋 128→96），切削時重建工件網格的間隔由 70 ms 拉長到 180 ms；作品集的 3D 檢視也一併降低解析度。陰影、解析度與幀率立即生效，反鋸齒在重新整理頁面後才改變。解析度已自動降到最低、畫面仍持續過慢時，會提示一次可以開啟低畫質。
   **Low graphics (power saving) switch**: a new "Low graphics (power saving)" switch under Switches on the Settings tab (off by default, remembered on this device). When on, the 3D view is limited to 1× resolution and about 1.2 megapixels, draws no shadows and runs at most about 30 frames per second; the workpiece uses fewer segments around its circumference (72→48, or 128→96 for threads) and is rebuilt every 180 ms instead of 70 ms while cutting; the parts gallery's 3D viewer also renders at lower resolution. Shadows, resolution and frame rate change at once; anti-aliasing changes after the page is reloaded. If the device stays too slow even after the resolution has been lowered as far as it goes, the app suggests turning the switch on, once.
@@ -147,7 +149,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - 學習內容：37 個零件的 3D 介紹、車床規格、車刀幾何、切削劑、安全守則、計算練習與隨堂測驗。
 - 繁體中文、簡體中文（大陸術語）、English 三種語言，依瀏覽器語系自動切換；`tools/build.py` 產生多語版本。
 
-[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.2.0...HEAD
+[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.0...v1.1.1
