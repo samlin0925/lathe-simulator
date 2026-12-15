@@ -1,0 +1,4 @@
+# Build and test tools (the app itself has no Python dependencies)
+# pip install -r requirements-dev.txt
+opencc-python-reimplemented
+playwright

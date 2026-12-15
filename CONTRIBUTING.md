@@ -21,7 +21,7 @@ You need Python 3.9+ and a recent Chrome, Edge or Chromium. No Node.js.
 ```bash
 git clone https://github.com/samlin0925/lathe-simulator.git
 cd lathe-simulator
-pip install opencc-python-reimplemented playwright
+pip install -r requirements-dev.txt
 python -m playwright install chromium     # skip if Google Chrome is installed
 python tools/build.py                     # generates the dictionaries and ./index.html
 python tools/serve.py                     # http://localhost:8000/src/ = dev page, / = built app
