@@ -103,7 +103,7 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 - **Interactive lessons**: the "Lessons" tab in the panel teaches you from scratch: lathe parts, safety and start-up, handwheels and dials, speeds and feeds, touching off and facing, OD turning (roughing, measuring and finishing to a tolerance from a drawing), and end-of-day care (clearing chips, wiping down, oiling). Each step shows where to click and why, and moves on when you get it right.
 - **Learning content**: a 3D guide to 37 lathe parts, specifications and lathe types, tool geometry, cutting fluids, safety rules; calculation practice (9 problem types) and a quiz.
 - **Single-screen cockpit**: a "next step" bar walks you through start-up; handwheels and key controls sit under the machine, so you never have to scroll. The layout adapts to desktop, tablet and phone (portrait or landscape): on a portrait phone the panel becomes a bottom drawer, in landscape a floating side panel, and it closes itself when you rotate the device. On phones and tablets, "Full screen" also hides the browser's address bar (not supported by Safari on iPhone, where it only enlarges the 3D view).
-- **Power-friendly rendering**: the 3D view is not redrawn while nothing changes (about once a second when idle) and is capped at about 60 fps; static machine parts are merged, cutting draw calls by about 40%; the canvas resolution is limited on high-DPI screens and lowered automatically if the device can't keep up; sound pauses in a background tab — fine to leave open on tablets, phones and classroom PCs.
+- **Power-friendly rendering**: the 3D view is not redrawn while nothing changes (about once a second when idle) and is capped at about 60 fps; static machine parts are merged, cutting draw calls by about 40%; the canvas resolution is limited on high-DPI screens and lowered automatically if the device can't keep up; sound pauses in a background tab — fine to leave open on tablets, phones and classroom PCs. If the 3D view still stutters, turn on **Low graphics (power saving)** on the Settings tab: lower resolution, no shadows, at most 30 fps and a lighter workpiece mesh (the app suggests it when a device stays slow).
 - **Installable and offline**: a PWA you can add to the home screen or install as an app; after one visit online it also works without a connection.
 - **Three languages**: English by default; Traditional Chinese and Simplified Chinese (mainland terminology) are picked automatically from the browser language, anything else gets English; switch any time from the header.
 
@@ -136,7 +136,7 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 | Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
 | Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Settings tab) |
 | Chuck | Click the key on the chuck to tighten or loosen it; with the four-jaw chuck, click the chuck and choose "True with dial indicator" |
-| Panel switches | Settings tab: consequence mode, vibration, backlash; Machine tab: end-of-day care; Data tab: tool condition and "Change insert" |
+| Panel switches | Settings tab: consequence mode, vibration, low graphics (power saving), backlash; Machine tab: end-of-day care; Data tab: tool condition and "Change insert" |
 
 <details>
 <summary><b>Language settings</b></summary>
@@ -315,7 +315,7 @@ This simulator is for teaching. Cutting values come from simplified models and t
 - **互動式教學課程**：面板的「教學」分頁從零帶你學：認識車床、安全與開機、手輪與刻度、轉速與進給、對刀與端面車削、外徑車削（照圖粗車、量測、精車到公差）、收工與日常保養（清屑、擦拭、上油）。每一步告訴你要點哪裡、為什麼，做對了自動進到下一步。
 - **學習內容**：37 個零件的 3D 介紹、車床規格與種類、車刀幾何、切削劑、安全守則；9 種題型的計算練習與隨堂測驗。
 - **單畫面操作台**：下一步提示會帶你完成開機流程，手輪與常用開關都在畫面下方，不用捲動頁面。電腦、平板、手機（直立或橫向）都會依螢幕大小自動調整版面：手機直立時面板改為底部抽屜，橫向時改為右側浮動面板，轉向時會自動收起面板。在手機、平板上按「全螢幕」會收掉瀏覽器網址列（iPhone 的 Safari 不支援，只會放大 3D 畫面）。
-- **省電繪圖**：畫面沒有變化時不重繪 3D（閒置約每秒 1 次），最高約 60 fps；不動的機台零件合併繪製，減少約四成繪圖指令；高解析螢幕會限制畫布像素，效能不足時自動降低解析度；切到背景分頁時暫停音效，適合在平板、手機或教室電腦上長時間開著。
+- **省電繪圖**：畫面沒有變化時不重繪 3D（閒置約每秒 1 次），最高約 60 fps；不動的機台零件合併繪製，減少約四成繪圖指令；高解析螢幕會限制畫布像素，效能不足時自動降低解析度；切到背景分頁時暫停音效，適合在平板、手機或教室電腦上長時間開著。如果 3D 畫面還是卡頓，可在「設定」分頁開啟 **低畫質（省電）**：降低解析度、關閉陰影、最多約 30 fps、工件網格較精簡（裝置持續太慢時程式也會提示）。
 - **可安裝、可離線**：支援 PWA，可以「加到主畫面」或安裝成應用程式；線上開啟過一次後，沒有網路也能使用。
 - **三種語言**：預設英文；繁體中文、简体中文（使用中國大陸慣用術語，如卡盤、絲槓、鏜孔）依瀏覽器語系自動切換，其他語系一律英文；右上角可手動切換。
 
@@ -348,7 +348,7 @@ python -m http.server 8000
 | 鍵盤 | `←` `→` 縱向移動、`↑` `↓` 進刀／退刀、`[` `]` 複式刀座、`Space` 自動車一刀、`Esc` 緊急停止、`R` 裝夾新料、`M` 量測、`L` 零件標示 |
 | 遊戲手把 | 左搖桿縱向手輪、右搖桿進刀／退刀、十字鍵微調一格、`LB` `RB` 複式刀座、`LT` `RT` 倍率 ×1／×10／×100、`A` 自動車一刀、`B` 緊急停止、`X` 量測、`Y` 零件標示；切削與撞刀時手把會震動（「設定」分頁可關閉「震動回饋」） |
 | 夾頭 | 點夾頭上的扳手鎖緊／放鬆；四爪夾頭點夾頭選「百分表找正」 |
-| 面板開關 | 「設定」分頁：後果模式、震動回饋、背隙；「機台」分頁：收工保養；「數據」分頁：刀況與換刀片 |
+| 面板開關 | 「設定」分頁：後果模式、震動回饋、低畫質（省電）、背隙；「機台」分頁：收工保養；「數據」分頁：刀況與換刀片 |
 
 <details>
 <summary><b>語言設定</b></summary>

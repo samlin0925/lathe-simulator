@@ -29,6 +29,7 @@ import {PR,nextProb} from '../features/practice.js';
 import {QZ,newQuiz} from '../features/quiz.js';
 import {DRILLS,REAMERS,isTailOp,tailHome} from '../sim/tailstock.js';
 import {HAP,rumble,setHaptics} from '../input/haptics.js';
+import {GFX,setLowGfx} from '../render/three/quality.js';
 import {ACC,accidentMode,repairTool,setAccident,triggerAccident} from '../sim/accident.js';
 import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
@@ -163,6 +164,8 @@ export function bind(){
   $('#bAcc').classList.toggle('on',ACC.on);$('#bAcc').onclick=()=>{setAccident(!ACC.on);$('#bAcc').classList.toggle('on',ACC.on);
     msg(ACC.on?'後果模式已開啟：錯誤操作不再被擋下，會演出機台、工件或刀具的損壞（教學課程中不會發生）。':'後果模式已關閉：安全連鎖會擋下錯誤操作。',ACC.on?'warn':'info');};
   $('#bHap').classList.toggle('on',HAP.on);$('#bHap').onclick=()=>{setHaptics(!HAP.on);$('#bHap').classList.toggle('on',HAP.on);if(HAP.on)rumble(0.3,0.3,120);};
+  $('#bLowGfx').classList.toggle('on',GFX.low);$('#bLowGfx').onclick=()=>{setLowGfx(!GFX.low);$('#bLowGfx').classList.toggle('on',GFX.low);
+    msg(GFX.low?'低畫質（省電）已開啟：降低解析度、關閉陰影、每秒最多 30 格。邊緣鋸齒要重新整理頁面後才會改變。':'低畫質已關閉，恢復標準畫質。邊緣平滑（反鋸齒）要重新整理頁面後才會恢復。','info');};
   $('#droBtns').onclick=e=>{const b=e.target.closest('[data-d]');if(b)droKey(b.dataset.d);};
   $('#droSet').onclick=()=>droKey('xset');
   $$('.toolbar .tb,.toolbar .seg button,.toolbar .estop').forEach(b=>b.addEventListener('click',()=>clunk()));

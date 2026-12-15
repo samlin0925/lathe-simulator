@@ -56,21 +56,25 @@ export function parts3D(){
 let PSEL=null;
 export function updLabels(){
   const inParts=S.view==='parts',host=inParts?$('#labelsP'):$('#labels');
-  const other=inParts?$('#labels'):$('#labelsP');other.innerHTML='';
-  if(!inParts&&!S.labels){host.innerHTML='';return;}
-  let list=parts3D();
-  if(!inParts) list=list.filter(p=>['hs','ch','wk','tl','tp','cp','cs','cw','sd','ap','aw','fl','hn','sp','ts','ls','fr','gb','es','el','ck','bd'].includes(p.id)&&(p.id!=='ck'||S.keyIn));
-  const cv=R3.renderer.domElement,w=cv.clientWidth,h=cv.clientHeight,all=parts3D();
-  if(host.children.length!==list.length){
-    host.innerHTML=list.map(p=>inParts?`<div class="lbl num" data-id="${p.id}"><b>${all.findIndex(x=>x.id===p.id)+1}</b></div>`:`<div class="lbl"><i></i><span>${p.name}</span></div>`).join('');
+  const other=inParts?$('#labels'):$('#labelsP');if(other.firstChild)other.innerHTML='';
+  if(!inParts&&!S.labels){if(host.firstChild)host.innerHTML='';return;}
+  const all=parts3D();
+  const list=inParts?all:all.filter(p=>SIM_LBL.has(p.id)&&(p.id!=='ck'||S.keyIn));
+  const cv=R3.renderer.domElement,w=cv.clientWidth,h=cv.clientHeight,v=_v;
+  const key=list.map(p=>p.id).join();
+  if(host.children.length!==list.length||host._key!==key){host._key=key;
+    host.innerHTML=list.map(p=>inParts?`<div class="lbl num" data-id="${p.id}"><b>${all.indexOf(p)+1}</b></div>`:`<div class="lbl"><i></i><span>${p.name}</span></div>`).join('');
   }
-  list.forEach((p,i)=>{const el=host.children[i];let v;
-    if(p.id==='nz'){if(!R3.nozzleLocal){el.style.display='none';return;}v=R3.crossG.localToWorld(R3.nozzleLocal.clone());}else v=new THREE.Vector3(...p.p);
-    v.project(R3.cam);const x=(v.x+1)/2*w,y=(1-v.y)/2*h;
-    if(v.z>1||x<-20||y<-20||x>w+20||y>h+20){el.style.display='none';return;}
-    el.style.display='';el.style.left=x+'px';el.style.top=y+'px';
+  list.forEach((p,i)=>{const el=host.children[i];
+    if(p.id==='nz'){if(!R3.nozzleLocal){showLbl(el,false);return;}R3.crossG.localToWorld(v.copy(R3.nozzleLocal));}else v.fromArray(p.p);
+    v.project(R3.cam);const x=Math.round((v.x+1)/2*w),y=Math.round((1-v.y)/2*h);
+    if(v.z>1||x<-20||y<-20||x>w+20||y>h+20){showLbl(el,false);return;}
+    showLbl(el,true);
+    if(el._x!==x||el._y!==y){el._x=x;el._y=y;el.style.left=x+'px';el.style.top=y+'px';}   // 位置沒變就不寫 DOM
     if(inParts)el.classList.toggle('on',p.id===PSEL);});
 }
+const SIM_LBL=new Set(['hs','ch','wk','tl','tp','cp','cs','cw','sd','ap','aw','fl','hn','sp','ts','ls','fr','gb','es','el','ck','bd']),_v=new THREE.Vector3();
+function showLbl(el,on){if(el._on!==on){el._on=on;el.style.display=on?'':'none';}}
 function selPart(id){PSEL=id;const all=parts3D(),i=all.findIndex(x=>x.id===id)+1,p=all[i-1];
   $('#pName').textContent=`${i}. ${p.name}`;$('#pDesc').innerHTML=p.d;
   $$('#plist button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));}

@@ -16,9 +16,10 @@ import {R3,buildDrill,buildTool,toolTipLocal} from './machine.js';
 import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
 import {FJ} from '../../sim/fourjaw.js';
+import {GFX} from './quality.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
-  const m=MAT[S.mat],geo=workGeo(ST,m,true);
+  const m=MAT[S.mat],geo=workGeo(ST,m,true,GFX.low);
   if(R3.workMesh){R3.workG.remove(R3.workMesh);R3.workMesh.geometry.dispose();}
   const mesh=new THREE.Mesh(geo,R3.workMat);mesh.castShadow=true;mesh.receiveShadow=true;R3.workG.add(mesh);R3.workMesh=mesh;
   // 壓花
@@ -26,13 +27,16 @@ export function buildWork(){
   for(const km of knurlMeshes(ST,m,R3.knTex)){R3.workG.add(km);R3.knMeshes.push(km);}
   ST.dirty=false;R3.lastBuild=performance.now();
 }
-/* 旋轉體幾何：st 是工件輪廓（ST 或作品集的紀錄），held＝夾在夾頭上（第 0 片往夾頭內延伸 40 mm） */
-export function workGeo(st,m,held){
+/* 建網格用的暫存緩衝區：重複使用，切削時每次重建不必重新配置大陣列 */
+let PB=new Float32Array(1<<16),CB=new Float32Array(1<<16),IB=new Uint32Array(1<<17);
+function grow(a,n){if(a.length>=n)return a;let L=a.length;while(L<n)L*=2;const b=new a.constructor(L);b.set(a);return b;}
+/* 旋轉體幾何：st 是工件輪廓（ST 或作品集的紀錄），held＝夾在夾頭上（第 0 片往夾頭內延伸 40 mm），low＝低畫質（圓周分段較少） */
+export function workGeo(st,m,held,low=false){
   const dz=st.dz;
-  const hasTh=st.th.some(v=>v>0)||st.th2.some(v=>v>0),SEG=hasTh?128:72;
+  const hasTh=st.th.some(v=>v>0)||st.th2.some(v=>v>0),SEG=hasTh?(low?96:128):(low?48:72);
   const cs=new Float32Array(SEG),sn=new Float32Array(SEG);for(let j=0;j<SEG;j++){const a=j/SEG*2*PI;cs[j]=Math.cos(a);sn[j]=Math.sin(a);}
   const cRaw=new THREE.Color(m.raw),cCut=new THREE.Color(m.cut),cIn=new THREE.Color(m.cut).multiplyScalar(0.8);
-  const pos=[],col=[],idx=[];
+  let np=0,ni=0;
   const strip=pts=>{
     if(pts.length<2)return;
     // 簡化：去除無變化的中間點
@@ -40,13 +44,15 @@ export function workGeo(st,m,held){
       if(b.th>0||a.th>0||c.th>0||b.th2>0||a.th2>0||c.th2>0||b.raw!==a.raw||b.raw!==c.raw||b.c!==a.c||b.c!==c.c||Math.abs((b.r-a.r)-(c.r-b.r))>1e-4||Math.abs(b.x-a.x-(c.x-b.x))>1e-4) q.push(b);
       else if(b.raw&&Math.floor(b.x/4)!==Math.floor(a.x/4)) q.push(b);}
     q.push(pts[pts.length-1]);
-    const base=pos.length/3;
+    const base=np/3;
+    PB=grow(PB,np+q.length*SEG*3);CB=grow(CB,np+q.length*SEG*3);IB=grow(IB,ni+(q.length-1)*SEG*6);
     for(const p of q){for(let j=0;j<SEG;j++){let r=p.r;
         if(p.th>0||p.th2>0){const u0=p.x/st.pitch-j/SEG,u=frac(u0);let g=(p.th||0)*(1-Math.abs(2*u-1));
           if(p.th2>0){const v=frac(u0+st.ph2);g=Math.max(g,p.th2*(1-Math.abs(2*v-1)));}r-=g;}
-        pos.push(p.x,r*cs[j],r*sn[j]);
-        const k=p.raw?0.8+0.25*hash(j>>2,Math.floor(p.x/4)):1;col.push(p.c.r*k,p.c.g*k,p.c.b*k);}}
-    for(let k=0;k<q.length-1;k++)for(let j=0;j<SEG;j++){const a=base+k*SEG+j,b=base+k*SEG+(j+1)%SEG,c=a+SEG,d=b+SEG;idx.push(a,b,c,b,d,c);}
+        const k=p.raw?0.8+0.25*hash(j>>2,Math.floor(p.x/4)):1;
+        PB[np]=p.x;PB[np+1]=r*cs[j];PB[np+2]=r*sn[j];CB[np]=p.c.r*k;CB[np+1]=p.c.g*k;CB[np+2]=p.c.b*k;np+=3;}}
+    for(let k=0;k<q.length-1;k++)for(let j=0;j<SEG;j++){const a=base+k*SEG+j,b=base+k*SEG+(j+1)%SEG,c=a+SEG,d=b+SEG;
+      IB[ni]=a;IB[ni+1]=b;IB[ni+2]=c;IB[ni+3]=b;IB[ni+4]=d;IB[ni+5]=c;ni+=6;}
   };
   const runsR=runs(st.r,i=>st.r[i]>0);
   for(const [a,b] of runsR){
@@ -73,7 +79,8 @@ export function workGeo(st,m,held){
         else cu.push(q);}
       strip(cu);}
   }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(PB.slice(0,np),3));geo.setAttribute('color',new THREE.BufferAttribute(CB.slice(0,np),3));
+  geo.setIndex(new THREE.BufferAttribute(np/3<65536?new Uint16Array(IB.subarray(0,ni)):IB.slice(0,ni),1));geo.computeVertexNormals();
   return geo;
 }
 export function knurlMeshes(st,m,knTex){
@@ -112,38 +119,50 @@ export function spawn3D(n,x,z){
       r:new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6),w:new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20),rest:false,curl,s:0.7+Math.random()*0.9});
   }
 }
+const _tip=new THREE.Vector3(),_hit=new THREE.Vector3(),_dir=new THREE.Vector3(),_nz=new THREE.Vector3(),COOLPOOL=[];
+let chipArr=null,chipN=-1,chip0=null,coolShown=-1;
 export function step3D(dt){
   if(!R3)return;
-  // 切屑
+  // 切屑：只重算還在飛的切屑；落地的沿用上次的矩陣。沒有變化就不重新上傳給 GPU
   const g=-9800,floorY=-408;
-  let nc=0,nb=0;const D=R3.dummy;
-  for(const c of R3.chips){
-    if(!c.rest){c.v.y+=g*dt;c.p.addScaledVector(c.v,dt);c.r.x+=c.w.x*dt;c.r.y+=c.w.y*dt;
-      if(c.p.y<floorY&&c.p.x>-35&&c.p.x<465&&c.p.z>-195&&c.p.z<235){c.p.y=floorY;c.rest=true;}
-      else if(c.p.y<-990){c.p.y=-990;c.rest=true;}}
-    D.position.copy(c.p);D.rotation.copy(c.r);D.scale.setScalar(c.s);D.updateMatrix();
-    if(c.curl){if(nc<900)R3.chipsC.setMatrixAt(nc++,D.matrix);}else{if(nb<900)R3.chipsB.setMatrixAt(nb++,D.matrix);}
+  let nc=0,nb=0,moved=false;const D=R3.dummy,CH=R3.chips;
+  if(CH!==chipArr||CH.length!==chipN||CH[0]!==chip0){chipArr=CH;chipN=CH.length;chip0=CH[0];moved=true;}
+  for(const c of CH){
+    if(!c.rest||!c.m){
+      if(!c.rest){c.v.y+=g*dt;c.p.addScaledVector(c.v,dt);c.r.x+=c.w.x*dt;c.r.y+=c.w.y*dt;
+        if(c.p.y<floorY&&c.p.x>-35&&c.p.x<465&&c.p.z>-195&&c.p.z<235){c.p.y=floorY;c.rest=true;}
+        else if(c.p.y<-990){c.p.y=-990;c.rest=true;}}
+      D.position.copy(c.p);D.rotation.copy(c.r);D.scale.setScalar(c.s);D.updateMatrix();
+      (c.m||(c.m=new THREE.Matrix4())).copy(D.matrix);moved=true;}
   }
-  R3.chipsC.count=nc;R3.chipsB.count=nb;R3.chipsC.instanceMatrix.needsUpdate=true;R3.chipsB.instanceMatrix.needsUpdate=true;
-  // 切削液
-  const arr=R3.coolGeo.attributes.position.array;
+  if(moved){
+    for(const c of CH){if(c.curl){if(nc<900)R3.chipsC.setMatrixAt(nc++,c.m);}else{if(nb<900)R3.chipsB.setMatrixAt(nb++,c.m);}}
+    R3.chipsC.count=nc;R3.chipsB.count=nb;R3.chipsC.instanceMatrix.needsUpdate=true;R3.chipsB.instanceMatrix.needsUpdate=true;}
+  // 切削液：粒子物件重複使用（避免每格產生大量暫時物件，手機上會造成卡頓）
+  const C=R3.cool;
   if(S.coolant&&S.power&&!S.estop&&R3.nozzleLocal){
-    const nzW=R3.crossG.localToWorld(R3.nozzleLocal.clone());const tip=new THREE.Vector3(S.tz+1,2,S.tx+1);
-    const dir=tip.clone().sub(nzW).normalize();
-    for(let k=0;k<6;k++){if(R3.cool.length>=500)R3.cool.shift();R3.cool.push({p:nzW.clone().add(new THREE.Vector3((Math.random()-.5)*2,(Math.random()-.5)*2,(Math.random()-.5)*2)),v:dir.clone().multiplyScalar(700+Math.random()*150)});}
+    const nzW=R3.crossG.localToWorld(_nz.copy(R3.nozzleLocal));_tip.set(S.tz+1,2,S.tx+1);
+    _dir.copy(_tip).sub(nzW).normalize();
+    for(let k=0;k<6;k++){if(C.length>=500)COOLPOOL.push(C.shift());
+      const p=COOLPOOL.pop()||{p:new THREE.Vector3(),v:new THREE.Vector3()};
+      p.p.set(nzW.x+(Math.random()-.5)*2,nzW.y+(Math.random()-.5)*2,nzW.z+(Math.random()-.5)*2);p.v.copy(_dir).multiplyScalar(700+Math.random()*150);C.push(p);}
   }
-  for(const p of R3.cool){p.v.y+=g*0.35*dt;p.p.addScaledVector(p.v,dt);
-    if(p.p.distanceTo(new THREE.Vector3(S.tz,0,S.tx))<10){p.v.set((Math.random()-.5)*200,-50,120+Math.random()*100);} }
-  R3.cool=R3.cool.filter(p=>p.p.y>-410);
-  for(let i=0;i<500;i++){const p=R3.cool[i];if(p){arr[i*3]=p.p.x;arr[i*3+1]=p.p.y;arr[i*3+2]=p.p.z;}else{arr[i*3+1]=-5000;}}
-  R3.coolGeo.attributes.position.needsUpdate=true;
+  _hit.set(S.tz,0,S.tx);
+  let n=0;
+  for(let i=0;i<C.length;i++){const p=C[i];p.v.y+=g*0.35*dt;p.p.addScaledVector(p.v,dt);
+    if(p.p.distanceToSquared(_hit)<100){p.v.set((Math.random()-.5)*200,-50,120+Math.random()*100);}
+    if(p.p.y>-410)C[n++]=p;else COOLPOOL.push(p);}
+  C.length=n;
+  if(n||coolShown){const arr=R3.coolGeo.attributes.position.array;
+    for(let i=0;i<500;i++){const p=C[i];if(p){arr[i*3]=p.p.x;arr[i*3+1]=p.p.y;arr[i*3+2]=p.p.z;}else{arr[i*3+1]=-5000;}}
+    R3.coolGeo.attributes.position.needsUpdate=true;coolShown=n;}
   // 切下的工件
   for(const p of R3.pieces){if(p.rest)continue;p.v.y+=g*dt;p.mesh.position.addScaledVector(p.v,dt);p.mesh.rotation.z+=dt*0.6;
     if(p.mesh.position.y<-408+p.R){p.mesh.position.y=-408+p.R;p.rest=true;}}
 }
 export function sync3D(){
   const g=geom(),M=R3.M;
-  if(ST.dirty&&performance.now()-R3.lastBuild>70) buildWork();
+  if(ST.dirty&&performance.now()-R3.lastBuild>(GFX.low?180:70)) buildWork();   // 切削時重建工件網格的間隔（低畫質較長）
   buildTool();
   R3.chuckG.rotation.x=-S.angle;
   if(FJ.on)R3.workG.position.set(0,FJ.e[0],FJ.e[1]);else R3.workG.position.set(0,0,0);   // 四爪夾頭沒找正時工件偏心（跟著夾頭轉，看得到偏擺）

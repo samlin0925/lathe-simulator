@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 新增 Added
+- **低畫質（省電）開關**：「設定」分頁「開關」區新增「低畫質（省電）」（預設關，存在本機）。開啟後 3D 畫面解析度上限 1 倍、像素上限約 120 萬、不畫陰影、每秒最多約 30 格，工件圓周分段減少（一般 72→48、螺紋 128→96），切削時重建工件網格的間隔由 70 ms 拉長到 180 ms；作品集的 3D 檢視也一併降低解析度。陰影、解析度與幀率立即生效，反鋸齒在重新整理頁面後才改變。解析度已自動降到最低、畫面仍持續過慢時，會提示一次可以開啟低畫質。
+  **Low graphics (power saving) switch**: a new "Low graphics (power saving)" switch under Switches on the Settings tab (off by default, remembered on this device). When on, the 3D view is limited to 1× resolution and about 1.2 megapixels, draws no shadows and runs at most about 30 frames per second; the workpiece uses fewer segments around its circumference (72→48, or 128→96 for threads) and is rebuilt every 180 ms instead of 70 ms while cutting; the parts gallery's 3D viewer also renders at lower resolution. Shadows, resolution and frame rate change at once; anti-aliasing changes after the page is reloaded. If the device stays too slow even after the resolution has been lowered as far as it goes, the app suggests turning the switch on, once.
+
+### 變更 Changed
+- **效能改善（手機、平板較不卡頓）**：切削液粒子重複使用，不再每格產生數百個暫時物件；落地的切屑沿用已算好的位置，切屑沒有移動時不重新上傳給 GPU；工件網格改用重複使用的緩衝區與 16 位元索引；零件標示每格只計算一次清單，位置沒變就不寫 DOM；作品集的 3D 檢視只在旋轉、縮放或換刀次時重繪，不再每格重繪。three.js 改用同版本的壓縮檔（`three.module.min.js`），首次載入的檔案約小一半；離線快取版本升為 v2。
+  **Performance (less stutter on phones and tablets)**: coolant particles are reused instead of creating hundreds of temporary objects every frame; chips that have landed keep their computed placement, and the chip instances are not re-uploaded to the GPU while no chip moves; the workpiece mesh is built in reused buffers with 16-bit indices where possible; part labels compute their list once per frame and only touch the DOM when a label moves; the parts gallery's 3D viewer redraws only when rotated, zoomed or stepped instead of every frame. three.js is now loaded as the minified build of the same version (`three.module.min.js`), about half the download on first load; the offline cache version is bumped to v2.
+
 ### 修正 Fixed
 - 「數據」分頁的「刀況」兩條進度條並排時，面板較窄就被擠得幾乎看不到，英文標籤還會換行疊到數值；改成上下兩列各佔滿寬度，「換刀片」按鈕放在右側。
   The two tool-condition bars on the Data tab sat side by side, so in a narrow panel they were squeezed almost out of sight and the English labels wrapped onto the values; they are now stacked full width with the "Change insert" button on the right.

@@ -18,6 +18,7 @@ import {screen} from '../detail/canvas2d.js';
 import {addMesh,box,canvasTex,cylX,cylY,cylZ,dialTex,handwheel,leverY,leverZ,mergeStatic,plate,setIA,sph,std,tdTex} from './builders.js';
 import {buildWork} from './workpiece-mesh.js';
 import {setCam} from './camera.js';
+import {GFX} from './quality.js';
 import {bindPointer} from '../../input/pointer.js';
 import {initMobileView} from '../../ui/mobile.js';
 /* =================================================================
@@ -33,8 +34,8 @@ export let R3=null;
 export function init3D(){
   const stage=$('#stage');
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){stage.insertAdjacentHTML('beforeend','<div class="err3d">此瀏覽器無法啟用 WebGL 3D 顯示，請改用電腦版 Chrome／Edge／Safari。</div>');return;}
-  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  try{renderer=new THREE.WebGLRenderer({antialias:!GFX.low});}catch(e){stage.insertAdjacentHTML('beforeend','<div class="err3d">此瀏覽器無法啟用 WebGL 3D 顯示，請改用電腦版 Chrome／Edge／Safari。</div>');return;}
+  renderer.setPixelRatio(Math.min(GFX.low?1:2,window.devicePixelRatio||1));
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.82;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
   stage.prepend(renderer.domElement);
@@ -42,7 +43,7 @@ export function init3D(){
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
   const cam=new THREE.PerspectiveCamera(32,1.6,10,12000);
   const hemi=new THREE.HemisphereLight(0xffffff,0x7d868d,0.55);scene.add(hemi);
-  const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(600,1500,1000);sun.castShadow=true;{const sm=Math.min(screen.width,screen.height)<=600?1024:2048;sun.shadow.mapSize.set(sm,sm);}
+  const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(600,1500,1000);sun.castShadow=!GFX.low;{const sm=Math.min(screen.width,screen.height)<=600?1024:2048;sun.shadow.mapSize.set(sm,sm);}
   Object.assign(sun.shadow.camera,{left:-1100,right:1100,top:1100,bottom:-1100,near:200,far:4500});sun.shadow.bias=-0.0004;scene.add(sun);
   const P=PAINTS.ivory;
   const M={
@@ -252,7 +253,7 @@ export function init3D(){
   const workMat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.88,roughness:0.3});
   const pieceGroup=new THREE.Group();scene.add(pieceGroup);
   mergeStatic(G,new Set([...jaws,workG,toolG,hoseG,lscrew,frod,crod,led,csh,lsh,esb,quill,drillG,tdFace,gm,scr,awDial,cwDial,cmDial,bulb,sh]));
-  R3={droCv,droTex,droKey:'',renderer,scene,cam,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,drillG,twheel,drillKey:'',carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
+  R3={droCv,droTex,droKey:'',renderer,scene,cam,sun,ctl:null,M,G,chuckG,jaws,workG,keyG,guardG,gm,tailG,quill,centerG,drillG,twheel,drillKey:'',carG,crossG,compG,postG,toolG,hoseG,aw,awDial,cw,cwDial,cmw,cmDial,tdM:1,afPiv,hnPiv,spPiv,tdFace,
       spL1a,spL2a,fbL,fbL2,lscrew,frod,crod,pwr,led,csh,lsh,lampG,bulb,spot,es,esb,chipsC,chipsB,chipMat,coolPts,coolGeo,knTex,workMat,pieceGroup,
       chips:[],cool:[],pieces:[],workMesh:null,knMeshes:[],lastBuild:0,toolKey:'',stage,dummy:new THREE.Object3D(),follow:false,camMode:'op'};
   // 控制器（先註冊自己的指標事件，再建立 OrbitControls）

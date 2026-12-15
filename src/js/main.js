@@ -27,6 +27,7 @@ import './sim/geometry.js';
 import './render/detail/canvas2d.js';
 import './render/detail/detail-view.js';
 import './ui/readouts.js';
+import './render/three/quality.js';
 import './render/three/builders.js';
 import './render/three/machine.js';
 import './render/three/workpiece-mesh.js';

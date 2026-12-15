@@ -13,6 +13,7 @@ import {S} from '../sim/state.js';
 import {ST} from '../sim/workpiece.js';
 import {knurlMeshes,workGeo} from '../render/three/workpiece-mesh.js';
 import {R3} from '../render/three/machine.js';
+import {GFX,onGfx} from '../render/three/quality.js';
 import {log,msg} from '../ui/notify.js';
 import {confirmBox,openModal} from '../ui/dialogs.js';
 /* ---------- 切削紀錄：每一刀結束時記下輪廓有變化的區段 ---------- */
@@ -230,8 +231,8 @@ function histST(it,k){   // 第 k 刀之後的整支料
 }
 function g3Init(){
   if(G3)return G3;
-  const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const renderer=new THREE.WebGLRenderer({antialias:!GFX.low});
+  renderer.setPixelRatio(Math.min(GFX.low?1:2,devicePixelRatio||1));renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.9;
   $('#g3View').appendChild(renderer.domElement);
   const scene=new THREE.Scene();scene.background=new THREE.Color('#dfe5ea');
@@ -239,11 +240,12 @@ function g3Init(){
   const dl=new THREE.DirectionalLight('#ffffff',1.4);dl.position.set(300,500,600);scene.add(dl);
   const cam=new THREE.PerspectiveCamera(32,1,1,50000),ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
   const grp=new THREE.Group();scene.add(grp);
-  G3={renderer,scene,cam,ctl,grp,raf:0,it:null,k:0,mode:'',play:0};
+  G3={renderer,scene,cam,ctl,grp,raf:0,it:null,k:0,mode:'',play:0,dirty:true};
   addEventListener('resize',()=>{if(G3.raf)g3Size();});
+  onGfx(low=>{G3.renderer.setPixelRatio(Math.min(low?1:2,devicePixelRatio||1));if(G3.raf)g3Size();});
   return G3;
 }
-function g3Size(){const el=$('#g3View'),w=el.clientWidth,h=el.clientHeight;G3.renderer.setSize(w,h);G3.cam.aspect=w/Math.max(1,h);G3.cam.updateProjectionMatrix();}
+function g3Size(){const el=$('#g3View'),w=el.clientWidth,h=el.clientHeight;G3.renderer.setSize(w,h);G3.cam.aspect=w/Math.max(1,h);G3.cam.updateProjectionMatrix();G3.dirty=true;}
 function g3Frame(){
   const box=new THREE.Box3().setFromObject(G3.grp);if(box.isEmpty())return;
   const c=box.getCenter(new THREE.Vector3()),r=box.getSize(new THREE.Vector3()).length()/2;
@@ -258,7 +260,7 @@ function g3Show(k){
   const mesh=new THREE.Mesh(workGeo(st,m,held),new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.88,roughness:0.3,side:THREE.DoubleSide}));
   if(R3&&R3.knTex)knurlMeshes(st,m,R3.knTex).forEach(km=>mesh.add(km));
   if(fin)mesh.position.x=it.z0*it.dz;
-  G3.grp.add(mesh);
+  G3.grp.add(mesh);G3.dirty=true;
   const mode=fin?'fin':'hist';if(G3.mode!==mode){G3.mode=mode;g3Frame();}
   $('#g3Step').value=k;
   const s=it.h&&it.h.s[k-1];
@@ -268,7 +270,8 @@ function g3Show(k){
 }
 function g3Loop(){
   if(!$('#mGal').classList.contains('on')){G3.raf=0;g3Stop();return;}
-  G3.ctl.update();G3.renderer.render(G3.scene,G3.cam);G3.raf=requestAnimationFrame(g3Loop);
+  if(G3.ctl.update()||G3.dirty){G3.dirty=false;G3.renderer.render(G3.scene,G3.cam);}   // 畫面沒變化就不重畫
+  G3.raf=requestAnimationFrame(g3Loop);
 }
 function g3Stop(){if(G3&&G3.play){clearInterval(G3.play);G3.play=0;$('#g3Play').textContent='▶ 重播切削過程';}}
 function g3Open(it,shared){

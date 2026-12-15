@@ -2,10 +2,10 @@
    Same-origin files: network first, falling back to cache (so updates arrive when online).
    three.js and fonts (CDN): cache first. Everything seen once online is kept for offline use.
    Bump VERSION to drop old caches. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'lathe-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js'];
 
