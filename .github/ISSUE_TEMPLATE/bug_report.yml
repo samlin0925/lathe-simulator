@@ -1,0 +1,50 @@
+name: Bug report · 錯誤回報
+description: Something in the simulator doesn't work or looks wrong. 模擬器有地方不能用或顯示錯誤。
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or Chinese are both fine. 中英文都可以。
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? · 發生了什麼？
+      description: What did you see, and what did you expect instead? 看到什麼？原本預期是什麼？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce · 重現步驟
+      description: Which tab, DEMO, task or lesson? What did you click? 在哪個分頁、DEMO、任務或課程？點了什麼？
+      placeholder: |
+        1. Load S45C stock Ø50
+        2. Start the spindle at 710 rpm
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device · 裝置
+      options: [Desktop / laptop, Tablet, Phone]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS · 瀏覽器與作業系統
+      placeholder: Chrome 131 on Windows 11 / Safari on iPhone 15 (iOS 18)
+    validations:
+      required: true
+  - type: dropdown
+    id: lang
+    attributes:
+      label: UI language · 介面語言
+      options: [English, 繁體中文, 简体中文]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or console errors · 截圖或主控台錯誤
+      description: Drag images here. Errors from the browser console (F12) help a lot. 可直接拖曳圖片；瀏覽器主控台（F12）的錯誤訊息很有幫助。

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the simulator · 線上試用
+    url: https://samlin0925.github.io/lathe-simulator/
+    about: Runs in your browser, no install. 在瀏覽器直接開啟，免安裝。
+  - name: Questions, lesson plans and show & tell · 問題、教案與作品分享
+    url: https://github.com/samlin0925/lathe-simulator/discussions
+    about: Ask how to use it, share how you teach with it. 使用問題、教學心得請到 Discussions。

@@ -1,0 +1,32 @@
+name: Idea or shop-floor feedback · 功能建議／現場回饋
+description: A new feature, or something that doesn't match real machining practice. 新功能，或與實際加工不符的地方。
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of suggestion? · 建議類型
+      options:
+        - New feature · 新功能
+        - Not like the real shop floor (data, procedure, terms) · 與現場不符（數據、流程、術語）
+        - Teaching / classroom use · 教學與課堂使用
+        - Other · 其他
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your suggestion · 你的建議
+      description: What should change, and why does it matter for learners? 要改什麼？對學習者有什麼幫助？
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Background or source · 依據或來源
+      description: For machining data or procedures, where does it come from (handbook, tool catalog, your experience)? 加工數據或流程請說明來源（手冊、刀具型錄、現場經驗）。
+  - type: input
+    id: role
+    attributes:
+      label: Your role (optional) · 你的身分（選填）
+      placeholder: Student / teacher / machinist / hobbyist · 學生／老師／師傅／玩家

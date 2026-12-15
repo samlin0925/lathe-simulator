@@ -1,0 +1,32 @@
+name: Translation · 翻譯
+description: Add a new language or fix a translation. 新增語言或修正翻譯。
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You only need to translate: we'll handle the code wiring. UI text is keyed by the Traditional Chinese source and English is in `src/locales/en.json`, so you can translate from English.
+        你只需要翻譯，程式接線由我們處理。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Request · 類型
+      options:
+        - Add a new language · 新增語言
+        - Fix an existing translation · 修正既有翻譯
+    validations:
+      required: true
+  - type: input
+    id: lang
+    attributes:
+      label: Language · 語言
+      placeholder: Japanese (ja), Spanish (es), Vietnamese (vi)...
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details · 說明
+      description: For a fix, the current text, the better text and where it appears. For a new language, whether you can translate it yourself and your machining background (machining terms matter!). 修正：原文、建議譯文與出現位置。新語言：是否能自己翻譯、是否熟悉機械術語。
+    validations:
+      required: true

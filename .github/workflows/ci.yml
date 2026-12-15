@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install build and test tools
+        run: |
+          pip install opencc-python-reimplemented playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Build (fails if any UI string has no English)
+        run: python tools/build.py --check
+
+      - name: Built index.html is up to date
+        run: |
+          if ! git diff --quiet -- index.html; then
+            echo "::error file=index.html::index.html is out of date. Run 'python tools/build.py' and commit the result."
+            git diff --stat -- index.html
+            exit 1
+          fi
+
+      - name: Browser smoke test (5 languages, task grading, DEMO)
+        run: python tests/smoke_test.py
