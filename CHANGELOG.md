@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 變更 Changed
+- **冒煙測試涵蓋更多功能**：`tests/smoke_test.py` 除了任務評分與 DEMO，也會開始並離開第 1 課、從 `tests/fixtures/sample.lathe.json` 匯入作品並在 3D 檢視重播、切換低畫質開關，並用手機尺寸（390×844、觸控）載入頁面，檢查 3D 畫面正常、沒有比螢幕寬的內容；等待時間放寬，減少在較慢機器上誤判失敗。
+  **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
+
 ## [1.3.0] - 2026-12-15
 
 ### 新增 Added

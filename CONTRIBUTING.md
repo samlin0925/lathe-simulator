@@ -33,7 +33,7 @@ Edit the files in `src/`, reload `http://localhost:8000/src/` and you see the ch
 ## Before you open a pull request
 
 1. Run `python tools/build.py --check`: it rebuilds `index.html` and fails if any UI string has no English.
-2. Run `python tests/smoke_test.py`: it loads the app in five browser languages, runs a task grading and a DEMO.
+2. Run `python tests/smoke_test.py`: it loads the app in five browser languages, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page on a phone-sized screen.
    CI runs both again on your pull request.
 3. Commit the rebuilt `index.html` together with your source changes.
 4. For a user-visible change, add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md)

@@ -215,7 +215,7 @@ lathe-simulator/
 2. 執行 `python tools/build.py`：產生翻譯字典 `src/js/i18n/messages.generated.js`，並重新打包 `index.html`，同時列出還沒有英文翻譯的字串。
 3. 執行 `python tools/serve.py`，開啟 `http://localhost:8000/src/` 是開發版（直接載入各模組，改完重新整理即可）；`http://localhost:8000/` 是打包後的發布版。
    開發版請用這個伺服器，不要用 `python -m http.server`：後者在 Windows 上同時載入約五十個模組時會有部分連線被拒。
-4. 修改完成後再執行一次 `python tools/build.py`，並執行 `python tests/smoke_test.py` 確認五種瀏覽器語系（英文、法文→英文、繁中、香港→繁中、簡中）都能正確載入、沒有錯誤、任務評分與 DEMO 正常。
+4. 修改完成後再執行一次 `python tools/build.py`，並執行 `python tests/smoke_test.py` 確認五種瀏覽器語系（英文、法文→英文、繁中、香港→繁中、簡中）都能正確載入、沒有錯誤，任務評分、DEMO、第 1 課、作品集匯入與重播、低畫質開關都正常，並用手機尺寸的畫面載入一次。
 
 模組慣例（打包工具依賴這些規則）：
 - `import` 一律寫在同一行；`three`、`three/addons/…` 由 `src/index.html` 的 import map 指到 CDN。

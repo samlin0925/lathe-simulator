@@ -217,7 +217,7 @@ lathe-simulator/
 2. Run `python tools/build.py`: it generates `src/js/i18n/messages.generated.js`, rebuilds `index.html` and lists strings that still need English.
 3. Run `python tools/serve.py` and open `http://localhost:8000/src/` for the development page (modules load directly; edit and reload) or `http://localhost:8000/` for the built app.
    Use this server rather than `python -m http.server`, which refuses some of the ~50 parallel module requests on Windows.
-4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors and runs a task grading and a DEMO.
+4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
 
 Module conventions (the bundler relies on them):
 - Each `import` is on one line; `three` and `three/addons/…` are mapped to the CDN by the import map in `src/index.html`.

@@ -5,6 +5,9 @@ Browser smoke test for the built app (./index.html) and the dev page (src/index.
 For each browser language it checks that the right UI language is picked, that the page
 loads without script errors, that the 3D view starts, that no untranslated Chinese is left
 in the English UI, and that a machining task can be started and graded and a DEMO runs.
+For two of the languages it also opens a lesson, imports a part into the gallery and replays
+it in the 3D viewer, and toggles the low graphics switch. Finally it loads the page once on a
+phone-sized touch screen and checks that nothing is wider than the screen.
 
 Usage:  pip install playwright && python -m playwright install chromium
         python tools/build.py
@@ -33,6 +36,7 @@ CASES = [
 ]
 CJK = re.compile(r'[㐀-鿿]')
 LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+SAMPLE_PART = ROOT / 'tests/fixtures/sample.lathe.json'   # one OD turning pass, saved from the gallery
 
 
 def start_server():
@@ -42,18 +46,90 @@ def start_server():
     return srv, f'http://127.0.0.1:{srv.server_address[1]}'
 
 
-def check_page(browser, url, locale, lang, sel, title, scenario):
-    fails = []
-    ctx = browser.new_context(locale=locale, viewport={'width': 1440, 'height': 900})
+def open_page(browser, url, **ctx_args):
+    """New context and page; collects script errors; waits until startup has finished."""
+    ctx = browser.new_context(**ctx_args)
     page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(f'page error: {e}'))
     page.on('console', lambda m: errors.append(f'console error: {m.text}')
             if m.type == 'error' and 'favicon' not in m.text and '404' not in m.text else None)
+    page.on('dialog', lambda d: d.accept())
     page.goto(url, wait_until='networkidle')
     # startup ends by writing the welcome line to the log (after the 3D view is created)
     page.wait_for_function("() => document.querySelector('#log li')", timeout=60000)
     page.wait_for_timeout(1000)
+    return ctx, page, errors
+
+
+def confirm_if_asked(page):
+    page.evaluate("() => document.querySelector('#mConfirm.on #mcOk')?.click()")
+
+
+def scenario_task_demo(page, fails):
+    page.evaluate("() => { document.querySelector('[data-task]').click(); document.querySelector('#mcOk').click(); }")
+    page.wait_for_selector('#tkGrade', state='attached', timeout=20000)
+    page.evaluate("() => document.querySelector('#tkGrade').click()")
+    page.wait_for_selector('#mTask.on', state='attached', timeout=20000)
+    if not page.evaluate("() => /\\d/.test(document.querySelector('#mTaskBox').innerText)"):
+        fails.append('grading dialog shows no score')
+    page.evaluate("() => { document.querySelector('#mTask [data-close]').click(); document.querySelector('#tkQuit').click(); document.querySelector('#mcOk').click(); }")
+    page.evaluate("() => { document.querySelector('#demoGrid button[data-demo]').click(); document.querySelector('#mcOk').click(); }")
+    page.wait_for_timeout(8000)
+    if not page.evaluate("() => /DEMO/.test(document.querySelector('#nbText').textContent)"):
+        fails.append('DEMO did not start')
+
+
+def scenario_lesson(page, fails):
+    page.evaluate("() => { document.querySelector('[data-tab=lesson]').click(); document.querySelector('[data-l=l1]').click(); }")
+    page.wait_for_timeout(300)
+    confirm_if_asked(page)   # a DEMO is running, so the lesson asks before resetting the machine
+    page.wait_for_selector('.lsn-step', state='attached', timeout=20000)
+    cnt = page.evaluate("() => document.querySelector('.lsn-cnt')?.textContent || ''")
+    if not re.match(r'1 / \d+', cnt): fails.append(f'lesson 1 did not start at step 1 (counter {cnt!r})')
+    if not page.evaluate("() => document.querySelector('.lsn-t')?.textContent.trim()"):
+        fails.append('lesson step has no title')
+    page.evaluate("() => document.querySelector('#lsQuit').click()")
+    page.wait_for_timeout(300)
+    confirm_if_asked(page)
+    if not page.evaluate("() => document.querySelectorAll('#lessonBox [data-l]').length"):
+        fails.append('leaving the lesson did not bring back the lesson list')
+
+
+def scenario_gallery(page, fails):
+    page.evaluate("() => document.querySelector('[data-tab=gal]').click()")
+    page.set_input_files('#galFile', str(SAMPLE_PART))
+    try:   # importing saves the part and opens the 3D viewer
+        page.wait_for_selector('#mGal.on', state='attached', timeout=20000)
+    except Exception:  # noqa: BLE001
+        fails.append('importing a part did not open the 3D viewer; message: '
+                     + page.evaluate("() => document.querySelector('#nbText').textContent"))
+        return
+    got = page.evaluate("""() => ({items: document.querySelectorAll('#galList .galit').length,
+        steps: +document.querySelector('#g3Step').max, canvas: !!document.querySelector('#g3View canvas')})""")
+    if got['items'] != 1: fails.append(f'gallery lists {got["items"]} parts after import, expected 1')
+    if got['steps'] < 1: fails.append('imported part has no passes to replay')
+    if not got['canvas']: fails.append('gallery 3D viewer has no canvas')
+    page.evaluate("() => document.querySelector('#g3Play').click()")
+    try:
+        page.wait_for_function("() => +document.querySelector('#g3Step').value >= 1", timeout=10000)
+    except Exception:  # noqa: BLE001
+        fails.append('gallery replay did not advance')
+    page.evaluate("() => document.querySelector('#mGal [data-close]').click()")
+
+
+def scenario_low_gfx(page, fails):
+    for want in ('1', '0'):
+        page.evaluate("() => document.querySelector('#bLowGfx').click()")
+        page.wait_for_timeout(1000)
+        got = page.evaluate("() => [localStorage.getItem('lathe-gfx-low'), document.querySelector('#bLowGfx').classList.contains('on')]")
+        if got != [want, want == '1']: fails.append(f'low graphics switch: stored {got[0]!r}, lit {got[1]}, expected {want!r}')
+    if page.evaluate("() => !!document.querySelector('.err3d')"): fails.append('3D view failed after the low graphics switch')
+
+
+def check_page(browser, url, locale, lang, sel, title, scenario):
+    fails = []
+    ctx, page, errors = open_page(browser, url, locale=locale, viewport={'width': 1440, 'height': 900})
     got = page.evaluate("""() => ({lang: document.documentElement.lang, title: document.title,
         sel: document.querySelector('#selLang').value, err3d: !!document.querySelector('.err3d'),
         text: document.body.innerText})""")
@@ -67,20 +143,26 @@ def check_page(browser, url, locale, lang, sel, title, scenario):
         left = [l for l in left if not re.fullmatch(r'(繁體中文|简体中文|English|\s)+', l)]
         if left: fails.append('untranslated text in English UI: ' + ' | '.join(left[:5]))
     if scenario:
-        try:
-            page.evaluate("() => { document.querySelector('[data-task]').click(); document.querySelector('#mcOk').click(); }")
-            page.wait_for_selector('#tkGrade', state='attached', timeout=5000)
-            page.evaluate("() => document.querySelector('#tkGrade').click()")
-            page.wait_for_selector('#mTask.on', state='attached', timeout=5000)
-            if not page.evaluate("() => /\\d/.test(document.querySelector('#mTaskBox').innerText)"):
-                fails.append('grading dialog shows no score')
-            page.evaluate("() => { document.querySelector('#mTask [data-close]').click(); document.querySelector('#tkQuit').click(); document.querySelector('#mcOk').click(); }")
-            page.evaluate("() => { document.querySelector('#demoGrid button[data-demo]').click(); document.querySelector('#mcOk').click(); }")
-            page.wait_for_timeout(8000)
-            if not page.evaluate("() => /DEMO/.test(document.querySelector('#nbText').textContent)"):
-                fails.append('DEMO did not start')
-        except Exception as e:  # noqa: BLE001
-            fails.append('scenario failed: ' + str(e).split('\n')[0])
+        for name, run in (('task and DEMO', scenario_task_demo), ('lesson', scenario_lesson),
+                          ('gallery', scenario_gallery), ('low graphics', scenario_low_gfx)):
+            try:
+                run(page, fails)
+            except Exception as e:  # noqa: BLE001
+                fails.append(f'{name} scenario failed: ' + str(e).split('\n')[0])
+    fails += errors
+    ctx.close()
+    return fails
+
+
+def check_phone(browser, url):
+    """Portrait phone with touch: page starts, 3D view works, nothing wider than the screen."""
+    fails = []
+    ctx, page, errors = open_page(browser, url, locale='zh-TW', viewport={'width': 390, 'height': 844},
+                                  device_scale_factor=3, is_mobile=True, has_touch=True)
+    got = page.evaluate("""() => ({err3d: !!document.querySelector('.err3d'), width: innerWidth,
+        scroll: document.documentElement.scrollWidth, canvas: !!document.querySelector('canvas')})""")
+    if got['err3d'] or not got['canvas']: fails.append('3D view failed to start')
+    if got['scroll'] > got['width'] + 1: fails.append(f'page is {got["scroll"]} px wide on a {got["width"]} px screen')
     fails += errors
     ctx.close()
     return fails
@@ -102,6 +184,10 @@ def main():
                 print(f'{"FAIL" if fails else "ok  "}  {target:5s} {locale}')
                 for f in fails: print('        ' + f[:300])
                 failed += bool(fails)
+            fails = check_phone(browser, base + path)
+            print(f'{"FAIL" if fails else "ok  "}  {target:5s} phone 390x844')
+            for f in fails: print('        ' + f[:300])
+            failed += bool(fails)
         browser.close()
     srv.shutdown()
     print('All checks passed.' if not failed else f'{failed} check(s) failed.')

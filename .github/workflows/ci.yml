@@ -38,5 +38,5 @@ jobs:
             exit 1
           fi
 
-      - name: Browser smoke test (5 languages, task grading, DEMO)
+      - name: Browser smoke test (5 languages, task grading, DEMO, lesson, gallery, low graphics, phone)
         run: python tests/smoke_test.py
