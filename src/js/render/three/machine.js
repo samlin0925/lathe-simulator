@@ -7,7 +7,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {$} from '../../core/dom.js';
 import {PI} from '../../core/math.js';
-import {FEEDS,PITCHES,SPEEDS} from '../../data/catalog.js';
+import {FEEDS,PITCHES,RT,SPEEDS} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
 import {ST,barLen,toolType} from '../../sim/workpiece.js';
 import {compDir} from '../../sim/compound.js';
@@ -235,7 +235,9 @@ export function init3D(){
   const postG=new THREE.Group();crossG.add(postG);
   box(postG,M.post,-30,30,-74,22,-30,30,3);
   [[-14,-14],[14,-14],[-14,14],[14,14]].forEach(([a,b])=>cylY(postG,M.steel,22,34,6,a,b,12));
-  cylY(postG,M.steel,22,38,11,0,0,16);box(postG,M.steel,-64,0,30,37,-4,4,3);sph(postG,M.knob,8,-68,33,0);
+  cylY(postG,M.steel,22,38,11,0,0,16);
+  /* 鎖緊手柄：鎖緊後朝操作者與尾座側、與中心線成 45°，不可朝向夾頭（手撞到或被夾爪掃到） */
+  const tpH=new THREE.Group();postG.add(tpH);box(tpH,M.steel,0,64,30,37,-4,4,3);sph(tpH,M.knob,8,68,33,0);tpH.rotation.y=-PI/4;
   setIA(postG,'post','四方刀座','點一下：換刀（選擇加工方式）');
   const toolG=new THREE.Group();crossG.add(toolG);
   // 切削液噴管
@@ -291,6 +293,8 @@ export function buildTool(){
   else if(TT==='profile'){box(g,M.steelD,-2,14,-17,-5,12,95,1);addMesh(g,ext([[0,0],[6,7.7],[4,14],[-0.8,8]],5),ins,0,0,0);}
   else if(TT==='part'){box(g,M.hss,-1.5,1.5,-16,0,0.3,42);box(g,M.steelD,-1.5,18,-22,2,42,96,1);if(S.toolMat==='carb')box(g,M.insert,-1.6,1.6,-5,0.2,0,4);}
   else if(TT==='chamfer'){box(g,M.steelD,-8,8,-17,-5,12,95,1);addMesh(g,ext([[0,0],[6,6],[6,12],[-6,12],[-6,6]],5),ins,0,0,0);}
+  else if(TT==='radius'){const arc=[];for(let k=0;k<=16;k++){const t=k/16*PI;arc.push([RT*Math.cos(t),RT-RT*Math.sin(t)]);}   // 半圓刀刃，最低點是刀尖
+    box(g,M.steelD,-RT-2,RT+2,-17,-5,12,95,1);addMesh(g,ext([...arc,[-RT,12],[RT,12]],5),ins,0,0,0);}
   else if(TT==='thread'){box(g,M.steelD,-6,10,-17,-5,12,95,1);addMesh(g,ext([[0,0],[3.2,5.5],[3.2,12],[-3.2,12],[-3.2,5.5]],5),ins,0,0,0);}
   else if(TT==='knurl'){const wg=new THREE.CylinderGeometry(10,10,10,40);wg.rotateZ(PI/2);const km=new THREE.MeshStandardMaterial({map:R3.knTex,bumpMap:R3.knTex,bumpScale:2,metalness:0.9,roughness:0.35});
     R3.knTex.repeat.set(1,8);addMesh(g,wg,km,0,0,10);cylX(g,M.steel,-8,8,3,0,10,12);box(g,M.steelD,-12,-6,-10,10,4,96,1);box(g,M.steelD,6,12,-10,10,4,96,1);box(g,M.steelD,-12,12,-10,10,60,96,1);}

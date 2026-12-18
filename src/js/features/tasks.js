@@ -28,6 +28,8 @@ export let TASK=null;   // 進行中的加工任務
    depth 的 min：孔徑至少多大才算進孔深（預設 D − 0.3）。
    prof：圖面輪廓 [d, r]；holes：內孔 [d0, d1, r, 鑽尖]（第 4 欄 1 = 畫 118° 鑽尖錐）；thread、knurl 只用來畫圖。
    f.adv：這一項沒拿滿分時的改進建議（取代 TASKADV 的通用說明）。 */
+/* 圓弧輪廓點：圓心在離端面 c、半徑 rc 處，圓弧半徑 R；cv = +1 凸（圓頭）、−1 凹（溝槽），取 d0～d1 */
+function arcProf(c,rc,R,cv,d0,d1){const o=[];for(let d=d0;d<=d1+1e-9;d+=0.25){const q=Math.min(R,Math.abs(d-c));o.push([+d.toFixed(2),rc+cv*Math.sqrt(R*R-q*q)]);}return o;}
 const TASKS=[
   {id:'t1',lv:1,name:'外徑車削入門',sub:'鋁合金 Ø30 × 70：車一段外徑',mat:'al6061',D:30,L:70,
     prof:[[0,13],[40,13],[40,15],[60,15]],
@@ -57,6 +59,23 @@ const TASKS=[
       {t:'depth',nm:'鉸孔深度',L:20,D:10,min:9.99,tol:0.5,p:25,adv:'鉸孔深度：鉸孔深度設 20 mm 再自動鉸孔；手動時看放大圖 A 的「鉸孔深度」。底孔要比鉸孔深，鉸刀才不會頂到孔底。'},
       {t:'rai',a:0,b:20,max:1.6,p:35}],
     tips:['先在尾座鑽中心孔，再用 Ø9.8 鑽頭鑽深 25 mm：底孔留直徑 0.2 mm 的鉸削裕量，而且比鉸孔深。','在尾座換 Ø10 H7 機械鉸刀（點尾座，或「加工方式」選鉸孔），鉸孔深度設 20 mm，按「自動車一刀」。','鉸孔轉速約鑽孔的 1/3（S45C 約 V = 10 m/min，Ø10 用 280 rpm），進給量約 0.2 mm/rev，並開切削液（切削油）。','鉸刀在孔內不可反轉，鉸完在主軸正轉中退出。鉸孔只能修整孔徑與孔壁，不能修正鑽歪、鑽大的孔。']},
+  {id:'t10',lv:2,name:'R 溝槽（成型刀）',sub:'鋁合金 Ø30 × 80：外徑＋R3 圓弧溝槽',mat:'al6061',D:30,L:80,
+    prof:[[0,14],...arcProf(25,14,3,-1,22,28),[45,14],[45,15],[60,15]],
+    feats:[{t:'od',a:0,b:20,D:28,lo:-0.1,hi:0.1,p:20,lx:10},{t:'od',nm:'溝槽底徑',a:25,b:25,m:0,D:22,lo:-0.1,hi:0.1,p:20},
+      {t:'grpos',L:25,tol:0.2,p:15},{t:'arc',nm:'溝槽圓弧（形狀）',c:25,R:3,cv:-1,rel:true,a:-2.4,b:2.4,tol:0.1,p:25},
+      {t:'len',L:45,d1:28,d2:30,tol:0.3,p:10},{t:'ra',a:0,b:20,max:1.6,p:10}],
+    tips:['先用外徑車刀把 Ø28 車到 45 mm，端面車平後輕碰端面按「Z 歸零」。','「加工方式」換「圓弧成型」（R3 圓弧成型刀）：DRO 的 Z 是刀寬中心，XØ 是圓弧最低點。',
+      '縱向移到 Z −25.00 後就不要再動縱向手輪，只轉橫向手輪慢慢切入到 XØ 22.00：刀刃的半圓會直接印在工件上。','成型刀整段刀刃同時切削，進給要小、轉速比車外徑低一點，切到底停一下再退刀，圓弧才完整。']},
+  {id:'t11',lv:3,name:'圓頭銷（分段車削）',sub:'鋁合金 Ø25 × 70：外徑＋R5 圓頭',mat:'al6061',D:25,L:70,
+    prof:[[0,0],[0,5],...arcProf(5,5,5,1,0.25,5),[35,10],[35,12.5],[50,12.5]],
+    feats:[{t:'od',a:8,b:35,D:20,lo:-0.1,hi:0.1,p:20,lx:20},{t:'len',L:35,d1:20,d2:25,tol:0.3,p:15},
+      {t:'arc',nm:'R5 圓頭（輪廓）',c:5,rc:5,R:5,cv:1,a:1,b:5,tol:0.25,p:45,adv:'圓頭：階梯要分得細（每 0.5 mm 一段），車完再兩手同時轉縱向、橫向手輪，沿著放大圖 A 的藍色虛線修掉每個階梯的尖角。可以開「手輪微調」。'},
+      {t:'ra',a:8,b:35,max:3.2,p:20}],
+    tips:['手動車床沒有兩軸聯動，車大圓弧的傳統作法是：先照座標表車出一階一階的階梯，再用兩個手輪修掉稜角。',
+      '先車外徑 Ø20、長 35 mm，端面車平後 Z 歸零。',
+      '從內往外分段車（每段先橫向進到 XØ，再縱向車到 Z，退刀換下一段）：Z −4.0 → Ø19.80、Z −3.0 → Ø19.17、Z −2.0 → Ø18.00、Z −1.5 → Ø17.14、Z −1.0 → Ø16.00、Z −0.5 → Ø14.36。',
+      '座標怎麼算：圓心在 Z −5、半徑 5 處，XØ = 2 ×（5 + √(25 − (5 − |Z|)²)）。',
+      '階梯車完後，兩手同時慢慢轉縱向與橫向手輪，沿放大圖 A 的藍色虛線修掉尖角；開「手輪微調」比較好控制。']},
   {id:'t5',lv:3,name:'螺桿 M20×2.5',sub:'中碳鋼 S45C Ø25 × 90：外徑＋外螺紋',mat:'s45c',D:25,L:90,
     prof:[[0,10],[40,10],[40,12.5],[60,12.5]],thread:{a:0,b:30,D:20,P:2.5},
     feats:[{t:'od',nm:'螺紋外徑',a:0,b:30,D:20,lo:-0.3,hi:-0.05,p:20,nolab:true},{t:'len',L:40,d1:20,d2:25,tol:0.3,p:15},{t:'thread',a:0,b:30,D:20,P:2.5,p:45},{t:'ra',a:34,b:40,max:3.2,p:20}],
@@ -72,8 +91,9 @@ const TASKS=[
     tips:['先車外徑 Ø28、長 60 mm。','壓花輪寬 10 mm，DRO 的 Z 在壓花輪中心：從 Z −20 縱向進給到 Z −35，可壓出 15～40 mm。','壓花用低轉速（45～110 rpm）、大進給，壓入深度不超過 0.8 mm。','溝槽用切斷刀（寬 3 mm）切兩刀，刀中心在 Z −47.5 與 Z −50.5。']}
 ];
 const TASKLV=['','入門','基礎','進階'];
-const TASKFN={od:'外徑',id:'內徑',rai:'內孔粗糙度',len:'肩部位置（自端面）',total:'全長',taper:'錐角 α',thread:'螺紋',knurl:'壓花範圍',ra:'表面粗糙度',depth:'鑽孔深度（全徑）',chamfer:'倒角'};
-const TASKADV={od:'外徑：用 DRO 的 X 對尺寸，最後一刀前先停車量測，再用刻度補足。',id:'內徑：搪孔每刀少量擴孔，接近尺寸時停車量測。',
+const TASKFN={arc:'圓弧輪廓',grpos:'溝槽位置（自端面）',od:'外徑',id:'內徑',rai:'內孔粗糙度',len:'肩部位置（自端面）',total:'全長',taper:'錐角 α',thread:'螺紋',knurl:'壓花範圍',ra:'表面粗糙度',depth:'鑽孔深度（全徑）',chamfer:'倒角'};
+const TASKADV={arc:'圓弧：成型刀要對準位置、慢慢切入，切到底停一下再退刀；分段車削的階梯要分得夠細，再兩手同時轉手輪修掉稜角（可開「手輪微調」）。',
+  grpos:'溝槽位置：DRO 的 Z 是成型刀的刀寬中心。端面 Z 歸零後移到圖面位置，切入時不要再動縱向手輪。',od:'外徑：用 DRO 的 X 對尺寸，最後一刀前先停車量測，再用刻度補足。',id:'內徑：搪孔每刀少量擴孔，接近尺寸時停車量測。',
   len:'長度：接近肩部時改用手輪，看 DRO 的 Z 停刀。',total:'全長：切斷刀寬 3 mm，DRO 的 Z 是刀寬中心，要把半個刀寬算進去。',
   taper:'錐角：複式刀座偏轉角要設對，並且只用複式刀座手輪進給。',thread:'螺紋：每刀都在牙標同一組刻線合半螺帽，進刀到牙深 0.6134P。',
   knurl:'壓花：縱向進給要走完整段範圍，壓入深度要夠。',
@@ -107,13 +127,15 @@ function featReq(f){
     case 'knurl':return `<span class="mono">${f.a}～${f.b} mm</span>`;
     case 'depth':return `<span class="mono">${f.L} ±${f.tol}</span><small>Ø${f.D} 全徑部分</small>`;
     case 'chamfer':return `<span class="mono">C${f.C} ±${f.tol}</span>`;
+    case 'arc':return `<span class="mono">R${f.R}</span><small>輪廓偏差 ≤ ${f.tol} mm</small>`;
+    case 'grpos':return `<span class="mono">${f.L} ±${f.tol}</span><small>溝槽中心</small>`;
     case 'ra':case 'rai':return `<span class="mono">Ra ≤ ${f.max} µm</span><small>${f.a}～${f.b} mm</small>`;
   }
 }
 /* 工程圖（SVG）：左邊接夾頭、右邊是自由端；長度尺寸都從端面標起 */
 function taskSVG(t){
   const R=t.D/2,Ls=t.prof[t.prof.length-1][0],W=360,mx=20,s=Math.min((W-2*mx)/Ls,150/t.D),xr=(W+Ls*s)/2;
-  const dims=t.feats.filter(f=>f.t==='len'||f.t==='total'||f.t==='depth').sort((a,b)=>a.L-b.L);
+  const dims=t.feats.filter(f=>f.t==='len'||f.t==='total'||f.t==='depth'||f.t==='grpos').sort((a,b)=>a.L-b.L);
   const top=34,cy=top+R*s,bot=cy+R*s,H=Math.round(bot+16+dims.length*20);
   const X=d=>(xr-d*s).toFixed(1),Y=r=>(cy-r*s).toFixed(1),Yb=r=>(cy+r*s).toFixed(1);
   const rAtD=d=>{let r=t.prof[0][1];for(const [pd,pr] of t.prof){if(pd<=d+1e-9)r=pr;}return r;};
@@ -151,6 +173,9 @@ function taskSVG(t){
     if((f.t==='od'||f.t==='id')&&!f.nolab){const d=f.lx??(f.a+f.b)/2;lab(d,f.D/2,`Ø${f.D}${f.fit||''}`);}
     if(f.t==='thread'){lab((f.a+f.b)/2,f.D/2,`M${f.D}×${f.P}`);}
     if(f.t==='chamfer'){const r=t.prof[1][1];g+=`<text x="${(+X(0)+3).toFixed(1)}" y="${(+Y(r)-3).toFixed(1)}" ${TX}>C${f.C}</text>`;}
+    if(f.t==='arc'){   // 凹弧（溝槽）標在溝槽右下方，凸弧（圓頭）標在圓弧內側
+      const x=f.rel?+X(f.c)+f.R*s+2:+X(f.c)-4,y=f.rel?+Y(rAtD(f.c))+12:+Y(f.rc+f.R)+16;
+      g+=`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${f.rel?'start':'end'}" ${TX}>R${f.R}</text>`;}
     if(f.t==='taper'){const d=(f.a+f.b)/2;g+=`<text x="${X(d)}" y="${(+Y(rAtD(d))-5).toFixed(1)}" text-anchor="middle" ${TX}>${f.ang}°</text>`;}
   }
   // 長度尺寸（標在下方，從端面起算）
@@ -217,6 +242,19 @@ function measureFeat(f,P){
       const L=P.E-(i+0.5)*P.dz;if(L<0.3)return {m:'沒有孔',v:0};return {m:fx(L),v:near(L,f.L,f.tol)};}
     case 'chamfer':{const ie=Math.round(P.E/P.dz),re=rAt(ie),rb=rAt(Math.round((P.E-f.C-2)/P.dz)),C=rb-re;   // 端面外徑比後面小多少
       if(re<=0||rb<=0)return {m:'該段沒有材料',v:0};if(C<0.05)return {m:'沒有倒角',v:0};return {m:`C${fx(C)}`,v:near(C,f.C,f.tol)};}
+    case 'grpos':{let mn=1e9,mxv=0;const I=bandIdx(P,f.L-8,f.L+8,0);   // 溝槽中心 = 最小半徑那一段的中點
+      for(const i of I){const r=rAt(i);if(r<=0)return {m:'該段沒有材料',v:0};mn=Math.min(mn,r);mxv=Math.max(mxv,r);}
+      if(mxv-mn<0.3)return {m:'沒有溝槽',v:0};
+      const lo=I.filter(i=>rAt(i)<=mn+0.02),L=P.E-(lo[0]+lo[lo.length-1])/2*P.dz;return {m:fx(L),v:near(L,f.L,f.tol)};}
+    case 'arc':{let c=f.c,rc=f.rc;
+      if(f.rel){let mn=1e9;const I=bandIdx(P,f.c-8,f.c+8,0);   // 只量形狀：以實測的溝槽最低點為圓弧基準
+        for(const i of I){const r=rAt(i);if(r>0&&r<mn)mn=r;}
+        if(mn===1e9)return {m:'該段沒有材料',v:0};
+        const lo=I.filter(i=>rAt(i)>0&&rAt(i)<=mn+0.02);c=P.E-(lo[0]+lo[lo.length-1])/2*P.dz;rc=mn+f.R;}
+      let mx=0;
+      for(const i of bandIdx(P,f.rel?c+f.a:f.a,f.rel?c+f.b:f.b,0)){const r=rAt(i);if(r<=0)return {m:'該段沒有材料',v:0};
+        const q=Math.min(f.R,Math.abs(P.E-i*P.dz-c));mx=Math.max(mx,Math.abs(r-(rc+f.cv*Math.sqrt(f.R*f.R-q*q))));}
+      return {m:`最大偏差 ${mx.toFixed(2)} mm`,v:mx<=f.tol+1e-6?2:mx<=2*f.tol+1e-6?1:0};}
     case 'ra':{let mxv=0;
       for(const i of bandIdx(P,f.a,f.b)){if(rAt(i)<=0)return {m:'該段沒有材料',v:0};const v=P.ra[i];if(v<=0)return {m:'有未車削的黑皮',v:0};mxv=Math.max(mxv,v);}
       return {m:`Ra ${mxv.toFixed(2)} µm`,v:mxv<=f.max+1e-9?2:mxv<=2*f.max?1:0};}

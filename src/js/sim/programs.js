@@ -4,7 +4,7 @@
  */
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
-import {OPS} from '../data/catalog.js';
+import {OPS,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,endZ,maxR,maxRiIn,maxRin,minRiIn,minRin,predrill,toolType} from './workpiece.js';
 import {compDir} from './compound.js';
@@ -98,6 +98,12 @@ function buildProgram(){
       const z0=e-6,zE=z0-Lk,R=maxRin(zE-5,e);
       RP(R+3,z0);F(R-0.35,z0,fast,false);F(R-0.35,zE);RP(R+3,zE);RP(R+3,e+8);
       info={D:2*R,a:0.35,len:Lk};break;}
+    case 'radius':{   // 在離端面約 1/3 處（同切斷位置）切入一個 R 溝槽：深度 = RT（半圓）
+      const pl=Math.min(0.3*ST.L0,25,e-8),zg=e-pl; if(zg<RT+4) return '工件太短，無法再車圓弧溝槽。';
+      const R=maxRin(zg-RT,zg+RT),xb=R-RT;
+      if(xb<Math.max(1.5,minRiIn(zg-RT,zg+RT)+1.5)) return '直徑已太小（或壁厚不足），無法再車 R 溝槽。';
+      RP(R+3,e+8);RP(R+3,zg);F(xb,zg);RP(R+3,zg);RP(R+3,e+8);
+      info={D:2*R,a:RT,len:2*RT};break;}
     case 'part':{
       const pl=Math.min(0.3*ST.L0,25,e-8),zp=e-pl-1.5; if(zp<4) return '工件太短，無法再切斷。';
       const R=maxRin(zp-2,zp+2);

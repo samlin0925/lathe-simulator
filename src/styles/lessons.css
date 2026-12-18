@@ -31,3 +31,13 @@ button.lsn-card:hover{border-color:#8fa2ad}
 .nextbar.lesson{background:var(--blue2);border-color:#b2cfeb;color:#143f6a}
 .lsn-live{margin-top:8px;background:#f4f6f8;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-family:var(--mono);font-size:12.5px;line-height:1.6}
 .lsn-live b{color:#0b5d3b}
+.lsn-intro #tourAgain{margin-top:6px}
+/* 首次使用導覽：外框與變暗不吃滑鼠，只有說明卡可以點 */
+.tour-dim{position:fixed;inset:0;display:none;z-index:45;pointer-events:none;background:rgba(15,25,30,.35)}
+.tour-ring{position:fixed;display:none;z-index:45;pointer-events:none;border:3px solid #f2a516;border-radius:10px}
+.tour-card{position:fixed;display:none;z-index:46;width:min(330px,calc(100vw - 20px));background:#fff;color:var(--ink);border-radius:10px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13.5px;line-height:1.5}
+.tour-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tour-hd b{font-size:15px}
+.tour-hd span{color:var(--muted);font-size:12px;white-space:nowrap}
+.tour-card p{margin:6px 0 10px}
+.tour-btns{display:flex;flex-wrap:wrap;gap:6px}

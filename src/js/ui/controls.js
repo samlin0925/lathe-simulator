@@ -16,7 +16,7 @@ import {abortProg,startPause} from '../sim/programs.js';
 import {updReadouts} from './readouts.js';
 import {R3,applyPaint} from '../render/three/machine.js';
 import {setCam} from '../render/three/camera.js';
-import {hidePop,setAutoFeed,setHalfNut} from '../input/pointer.js';
+import {HW,hidePop,setAutoFeed,setHalfNut,setHwFine} from '../input/pointer.js';
 import {moveRenderer} from './labels.js';
 import {log,msg,resetLog,updNext} from './notify.js';
 import {droKey} from './dro.js';
@@ -77,7 +77,7 @@ export function opgrid(){
   $('#opDesc').textContent=OPS[S.op].desc;
   $('#wrapPitch').style.display=S.op==='thread'?'':'none';
   $('#wrapTaper').style.display=S.op==='taper'?'':'none';
-  $('#wrapA').style.display=['thread','knurl','part','center','drill','ream','chamfer'].includes(S.op)?'none':'';
+  $('#wrapA').style.display=['thread','knurl','part','center','drill','ream','chamfer','radius'].includes(S.op)?'none':'';
   $('#wrapDrill').style.display=S.op==='drill'?'':'none';
   $('#wrapRm').style.display=$('#lDpR').style.display=S.op==='ream'?'':'none';
   $('#wrapDp').style.display=S.op==='drill'||S.op==='ream'?'':'none';
@@ -141,7 +141,7 @@ export function bind(){
   $('#bAbout').onclick=()=>openModal('#mAbout');
   $('#bRestart').onclick=()=>confirmBox('重新開始？','機台會回到關機狀態（電源關、扳手插著、護罩打開），換上新料，並清除操作紀錄與 DEMO。',restartAll);
   $('#bLogClr').onclick=()=>{$('#log').innerHTML='';resetLog();};
-  $('#demoGrid').innerHTML=DEMOS.map(d=>`<button data-demo="${d.id}">${d.name}<small>${d.sub}</small></button>`).join('');
+  $('#demoGrid').innerHTML=DEMOS.map(d=>`<button data-demo="${d.id}">${d.name}<small>${d.sub}</small>${d.curve?'<small class="dcurve">示範：兩軸聯動</small>':''}</button>`).join('');
   $('#demoGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(S.demo&&S.demo.d.id===b.dataset.demo)return;
     confirmBox(`DEMO：${DEMOS.find(x=>x.id===b.dataset.demo).name}`,'會換上這個成品需要的材料，並自動完成開機與全部加工步驟（約 30～60 秒）。開始嗎？',()=>demoStart(b.dataset.demo));};
   $('#taskBox').onclick=taskClick;
@@ -166,6 +166,8 @@ export function bind(){
   $('#bHap').classList.toggle('on',HAP.on);$('#bHap').onclick=()=>{setHaptics(!HAP.on);$('#bHap').classList.toggle('on',HAP.on);if(HAP.on)rumble(0.3,0.3,120);};
   $('#bLowGfx').classList.toggle('on',GFX.low);$('#bLowGfx').onclick=()=>{setLowGfx(!GFX.low);$('#bLowGfx').classList.toggle('on',GFX.low);
     msg(GFX.low?'低畫質（省電）已開啟：降低解析度、關閉陰影、每秒最多 30 格。邊緣鋸齒要重新整理頁面後才會改變。':'低畫質已關閉，恢復標準畫質。邊緣平滑（反鋸齒）要重新整理頁面後才會恢復。','info');};
+  $('#bFine').classList.toggle('on',HW.fine);$('#bFine').onclick=()=>{setHwFine(!HW.fine);$('#bFine').classList.toggle('on',HW.fine);
+    msg(HW.fine?'手輪微調已開啟：拖曳手輪的轉動量變成 1/5，適合最後幾刀進到尺寸。':'手輪微調已關閉：拖曳手輪恢復一比一。','info');};
   $('#droBtns').onclick=e=>{const b=e.target.closest('[data-d]');if(b)droKey(b.dataset.d);};
   $('#droSet').onclick=()=>droKey('xset');
   $$('.toolbar .tb,.toolbar .seg button,.toolbar .estop').forEach(b=>b.addEventListener('click',()=>clunk()));

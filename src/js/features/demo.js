@@ -29,6 +29,7 @@ function pawnR(d){
 function knobR(d){const b=Math.sqrt(Math.max(0,169-(d-13)**2));
   if(d<13)return b; if(d<22)return Math.max(5.5,b); if(d<24)return 5.5; if(d<27)return 5.5+2.5*(d-24)/3; if(d<55.5)return 8; return 15.5;}
 function topR(d){if(d<0.5)return 2.5+d; if(d<12)return 3; if(d<14)return 3+11*(d-12)/2; if(d<20)return 14; if(d<35)return 14-12.8*(d-20)/15; if(d<38.5)return 1.2; return 15.5;}
+/* curve：曲面或斜面由兩軸同時移動車出（等同仿形裝置或 CNC），手動車床做不到這種一刀掃過；卡片與日誌會註明是示範效果 */
 export const DEMOS=[
   {id:'shaft',name:'階級軸',sub:'S45C Ø40：三段外徑＋倒角',mat:'s45c',D:40,L:100,len:66,part:80,
     prof:[[0,9],[1,10],[25,10],[25,13.5],[25.5,14],[45,14],[45,16.5],[45.5,17],[65,17],[65.01,20.5]]},
@@ -36,15 +37,15 @@ export const DEMOS=[
     prof:[[0,8],[2,10],[45,10],[45.01,13]],thread:{p:2.5,len:40,R:10}},
   {id:'handle',name:'壓花手柄',sub:'鋁合金：外徑、壓花、溝槽',mat:'al6061',D:30,L:90,len:63,part:62,
     prof:[[0,13],[1,14],[62,14],[62.01,15.5]],knurl:[6,40,14],groove:[48,56,9]},
-  {id:'center',name:'車床頂心',sub:'S45C：60° 尖端＋錐柄',mat:'s45c',D:30,L:80,len:64,part:62,
+  {id:'center',name:'車床頂心',sub:'S45C：60° 尖端＋錐柄',curve:true,mat:'s45c',D:30,L:80,len:64,part:62,
     prof:[[0,0.6],[11.3,7],[13,7],[13.01,9],[55,11],[55.01,13],[63,13],[63.01,15.5]]},
-  {id:'pawn',name:'西洋棋兵',sub:'黃銅：35° 仿形車刀',mat:'c3604',D:30,L:75,len:51,part:50,fn:pawnR,tool:'profile'},
+  {id:'pawn',name:'西洋棋兵',sub:'黃銅：35° 仿形車刀',curve:true,mat:'c3604',D:30,L:75,len:51,part:50,fn:pawnR,tool:'profile'},
   {id:'bush',name:'軸套',sub:'S45C：鑽孔、搪孔、外徑',mat:'s45c',D:40,L:80,len:43,part:38,
     prof:[[0,17],[1,18],[42,18],[42.01,20.5]],drill:{D:16,pilot:8,dep:46},bore:{r:12,len:42}},
   {id:'pulley',name:'V 型皮帶輪',sub:'鑄鐵：搪孔＋兩道 V 槽',mat:'fc250',D:50,L:70,len:37,part:34,
     prof:[[0,23],[1,24],[36,24],[36.01,25.5]],drill:{D:20,pilot:10,dep:40},bore:{r:11,len:38},vgroove:{r:17,at:[10,24]}},
-  {id:'knob',name:'圓球把手',sub:'鋁合金：圓球＋頸部＋柄',mat:'al6061',D:30,L:80,len:57,part:55,fn:knobR,tool:'profile'},
-  {id:'top',name:'陀螺',sub:'黃銅：握柄、圓盤、尖錐',mat:'c3604',D:30,L:70,len:37,part:35,fn:topR,tool:'profile'}
+  {id:'knob',name:'圓球把手',sub:'鋁合金：圓球＋頸部＋柄',curve:true,mat:'al6061',D:30,L:80,len:57,part:55,fn:knobR,tool:'profile'},
+  {id:'top',name:'陀螺',sub:'黃銅：握柄、圓盤、尖錐',curve:true,mat:'c3604',D:30,L:70,len:37,part:35,fn:topR,tool:'profile'}
 ];
 function spdFor(vc,D=2*Math.max(1,maxR())){const n=1000*vc/(PI*D);let b=SPEEDS[0];for(const s of SPEEDS)if(s<=n)b=s;return b;}
 function drillFeed(D){let b=FEEDS[0];for(const f of FEEDS)if(f<=0.015*D*1.3)b=f;return b;}
@@ -71,7 +72,7 @@ function demoSteps(d){
     const E=getE(),z0=E,z1=E-d.len,R=maxRin(z1,E+1),out=R+3;let minT=1e9;for(let z=z1;z<=z0;z+=0.25)minT=Math.min(minT,Tz(z));
     for(let L=R-2;;L-=2){k.RP(out,z0+2);k.F(Math.max(L,Tz(z0)+0.3),z0+2,k.fast,false);
       for(let z=z0;z>=z1-1e-6;z-=0.5)k.F(Math.max(L,Tz(z)+0.3),z);k.RP(out,z1);k.RP(out,z0+2);if(L<=minT+0.3)break;}}});
-  st.push({t:'精車：沿輪廓車到尺寸（小進給、高轉速）',op:tool,set:()=>({N:spdFor(vc*1.3),f:0.08}),b:k=>{
+  st.push({t:d.curve?'精車：兩軸同時移動沿輪廓車到尺寸（示範效果，等同仿形裝置）':'精車：沿輪廓車到尺寸（小進給、高轉速）',op:tool,set:()=>({N:spdFor(vc*1.3),f:0.08}),b:k=>{
     const E=S.demo.E,z0=E,z1=E-d.len,out=maxRin(z1,E+1)+3;k.RP(out,z0+2);k.F(Tz(z0),z0+2,k.fast,false);
     for(let z=z0;z>=z1-1e-6;z-=0.25)k.F(Tz(z),z);k.RP(out,z1);k.RP(out,z0+3);}});
   if(d.thread){const t=d.thread;st.push({t:`車螺紋：M${t.R*2}×${t.p}，半螺帽嚙合導螺桿，分多刀進刀`,op:'thread',set:()=>({N:110,pitch:t.p}),b:k=>{
@@ -87,6 +88,7 @@ function demoSteps(d){
     const E=S.demo.E,zp=E-d.part-1.5,out=maxRin(zp-3,zp+3)+3;k.RP(out,E+8);k.RP(out,zp);k.F(-0.3,zp);k.RP(out,zp);k.RP(out,zp+15);k.RP(out+10,300);}});
   return st;
 }
+const CURVE_NOTE='注意：這個 DEMO 的曲面、斜面是縱向與橫向同時移動車出來的，等同仿形裝置或 CNC。手動車床上，斜面用複式刀座偏轉角度車，圓弧用成型刀，或先分段車出階梯再用兩個手輪修整。';
 export function demoStart(id){
   const d=DEMOS.find(x=>x.id===id);if(!d)return;
   if(S.running&&!S.demo){msg('請先暫停目前的加工。','warn');return;}
@@ -100,6 +102,7 @@ export function demoStart(id){
   if(R3)setCam('work');
   focusStage(true);
   log(`DEMO 開始：${d.name}（${MAT[d.mat].name} Ø${d.D}×${d.L}）`,'info');
+  if(d.curve)log(CURVE_NOTE,'info');
   demoNext();
 }
 export function demoNext(){

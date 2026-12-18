@@ -30,13 +30,14 @@ document.addEventListener('visibilitychange',()=>{if(AU.ctx){if(document.hidden)
 export function updAudio(){
   if(!AU.ctx)return;const C=AU.ctx,t=C.currentTime,r=Math.abs(S.rpm),on=AU.on&&S.view==='sim'&&!document.hidden;
   const set=(p,v,tc=0.08)=>p.setTargetAtTime(v,t,tc);
-  set(AU.o1.frequency,42+r/1800*120);set(AU.o2.frequency,84+r/1800*260);set(AU.lp.frequency,260+r/1800*1100);
-  set(AU.mg.gain,on&&r>2?0.035+0.06*r/1800:0,0.2);
+  const ld=Math.min(1,Math.max(0,(S.cutLoad-0.5)/0.5));   // 吃刀量過半上限起，馬達被拖慢、切削聲變沉變大
+  set(AU.o1.frequency,(42+r/1800*120)*(1-0.18*ld));set(AU.o2.frequency,(84+r/1800*260)*(1-0.18*ld));set(AU.lp.frequency,260+r/1800*1100);
+  set(AU.mg.gain,on&&r>2?0.035+0.06*r/1800+0.05*ld:0,0.2);
   set(AU.bp1.frequency,350+r*1.4);set(AU.wg.gain,on&&r>2?0.03+0.07*r/1800:0,0.2);
   const cr=Math.min(1,Math.sqrt(Math.max(0,S.cutRate)/25));
   const f0={s20c:2500,s45c:2200,sus304:3300,al6061:1600,c3604:2000,fc250:1100,c1100:1800,hrc58:3800}[S.mat]||2200;
-  set(AU.bp2.frequency,f0*(0.75+0.5*Math.min(1,r/900)));set(AU.lfo.frequency,Math.max(3,r/60*1.5));
-  set(AU.cg.gain,on?cr*0.55:0,0.03);
+  set(AU.bp2.frequency,f0*(0.75+0.5*Math.min(1,r/900))*(1-0.3*ld));set(AU.lfo.frequency,Math.max(3,r/60*1.5));
+  set(AU.cg.gain,on?cr*0.55*(1+0.5*ld):0,0.03);
   const c=calc(),hot=c.Vc>c.vrec*1.3||S.op==='part'&&S.f>0.12;
   set(AU.o3.frequency,f0*1.3+r*0.4);set(AU.tg.gain,on&&cr>0.05&&hot?0.025:0,0.05);
   set(AU.hg.gain,on&&S.coolant&&S.power&&!S.estop?0.02:0,0.25);

@@ -18,6 +18,8 @@
 .demogrid button small{display:block;color:var(--muted);font-size:11px;font-weight:400}
 .demogrid button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .demogrid button.on small{color:#d6e6f6}
+.demogrid button small.dcurve{display:inline-block;margin-top:3px;padding:0 5px;border-radius:4px;background:#fdf0d5;color:#8a5a00;font-size:10.5px}
+.demogrid button.on small.dcurve{background:rgba(255,255,255,.2);color:#fff}
 .ppe-sub{margin:4px 0 10px;font-size:13px;color:var(--muted)}
 .ppe label{display:flex!important;gap:10px;align-items:flex-start;margin:0 0 8px!important;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--ink)!important;font-weight:400!important;font-size:14px!important}
 .ppe label:has(input:checked){background:#eef6f1;border-color:#8cc1a4}

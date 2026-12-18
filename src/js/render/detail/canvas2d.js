@@ -5,7 +5,7 @@
 import {$} from '../../core/dom.js';
 import {T} from '../../i18n/i18n.js';
 import {PI} from '../../core/math.js';
-import {MAT} from '../../data/catalog.js';
+import {MAT,RT} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
 import {ST,barLen,endZ,toolType} from '../../sim/workpiece.js';
 import {frac} from '../../sim/thread-dial.js';
@@ -44,6 +44,11 @@ export function drawTool(ctx,T,front){
     if(!front){ctx.restore();return;}
     rect(ctx,-1.5,-40,1.5,0,'#cfd5d9','#3b454b',px(.8));rect(ctx,-1.5,-80,16,-40,'#5b656b','#20282c',px(1));
     if(S.toolMat==='carb') rect(ctx,-1.5,-4,1.5,0,ins);
+  }else if(TT==='radius'){   // R 成型刀：半圓刀刃，最低點在 (0, 0)
+    if(!front){ctx.restore();return;}
+    rect(ctx,-RT-2,-75,RT+2,-12,'#5b656b','#20282c',px(1));
+    const arc=[];for(let k=0;k<=16;k++){const t=k/16*PI;arc.push([RT*Math.cos(t),-RT+RT*Math.sin(t)]);}
+    poly(ctx,[...arc,[-RT,-12],[RT,-12]],ins,'#5a4510',px(1));
   }else if(TT==='chamfer'){
     if(!front){ctx.restore();return;}
     rect(ctx,-8,-75,8,-12,'#5b656b','#20282c',px(1));

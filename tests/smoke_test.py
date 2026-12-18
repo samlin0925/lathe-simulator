@@ -5,7 +5,7 @@ Browser smoke test for the built app (./index.html) and the dev page (src/index.
 For each browser language it checks that the right UI language is picked, that the page
 loads without script errors, that the 3D view starts, that no untranslated Chinese is left
 in the English UI, and that a machining task can be started and graded and a DEMO runs.
-For two of the languages it also opens a lesson, imports a part into the gallery and replays
+For two of the languages it also steps through the first-run tour, opens a lesson, imports a part into the gallery and replays
 it in the 3D viewer, and toggles the low graphics switch. Finally it loads the page once on a
 phone-sized touch screen and checks that nothing is wider than the screen.
 
@@ -64,6 +64,24 @@ def open_page(browser, url, **ctx_args):
 
 def confirm_if_asked(page):
     page.evaluate("() => document.querySelector('#mConfirm.on #mcOk')?.click()")
+
+
+def scenario_tour(page, fails):
+    """First visit: the tour shows by itself, steps to the end, is remembered and can be replayed."""
+    if not page.evaluate("() => getComputedStyle(document.querySelector('#tour') || document.body).display === 'block' && !!document.querySelector('#tour')"):
+        fails.append('first-run tour did not appear')
+        return
+    n = page.evaluate("""() => { let n = 1; while (document.querySelector('#tour [data-tv=next]') && n < 20) {
+        document.querySelector('#tour [data-tv=next]').click(); n++; } return n; }""")
+    if not page.evaluate("() => !!document.querySelector('#tour [data-tv=l1]')"):
+        fails.append(f'tour did not end on the lesson 1 card after {n} steps')
+    page.evaluate("() => document.querySelector('#tour [data-tv=end]').click()")
+    if page.evaluate("() => [localStorage.getItem('lathe-tour'), getComputedStyle(document.querySelector('#tour')).display]") != ['1', 'none']:
+        fails.append('closing the tour did not hide it or remember it')
+    page.evaluate("() => { document.querySelector('[data-tab=lesson]').click(); document.querySelector('#tourAgain').click(); }")
+    if page.evaluate("() => getComputedStyle(document.querySelector('#tour')).display") != 'block':
+        fails.append('replaying the tour from the lesson tab did not show it')
+    page.evaluate("() => document.querySelector('#tour [data-tv=end]').click()")
 
 
 def scenario_task_demo(page, fails):
@@ -143,7 +161,7 @@ def check_page(browser, url, locale, lang, sel, title, scenario):
         left = [l for l in left if not re.fullmatch(r'(繁體中文|简体中文|English|\s)+', l)]
         if left: fails.append('untranslated text in English UI: ' + ' | '.join(left[:5]))
     if scenario:
-        for name, run in (('task and DEMO', scenario_task_demo), ('lesson', scenario_lesson),
+        for name, run in (('tour', scenario_tour), ('task and DEMO', scenario_task_demo), ('lesson', scenario_lesson),
                           ('gallery', scenario_gallery), ('low graphics', scenario_low_gfx)):
             try:
                 run(page, fails)

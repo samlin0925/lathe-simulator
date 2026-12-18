@@ -7,7 +7,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 新增 Added
+- **首次使用導覽**：第一次打開時，用 7 張說明卡依序指出 3D 車床、DRO、手輪、緊急停止、右側分頁，最後建議從第 1 課開始（可直接開始）。外框與變暗不擋操作，隨時可以略過；看過就記在本機，「教學」分頁可以「重看畫面導覽」。手機上看不到的目標會改成置中說明。
+  **First-run tour**: on the first visit, seven cards point out the 3D lathe, the DRO, the handwheels, the E-stop and the tabs, and end by suggesting lesson 1 (with a button to start it). The highlight and dimming do not block anything and the tour can be skipped at any time; it is remembered on this device and can be replayed from the Lessons tab. On a phone, cards whose target is hidden are shown centred.
+- **手輪微調開關**：「機台」分頁「開關」區新增「手輪微調」（預設關，存在本機）。開啟後拖曳手輪（3D 手輪與觸控手輪）的轉動量變成 1/5，用滑鼠或手指也能精確進刀；滾輪不受影響。第 3 課也會提到。
+  **Fine handwheels switch**: a new "Fine handwheels" switch under Switches on the Machine tab (off by default, remembered on this device). When on, dragging a handwheel (3D or touch) turns it 1/5 as far, so a mouse or finger can make precise moves; the scroll wheel is unchanged. Lesson 3 mentions it.
+- **吃刀過深的事故前預警**：手動切削時吃刀量超過上限的 75 %，會先出現黃色提醒（4 秒一次）並讓手把輕震；吃刀量過半上限起，切削聲會變沉變大、馬達聲被拖慢，在被擋下或後果模式的事故發生前就聽得出來。
+  **Warning before cutting too deep**: when a manual cut goes past 75% of the depth limit, a yellow warning appears (at most every 4 s) and a gamepad gives a light rumble; from half the limit up, the cutting sound gets deeper and louder and the motor sounds strained, so you can hear it before the cut is stopped or, in consequence mode, before the accident.
+- **R3 圓弧成型刀**：新的加工方式「圓弧成型」，半圓刀刃橫向切入就把 R3 圓弧印在工件上（3D、放大圖 A、自動車一刀、讀值與進給量提醒都支援）。
+  **R3 radius form tool**: a new "Radius forming" operation whose half-round edge copies an R3 arc into the work when plunged (3D model, Detail A, auto pass, readouts and a feed warning).
+- **兩個圓弧任務**：「R 溝槽（成型刀）」評溝槽底徑、位置與圓弧形狀；「圓頭銷（分段車削）」照座標表車出階梯，再用兩個手輪修掉稜角，評 R5 輪廓偏差，只車階梯不修整拿不到圓弧的分數。評分新增「圓弧輪廓」與「溝槽位置」兩種項目。
+  **Two radius tasks**: "R groove (form tool)" grades the groove bottom diameter, position and arc form; "Round-end pin (step turning)" has you cut steps from a coordinate table and blend the corners with both handwheels, graded on the R5 profile error (steps alone do not earn the arc points). Grading gains "radius profile" and "groove position" items.
+
 ### 變更 Changed
+- **刀座鎖緊手柄的角度**：四方刀座的鎖緊手柄原本平行中心線、指向夾頭，改成朝操作者與尾座側、與中心線成 45°；第 1 課「車刀與四方刀座」補上為什麼不能朝向夾頭。
+  **Tool post lock handle angle**: the four-way tool post handle pointed along the lathe axis at the chuck; it now points toward the operator and tailstock at 45°, and lesson 1 explains why it must not point at the chuck.
+- **DEMO 標示兩軸聯動**：西洋棋兵、圓球把手、陀螺、車床頂心的曲面與斜面是兩軸同時移動車出來的，卡片加上「示範：兩軸聯動」標籤、精車步驟註明是示範效果，並說明手動車床要用複式刀座、成型刀或分段車削再修整。
+  **DEMOs marked as two-axis**: the chess pawn, ball knob, spinning top and lathe centre DEMOs cut their curves and slopes by moving both axes at once; their cards now carry a "Demo: two axes at once" tag, the finishing step says it is a demo effect, and a note explains how a manual lathe does it (compound rest, form tool, or step cuts blended by hand).
+- **冒煙測試**：也會走完首次使用導覽、確認看過會記住，並從「教學」分頁重看。
+  **Smoke test**: also steps through the first-run tour, checks that it is remembered and replays it from the Lessons tab.
 - **冒煙測試涵蓋更多功能**：`tests/smoke_test.py` 除了任務評分與 DEMO，也會開始並離開第 1 課、從 `tests/fixtures/sample.lathe.json` 匯入作品並在 3D 檢視重播、切換低畫質開關，並用手機尺寸（390×844、觸控）載入頁面，檢查 3D 畫面正常、沒有比螢幕寬的內容；等待時間放寬，減少在較慢機器上誤判失敗。
   **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
 

@@ -43,7 +43,12 @@ function wheelCenterScreen(o){const v=new THREE.Vector3();o.getWorldPosition(v);
 function wheelSign(o){const v=new THREE.Vector3();o.getWorldPosition(v);
   if(o.userData.ia&&(o.userData.ia.id==='cmw'||o.userData.ia.id==='tw')){const n=new THREE.Vector3(0,0,1).transformDirection(o.matrixWorld);return R3.cam.position.clone().sub(v).dot(n)>=0?1:-1;}
   return R3.cam.position.z>=v.z?1:-1;}
-export function turnWheel(id,dAng){ // dAng>0：順時針（由操作者看）
+/* 手輪微調：設定的「手輪微調」開關（localStorage lathe-hw-fine，預設關）。開啟時拖曳手輪的轉動量變成 1/5，
+   滑鼠或觸控也能進到 0.01～0.02 mm；滾輪仍是一格一刻度。手輪與刻度環照實際位置轉，所以畫面上手輪也轉得比較少。 */
+export const HW={fine:(()=>{try{return localStorage.getItem('lathe-hw-fine')==='1';}catch(e){return false;}})(),k:0.2};
+export function setHwFine(on){HW.fine=on;try{localStorage.setItem('lathe-hw-fine',on?'1':'0');}catch(e){}}
+export function turnWheel(id,dAng){ // dAng>0：順時針（由操作者看）；拖曳手輪（3D 與觸控手輪）都經過這裡
+  if(HW.fine)dAng*=HW.k;
   setTimeout(wheelTick,0);
   if(id==='aw') jog(0,dAng/(2*PI)*25);
   else if(id==='cw') jog(-dAng/(2*PI)*2.5*(toolType()==='bore'?-1:1),0);

@@ -3,7 +3,7 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 /* ---------- 狀態 ---------- */
-export const S={rpm:0,remAcc:0,cutRate:0,dro:{x0:0,z0:0,inc:false,diam:true,inch:false},power:false,keyIn:true,guard:false,light:true,coolant:false,spindle:0,estop:false,labels:false,tail:false,
+export const S={rpm:0,remAcc:0,cutRate:0,cutLoad:0,dro:{x0:0,z0:0,inc:false,diam:true,inch:false},power:false,keyIn:true,guard:false,light:true,coolant:false,spindle:0,estop:false,labels:false,tail:false,
   op:'turn',mat:'s45c',toolMat:'carb',N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,
   tx:0,tz:0,autoFeed:0,halfNut:false,prog:null,running:false,angle:0,cutTime:0,passes:0,
   chips:[],cool:[],falling:null,chipAcc:0,lastCut:0,view:'sim',info:null,

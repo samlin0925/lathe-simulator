@@ -4,7 +4,7 @@
  */
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
-import {MAT} from '../data/catalog.js';
+import {MAT,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
@@ -24,6 +24,11 @@ export function applyTool(tx,tz,dry){
   }else if(T==='profile'){
     const [i0,i1]=rng(tz-0.3,tz+6);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=i*dz-tz, lim=Math.max(0,tx+(q<0?-q*20:q*1.28));
+      if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+  }else if(T==='radius'){   // R 成型刀：刀刃是半徑 RT 的半圓，圓心在 (tz, tx + RT)，刀寬以外不切
+    const [i0,i1]=rng(tz-RT,tz+RT);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=Math.min(RT,Math.abs(i*dz-tz)),lim=Math.max(0,tx+RT-Math.sqrt(RT*RT-q*q));
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
       if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='chamfer'){   // 90° V 刀：刀尖兩側各 45°
@@ -69,13 +74,13 @@ export function applyTool(tx,tz,dry){
 }
 /* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍（純銅較黏，1.8 倍）；車刀磨耗超過 60 % 時再乘上 wearRaK() */
 function raNow(T,tx){
-  const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:S.nose;
+  const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:T==='radius'?RT:S.nose;
   let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK();
 }
 export function obstacle(tx,tz){
   const T=toolType();
   if(tz<1.2 && (T==='bore' || tx<ST.R0+24)) return '車刀撞到夾爪！縱向移動已停止。';
-  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:2); const L0=ST.L0;
+  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:T==='radius'?RT+1:2); const L0=ST.L0;
     if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return '車刀撞到尾座活頂心！'; } }
   return null;
 }

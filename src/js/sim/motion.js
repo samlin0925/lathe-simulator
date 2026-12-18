@@ -15,12 +15,12 @@ import {log,msg} from '../ui/notify.js';
 import {playCrash} from '../audio/audio.js';
 import {TASK,taskUI} from '../features/tasks.js';
 import {recCut,recPartOff} from '../features/gallery.js';
-import {crashBuzz} from '../input/haptics.js';
+import {crashBuzz,rumble} from '../input/haptics.js';
 import {ACC,accidentMode,triggerAccident} from './accident.js';
 import {gripLoad,overhangLD} from './grip.js';
 import {wearMark} from './toolwear.js';
 import {fjRunout,fjTrue} from './fourjaw.js';
-import {MAT} from '../data/catalog.js';
+import {MAT,RT} from '../data/catalog.js';
 import {isTailOp,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
@@ -54,6 +54,7 @@ export function moveTool(nx,nz){
         const c=tailCut(z); if(c)return halt(c[0],c[1]); }
       const [engage,lim,rad]=engagement(x,z);
       if(engage>lim&&!S.demo){if(accidentMode())return triggerAccident('eject');return halt(rad?`吃刀量過大（徑向 ${rad.toFixed(1)} mm、縱向已切入端面 ${engage.toFixed(1)} mm）！車外徑請分多刀車削；車端面時每刀縱向只進 0.5～2 mm，再橫向進給。`:`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger',Math.min(1,0.6+0.4*(engage/lim-1)));}
+      if(!S.demo&&!tail&&lim>0)deepWarn(engage,lim);
       if(!S.demo&&!tail){const g=gripCheck(x,z,engage);if(g!==true)return g;}
       if(!tail)wearMark(x,lim>0?engage/lim:0);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
@@ -63,6 +64,16 @@ export function moveTool(nx,nz){
   }
   if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
+}
+/* 吃刀量接近上限的預警：S.cutLoad（吃刀量／上限，loop.js 逐格衰減）讓切削聲變沉；超過 75 % 時黃色提醒（4 秒一次）並讓手把輕震，
+   在擋下或後果模式的事故發生之前，先讓人知道「再深就危險了」 */
+let deepTip=0;
+function deepWarn(engage,lim){
+  const q=engage/lim;if(q>S.cutLoad)S.cutLoad=q;
+  if(q<=0.75)return;
+  const now=performance.now();if(now-deepTip<4000)return;deepTip=now;
+  msg(`吃刀量約 ${engage.toFixed(1)} mm，已到上限的 ${Math.round(q*100)}%：再深就可能崩刀或工件飛脫，剩下的分下一刀車。`,'warn');
+  rumble(0.2+0.4*q,0.5,140);
 }
 /* 車刀崩刃（toolwear.js 的 wearStep 判定）：一般模式停止進給並標記車刀損壞，後果模式演出崩刀 */
 export function toolChip(why){
@@ -99,6 +110,7 @@ function engagement(x,z){
   if(T==='chamfer') return [Math.max(0,maxRin(z-6,z+6)-Math.max(x,0)),6.5];   // V 刀成形切削：橫向切入也算
   const i=clamp(Math.round(z/ST.dz),0,ST.n-1);
   if(T==='part') return [Math.max(0,ST.r[i]-x),ST.R0+1];
+  if(T==='radius') return [Math.max(0,maxRin(z-RT,z+RT)-Math.max(x,0)),RT+2];   // 成型刀一次切入的深度（整段刀刃都在切）
   const radLim=Math.max(6,ST.R0*0.35),faceLim=Math.max(2,ST.R0*0.1),nx=Math.max(x,0);
   const run=(gt)=>{let k=Math.max(0,Math.ceil(z/ST.dz-1e-6));const kz=Math.floor((z+12)/ST.dz+1e-6),k1=Math.min(ST.n-1,kz),a=k;
     while(k<=k1&&(gt?ST.r[k]>nx+1e-4:ST.r[k]>=nx-1e-3)){k++;} return {len:(k-a)*ST.dz,face:k<=kz&&(k>=ST.n||ST.r[k]<=0)};};

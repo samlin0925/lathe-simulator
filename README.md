@@ -64,7 +64,7 @@ Leave the chuck key in and start the spindle? Watch it fly out, then read the ac
 <td width="50%" valign="top">
 
 **🏆 Machining tasks with grading**<br>
-9 tasks from a drawing with tolerances. Submit the part and get a score for every dimension, safety deductions and a verdict from an old master machinist.
+11 tasks from a drawing with tolerances. Submit the part and get a score for every dimension, safety deductions and a verdict from an old master machinist.
 
 <img src="docs/task-grading-en.png" alt="Task grading dialog with points per dimension and a verdict">
 
@@ -92,14 +92,14 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 
 - **Operate the machine directly**: drag the 3D handwheels; click levers, switches, the emergency stop, chuck key, chuck guard, tool post (tool change) and tailstock.
 - **Realistic procedure and safety interlocks**: the spindle won't start with the chuck key in or the guard open, no speed changes or measuring while it turns, auto feed and half-nut are interlocked; warnings for excessive depth of cut and crashes into the jaws or tailstock center; a personal protection check (gloves, cuffs, hair, safety glasses) before start-up.
-- **Consequence mode**: switch it on in the Settings tab and mistakes such as leaving the chuck key in, too deep a cut, an untightened chuck, a crash or an overheated tool are no longer blocked but play out: the key is flung out, the work flies out of the chuck, the tool tip shatters (only damage to the machine, workpiece and tool is shown), with a crash sound, vibration and an accident report (cause, what to do instead, illustrative repair cost).
+- **Consequence mode**: switch it on in the Machine tab and mistakes such as leaving the chuck key in, too deep a cut, an untightened chuck, a crash or an overheated tool are no longer blocked but play out: the key is flung out, the work flies out of the chuck, the tool tip shatters (only damage to the machine, workpiece and tool is shown), with a crash sound, vibration and an accident report (cause, what to do instead, illustrative repair cost).
 - **Clamping force, tool temperature and wear**: the chuck must be tightened with the key, and the grip load comes from the cutting force, stick-out and workpiece inertia; the tool tip heats up with cutting speed, feed, depth of cut and coolant, and wears following a simplified Taylor tool life. A worn tool leaves a rougher surface, and overheating or a worn-out edge chips the tool; the Data tab shows the tool condition and has a "Change insert" button.
 - **Three-jaw and four-jaw chucks**: choose a four-jaw independent chuck when loading stock; the work is then off-center and must be trued with a dial indicator (turn the chuck, read the dial, adjust the four jaws) to under 0.02 mm runout before it can be cut.
 - **8 materials**: low-carbon steel S20C, medium-carbon steel S45C, stainless steel SUS304, aluminium 6061, free-cutting brass C3604, grey cast iron FC250, pure copper C1100 and hardened steel 58 HRC, each with its own cutting force, recommended cutting speed, density, color and chip form.
 - **12 operations**: OD turning, facing, boring, threading, taper, knurling, profiling, parting, center drilling, drilling, reaming and chamfering — all on the same workpiece. The tailstock takes a center drill, a Ø3–Ø20 drill or a Ø6–Ø20 H7 machine reamer fed by its handwheel: skip the center hole and the drill walks; drill deep and you must pull it out to clear chips (peck drilling); ream with the wrong allowance, speed or no cutting oil and the hole comes out oversize or rough.
 - **9 automatic DEMOs**: stepped shaft, M20×2.5 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob and spinning top; the finished part drops into the chip tray.
 - **Parts gallery**: every pass is recorded; keep finished parts or parted-off pieces, turn them around in a 3D viewer, replay how they were cut pass by pass, download them as files, export STL for 3D printing, or share a link that opens the part for someone else.
-- **9 machining tasks with grading**: from beginner to advanced (OD turning, stepped shaft, facing and parting, taper pin, drilling and chamfering, reaming, threaded rod, bushing, knurled handle). Each task has a drawing with tolerances, and Detail A shows the target profile as a blue dashed line. Machine the part yourself, stop the spindle and press "Submit for grading": points are given for diameters (including H7 holes), hole depth, shoulder positions, taper angle, thread depth, knurl coverage, chamfer and outside and bore roughness (half points within twice the tolerance). Each unsafe action such as a crash, a split thread or leaving the chuck key in costs 5 points, and the result lists what to improve along with a one-line verdict from an old master machinist. Your best score and the top 5 on this device are saved in the browser for each task.
+- **11 machining tasks with grading**: from beginner to advanced (OD turning, stepped shaft, facing and parting, taper pin, drilling and chamfering, R groove with a form tool, reaming, threaded rod, bushing, knurled handle, round-end pin by step turning). Each task has a drawing with tolerances, and Detail A shows the target profile as a blue dashed line. Machine the part yourself, stop the spindle and press "Submit for grading": points are given for diameters (including H7 holes), hole depth, shoulder positions, taper angle, thread depth, knurl coverage, chamfer and outside and bore roughness (half points within twice the tolerance). Each unsafe action such as a crash, a split thread or leaving the chuck key in costs 5 points, and the result lists what to improve along with a one-line verdict from an old master machinist. Your best score and the top 5 on this device are saved in the browser for each task.
 - **Thread dial, backlash, compound rest**: closing the half-nut on the wrong dial line splits the thread (or reverse the spindle to back out with the nut closed); reversing a handwheel has a backlash dead zone (adjustable in the machine panel), so the dial ring and DRO can disagree; the compound rest has its own handwheel and feeds along 29.5° for threads or along the taper angle.
 - **Digital readout (DRO)**: X (diameter/radius), Z, spindle speed and cutting speed; zero, ABS/INC, mm/inch and touch-off.
 - **Cutting data**: cutting speed, removal rate, cutting force, power, theoretical roughness and machining time, with warnings when you exceed recommended values.
@@ -116,7 +116,7 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 ### For teachers
 
 - **Free, no accounts, nothing to install**: send students one link. Works on classroom PCs, Chromebooks, tablets and phones, and offline after the first visit.
-- **Ready-made structure**: step-by-step lessons for complete beginners, then 9 graded tasks from real drawings with tolerances, plus calculation practice and a quiz.
+- **Ready-made structure**: step-by-step lessons for complete beginners, then 11 graded tasks from real drawings with tolerances, plus calculation practice and a quiz.
 - **Safe failure**: turn on consequence mode to show what a careless habit costs, without anyone getting hurt.
 - **Show the result**: students can keep their part, replay it pass by pass and share a link with you.
 
@@ -147,9 +147,9 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 | Use a part | Click levers, switches, buttons, the tool post, tailstock, etc. on the 3D machine |
 | Orbit / pan / zoom | Drag empty space / right-drag / scroll (phone: one finger orbits, two fingers zoom) |
 | Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
-| Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Settings tab) |
+| Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Machine tab) |
 | Chuck | Click the key on the chuck to tighten or loosen it; with the four-jaw chuck, click the chuck and choose "True with dial indicator" |
-| Panel switches | Settings tab: consequence mode, vibration, low graphics (power saving), backlash; Machine tab: end-of-day care; Data tab: tool condition and "Change insert" |
+| Panel switches | Machine tab: consequence mode, vibration, low graphics (power saving), fine handwheels (drag turns 1/5 as far), backlash, end-of-day care; Lessons tab: replay the screen tour; Data tab: tool condition and "Change insert" |
 
 <details>
 <summary><b>Language settings</b></summary>
@@ -217,7 +217,7 @@ lathe-simulator/
 2. Run `python tools/build.py`: it generates `src/js/i18n/messages.generated.js`, rebuilds `index.html` and lists strings that still need English.
 3. Run `python tools/serve.py` and open `http://localhost:8000/src/` for the development page (modules load directly; edit and reload) or `http://localhost:8000/` for the built app.
    Use this server rather than `python -m http.server`, which refuses some of the ~50 parallel module requests on Windows.
-4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
+4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, steps through the first-run tour, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
 
 Module conventions (the bundler relies on them):
 - Each `import` is on one line; `three` and `three/addons/…` are mapped to the CDN by the import map in `src/index.html`.

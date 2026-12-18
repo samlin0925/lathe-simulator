@@ -4,7 +4,7 @@
  */
 import {$} from '../core/dom.js';
 import {PI,fmt} from '../core/math.js';
-import {ETA,MAT,MOTOR_KW,OPS,SPEEDS} from '../data/catalog.js';
+import {ETA,MAT,MOTOR_KW,OPS,RT,SPEEDS} from '../data/catalog.js';
 import {S} from '../sim/state.js';
 import {ST,endZ,maxR,maxRiIn,maxRin} from '../sim/workpiece.js';
 import {gripLoad,overhangLD,workMass} from '../sim/grip.js';
@@ -22,6 +22,7 @@ export function calc(){
     case 'bore':D=2*((maxRiIn(0,e)||Math.max(4,ST.R0*0.4))+a);len=Math.min(0.6*ST.L0,e-4);break;
     case 'thread':f=S.pitch;a=0.6134*S.pitch;len=Math.min(0.5*ST.L0,e-6);n=Math.max(5,Math.ceil(a/0.12));D=2*maxRin(e-len,e);break;
     case 'knurl':a=0.35;len=Math.min(0.4*ST.L0,30,e-8);D=2*maxRin(e-6-len,e);break;
+    case 'radius':{a=RT;const zg=e-Math.min(0.3*ST.L0,25,e-8);len=RT;D=2*maxRin(zg-RT,zg+RT);break;}
     case 'part':{a=3;const zp=e-Math.min(0.3*ST.L0,25,e-8)-1.5;len=maxRin(zp-2,zp+2);D=2*len;break;}
     case 'center':D=tailTool().D;a=D/2;len=ctrDepth(5);break;
     case 'drill':D=S.dd;a=D/2;len=S.dp+drillTip(D);break;
@@ -46,7 +47,7 @@ export function updReadouts(){
   const c=calc(),tl=isTailOp(),e=endZ();
   $('#readouts').innerHTML=RO.map(([k,n,u,d])=>{
     let lab=n;if(k==='f'&&S.op==='thread')lab='螺距 P';if(k==='a'&&S.op==='thread')lab='螺紋深度 h';if(k==='a'&&S.op==='part')lab='切斷刀寬';
-    if(k==='a'&&tl)lab=S.op==='ream'?'鉸削裕量（半徑）':'切削深度 D/2';if(k==='a'&&S.op==='chamfer')lab='倒角 C';
+    if(k==='a'&&tl)lab=S.op==='ream'?'鉸削裕量（半徑）':'切削深度 D/2';if(k==='a'&&S.op==='chamfer')lab='倒角 C';if(k==='a'&&S.op==='radius')lab='圓弧半徑 R';
     if(k==='t'&&S.op==='thread')lab=`加工時間（${c.n} 刀）`;
     const hot=(k==='P'&&c.P>MOTOR_KW)||(k==='Vc'&&c.Vc>c.vrec*1.3)||(k==='grip'&&S.grip<100)||(k==='load'&&c.load>80);
     return `<div class="ro${hot?' hot':''}"><div class="k">${lab}</div><div class="v">${fmt(c[k],d)}<span class="u">${u}</span></div></div>`;}).join('');
@@ -66,6 +67,7 @@ export function updReadouts(){
   else if(c.load>80) W.push(['w',`夾持負載約 ${c.load.toFixed(0)}%，接近夾持力上限：${S.grip<100?'請鎖緊夾頭，或':''}減少切削深度、進給量。`]);
   if(S.tail&&['face','part','bore'].includes(S.op)) W.push(['d',`${OPS[S.op].name}須先退開尾座。`]);
   if(S.op==='thread'&&S.N>180) W.push(['w','車螺紋宜用低轉速（約 180 rpm 以下），初學者更應放慢，以免來不及脫開半螺帽。']);
+  if(S.op==='radius'&&S.f>0.08) W.push(['w','成型刀整段刀刃同時切削，接觸面寬：進給量建議 0.03～0.08 mm/rev，太大會振刀、表面出現波紋。']);
   if(S.op==='part'&&S.f>0.12) W.push(['w','切斷進給量偏大，建議 0.05～0.12 mm/rev，以免切斷刀斷裂。']);
   if(S.op==='drill'){const b=Math.round(e/ST.dz);
     if(S.dd>=14&&!(ST.r[b]>0&&ST.ri[b]>=0.2*S.dd)) W.push(['w',`Ø${S.dd} 鑽頭較大，橫刃阻力大、容易偏擺：建議先用小鑽頭（約 Ø${Math.round(S.dd*0.5)}）鑽導孔再擴孔。`]);

@@ -50,6 +50,7 @@ import './features/gallery.js';
 import './ui/cockpit.js';
 import './ui/mobile.js';
 import './ui/dock.js';
+import './features/tour.js';
 import './app/loop.js';
 import './features/practice.js';
 import './features/quiz.js';
@@ -69,6 +70,7 @@ import {trueBind} from './features/truing.js';
 import {initCockpit} from './ui/cockpit.js';
 import {initTouchWheels} from './ui/dock.js';
 import {frame} from './app/loop.js';
+import {initTour} from './features/tour.js';
 /* ---------- 啟動 ---------- */
 initUI();bind();newStock(true);
 try{init3D();}catch(err){console.error(err);$('#stage').insertAdjacentHTML('beforeend','<div class="err3d">3D 顯示載入失敗：'+err.message+'</div>');}
@@ -76,3 +78,4 @@ initParts();initTouchWheels();initCockpit();demoUI();taskUI();lessonUI();galInit
 log('歡迎使用！請直接在 3D 車床上操作，或依右側「開機檢查」步驟進行。','info');
 msg('開機步驟：點電氣箱「總電源」→ 取下夾頭扳手 → 關上夾頭護罩 → 主軸操作桿扳「正轉」→ 轉動手輪切削。','info');
 requestAnimationFrame(frame);
+initTour();

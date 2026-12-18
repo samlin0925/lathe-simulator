@@ -50,7 +50,7 @@ export function frame(now){
   }
   {const ch=wearStep(dt,sdt);if(ch)toolChip(ch);}
   if(S.hnWait&&!S.running) nutCheck();
-  S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;
+  S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;S.cutLoad*=Math.exp(-dt*6);   // 吃刀負載：沒在切就很快歸零
   updAudio();
   stepParticles(dt);
   step3D(dt);stepAccident(dt);
