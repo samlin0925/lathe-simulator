@@ -5,7 +5,7 @@ Browser smoke test for the built app (./index.html) and the dev page (src/index.
 For each browser language it checks that the right UI language is picked, that the page
 loads without script errors, that the 3D view starts, that no untranslated Chinese is left
 in the English UI, and that a machining task can be started and graded and a DEMO runs.
-For two of the languages it also steps through the first-run tour, opens a lesson, imports a part into the gallery and replays
+For two of the languages it also checks that no tour opens by itself, steps through the screen tour, opens a lesson, imports a part into the gallery and replays
 it in the 3D viewer, and toggles the low graphics switch. Finally it loads the page once on a
 phone-sized touch screen and checks that nothing is wider than the screen.
 
@@ -67,21 +67,22 @@ def confirm_if_asked(page):
 
 
 def scenario_tour(page, fails):
-    """First visit: the tour shows by itself, steps to the end, is remembered and can be replayed."""
-    if not page.evaluate("() => getComputedStyle(document.querySelector('#tour') || document.body).display === 'block' && !!document.querySelector('#tour')"):
-        fails.append('first-run tour did not appear')
-        return
+    """The page opens ready to operate (no tour, no lesson); the tour opens from the lesson tab and steps to the end."""
+    page.wait_for_timeout(1000)
+    got = page.evaluate("""() => [!!document.querySelector('#tour'), !!document.querySelector('.modal.on'),
+        !!document.querySelector('#lsQuit'), document.querySelector('#dtabs .on').dataset.tab]""")
+    if got != [False, False, False, 'set']:
+        fails.append(f'page did not open ready to operate: tour, dialog, lesson, tab = {got}')
+    page.evaluate("() => { document.querySelector('[data-tab=lesson]').click(); document.querySelector('#tourAgain').click(); }")
+    if page.evaluate("() => getComputedStyle(document.querySelector('#tour')).display") != 'block':
+        fails.append('opening the tour from the lesson tab did not show it')
     n = page.evaluate("""() => { let n = 1; while (document.querySelector('#tour [data-tv=next]') && n < 20) {
         document.querySelector('#tour [data-tv=next]').click(); n++; } return n; }""")
     if not page.evaluate("() => !!document.querySelector('#tour [data-tv=l1]')"):
         fails.append(f'tour did not end on the lesson 1 card after {n} steps')
     page.evaluate("() => document.querySelector('#tour [data-tv=end]').click()")
-    if page.evaluate("() => [localStorage.getItem('lathe-tour'), getComputedStyle(document.querySelector('#tour')).display]") != ['1', 'none']:
-        fails.append('closing the tour did not hide it or remember it')
-    page.evaluate("() => { document.querySelector('[data-tab=lesson]').click(); document.querySelector('#tourAgain').click(); }")
-    if page.evaluate("() => getComputedStyle(document.querySelector('#tour')).display") != 'block':
-        fails.append('replaying the tour from the lesson tab did not show it')
-    page.evaluate("() => document.querySelector('#tour [data-tv=end]').click()")
+    if page.evaluate("() => getComputedStyle(document.querySelector('#tour')).display") != 'none':
+        fails.append('closing the tour did not hide it')
 
 
 def scenario_task_demo(page, fails):

@@ -149,7 +149,7 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 | Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
 | Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Machine tab) |
 | Chuck | Click the key on the chuck to tighten or loosen it; with the four-jaw chuck, click the chuck and choose "True with dial indicator" |
-| Panel switches | Machine tab: consequence mode, vibration, low graphics (power saving), fine handwheels (drag turns 1/5 as far), backlash, end-of-day care; Lessons tab: replay the screen tour; Data tab: tool condition and "Change insert" |
+| Panel switches | Machine tab: consequence mode, vibration, low graphics (power saving), fine handwheels (drag turns 1/5 as far), backlash, end-of-day care; Lessons tab: screen tour; Data tab: tool condition and "Change insert" |
 
 <details>
 <summary><b>Language settings</b></summary>
@@ -217,7 +217,7 @@ lathe-simulator/
 2. Run `python tools/build.py`: it generates `src/js/i18n/messages.generated.js`, rebuilds `index.html` and lists strings that still need English.
 3. Run `python tools/serve.py` and open `http://localhost:8000/src/` for the development page (modules load directly; edit and reload) or `http://localhost:8000/` for the built app.
    Use this server rather than `python -m http.server`, which refuses some of the ~50 parallel module requests on Windows.
-4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, steps through the first-run tour, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
+4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, checks that the page opens ready to operate, steps through the screen tour, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
 
 Module conventions (the bundler relies on them):
 - Each `import` is on one line; `three` and `three/addons/…` are mapped to the CDN by the import map in `src/index.html`.

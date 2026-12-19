@@ -1648,7 +1648,7 @@
  "注意：這個 DEMO 的曲面、斜面是縱向與橫向同時移動車出來的，等同仿形裝置或 CNC。手動車床上，斜面用複式刀座偏轉角度車，圓弧用成型刀，或先分段車出階梯再用兩個手輪修整。": "Note: the curves and slopes in this DEMO are cut by moving both axes at once, like a tracer attachment or a CNC lathe. On a manual lathe, slopes are turned with the compound rest set to an angle, and arcs with a form tool, or by turning steps first and then blending them with both handwheels.",
  "示範：兩軸聯動": "Demo: two axes at once",
  "標示「示範：兩軸聯動」的成品，曲面或斜面是兩軸同時移動車出來的（等同仿形裝置或 CNC），手動車床要用複式刀座、成型刀，或分段車削再修整。": "Parts tagged \"Demo: two axes at once\" have curves or slopes cut by moving both axes together (like a tracer attachment or CNC). On a manual lathe you would use the compound rest, a form tool, or step-by-step cuts blended by hand.",
- "重看畫面導覽": "Replay the screen tour",
+ "畫面導覽": "Screen tour",
  "歡迎！先花 30 秒認識畫面": "Welcome! A 30-second look around",
  "這是一台 3D 傳統車床。接下來用幾個步驟帶你看最常用的地方，隨時可以按「略過」。": "This is a 3D conventional lathe. The next few steps show you the parts of the screen you will use most. Press \"Skip\" at any time.",
  "3D 車床": "The 3D lathe",

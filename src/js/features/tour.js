@@ -1,14 +1,13 @@
 /**
- * First-run tour: a few cards that point at the main parts of the screen, then offer lesson 1.
+ * Screen tour (opened from the Lessons tab): a few cards that point at the main parts of the screen, then offer lesson 1.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 import {$} from '../core/dom.js';
 import {startLesson} from './lessons.js';
 import {showTab} from '../ui/cockpit.js';
-/* ---------- 首次使用導覽 ----------
-   第一次打開（localStorage lathe-tour 沒有記錄）時自動出現；「教學」分頁的「重看畫面導覽」可以再看一次。
+/* ---------- 畫面導覽 ----------
+   不會自動出現：打開網站就能直接操作車床。要看的人從「教學」分頁的「畫面導覽」按鈕打開。
    不擋操作：外框與變暗都不吃滑鼠，只有說明卡可以點。目標看不到時（例如手機上收起的面板），說明卡置中、不畫外框。 */
-const TOUR_KEY='lathe-tour';
 const TOUR=[
   {sel:null,t:'歡迎！先花 30 秒認識畫面',d:'這是一台 3D 傳統車床。接下來用幾個步驟帶你看最常用的地方，隨時可以按「略過」。'},
   {sel:'#stage',t:'3D 車床',d:'拖曳空白處旋轉視角、滾輪縮放。滑鼠移到零件上會顯示名稱，點一下就能操作：扳操作桿、點夾頭扳手、拖曳手輪。'},
@@ -60,12 +59,10 @@ function tourGo(i){
 }
 export function tourStart(){tourGo(0);}
 export function tourEnd(){
-  TI=-1;try{localStorage.setItem(TOUR_KEY,'1');}catch(e){}
+  TI=-1;
   if(tourEls)for(const k of ['dim','ring','card'])tourEls[k].style.display='none';
 }
-/* 啟動時呼叫：第一次打開才自動出現；開分享連結（#part=）看作品時不出現 */
+/* 啟動時呼叫：只綁定「教學」分頁的按鈕 */
 export function initTour(){
   document.addEventListener('click',e=>{if(e.target.closest('#tourAgain'))tourStart();});
-  let seen=false;try{seen=localStorage.getItem(TOUR_KEY)==='1';}catch(e){}
-  if(!seen&&!/^#part=/.test(location.hash))setTimeout(()=>{if(TI<0&&!document.querySelector('.modal.on'))tourStart();},600);
 }

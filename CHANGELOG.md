@@ -8,8 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
-- **首次使用導覽**：第一次打開時，用 7 張說明卡依序指出 3D 車床、DRO、手輪、緊急停止、右側分頁，最後建議從第 1 課開始（可直接開始）。外框與變暗不擋操作，隨時可以略過；看過就記在本機，「教學」分頁可以「重看畫面導覽」。手機上看不到的目標會改成置中說明。
-  **First-run tour**: on the first visit, seven cards point out the 3D lathe, the DRO, the handwheels, the E-stop and the tabs, and end by suggesting lesson 1 (with a button to start it). The highlight and dimming do not block anything and the tour can be skipped at any time; it is remembered on this device and can be replayed from the Lessons tab. On a phone, cards whose target is hidden are shown centred.
+- **畫面導覽**：從「教學」分頁的「畫面導覽」打開，用 7 張說明卡依序指出 3D 車床、DRO、手輪、緊急停止、右側分頁，最後建議從第 1 課開始（可直接開始）。外框與變暗不擋操作，隨時可以略過。打開網站時不會自動出現，一進來就能直接操作車床。手機上看不到的目標會改成置中說明。
+  **Screen tour**: opened with "Screen tour" on the Lessons tab, seven cards point out the 3D lathe, the DRO, the handwheels, the E-stop and the tabs, and end by suggesting lesson 1 (with a button to start it). The highlight and dimming do not block anything and the tour can be skipped at any time. It never opens by itself, so the lathe is ready to operate as soon as the page loads. On a phone, cards whose target is hidden are shown centred.
 - **手輪微調開關**：「機台」分頁「開關」區新增「手輪微調」（預設關，存在本機）。開啟後拖曳手輪（3D 手輪與觸控手輪）的轉動量變成 1/5，用滑鼠或手指也能精確進刀；滾輪不受影響。第 3 課也會提到。
   **Fine handwheels switch**: a new "Fine handwheels" switch under Switches on the Machine tab (off by default, remembered on this device). When on, dragging a handwheel (3D or touch) turns it 1/5 as far, so a mouse or finger can make precise moves; the scroll wheel is unchanged. Lesson 3 mentions it.
 - **吃刀過深的事故前預警**：手動切削時吃刀量超過上限的 75 %，會先出現黃色提醒（4 秒一次）並讓手把輕震；吃刀量過半上限起，切削聲會變沉變大、馬達聲被拖慢，在被擋下或後果模式的事故發生前就聽得出來。
@@ -24,8 +24,8 @@ All notable changes to this project are documented here. The format follows [Kee
   **Tool post lock handle angle**: the four-way tool post handle pointed along the lathe axis at the chuck; it now points toward the operator and tailstock at 45°, and lesson 1 explains why it must not point at the chuck.
 - **DEMO 標示兩軸聯動**：西洋棋兵、圓球把手、陀螺、車床頂心的曲面與斜面是兩軸同時移動車出來的，卡片加上「示範：兩軸聯動」標籤、精車步驟註明是示範效果，並說明手動車床要用複式刀座、成型刀或分段車削再修整。
   **DEMOs marked as two-axis**: the chess pawn, ball knob, spinning top and lathe centre DEMOs cut their curves and slopes by moving both axes at once; their cards now carry a "Demo: two axes at once" tag, the finishing step says it is a demo effect, and a note explains how a manual lathe does it (compound rest, form tool, or step cuts blended by hand).
-- **冒煙測試**：也會走完首次使用導覽、確認看過會記住，並從「教學」分頁重看。
-  **Smoke test**: also steps through the first-run tour, checks that it is remembered and replays it from the Lessons tab.
+- **冒煙測試**：也會確認打開網站時沒有導覽或課程擋著、停在「設定」分頁，並從「教學」分頁走完畫面導覽。
+  **Smoke test**: also checks that the page opens on the Setup tab with no tour or lesson running, and steps through the screen tour from the Lessons tab.
 - **冒煙測試涵蓋更多功能**：`tests/smoke_test.py` 除了任務評分與 DEMO，也會開始並離開第 1 課、從 `tests/fixtures/sample.lathe.json` 匯入作品並在 3D 檢視重播、切換低畫質開關，並用手機尺寸（390×844、觸控）載入頁面，檢查 3D 畫面正常、沒有比螢幕寬的內容；等待時間放寬，減少在較慢機器上誤判失敗。
   **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
 

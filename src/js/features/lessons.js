@@ -384,7 +384,7 @@ export function lessonUI(){
   const box=$('#lessonBox');if(!box)return;
   if(!LESSON){
     const done=doneIds();
-    box.innerHTML=`<div class="lsn-intro"><b>從零學車床</b><p>沒碰過車床也沒關係。每一課都會一步一步帶你做：告訴你要點哪裡、為什麼這樣做，做對了會自動進到下一步。</p><button class="btn sm" id="tourAgain">重看畫面導覽</button></div>`+
+    box.innerHTML=`<div class="lsn-intro"><b>從零學車床</b><p>沒碰過車床也沒關係。每一課都會一步一步帶你做：告訴你要點哪裡、為什麼這樣做，做對了會自動進到下一步。</p><button class="btn sm" id="tourAgain">畫面導覽</button></div>`+
       '<div class="lsn-list">'+LESSONS.map(L=>card(L,done.has(L.id))).join('')+COMING.map(soon).join('')+'</div>';
     box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLesson(b.dataset.l));
     return;
