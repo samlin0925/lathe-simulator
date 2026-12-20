@@ -13,6 +13,7 @@ import {moveTool} from './motion.js';
 import {log,msg} from '../ui/notify.js';
 import {syncManualUI,updStart} from '../ui/controls.js';
 import {demoNext,demoUI} from '../features/demo.js';
+import {accidentMode,triggerAccident} from './accident.js';
 import {QUILL,ctrDepth,drillTip,isTailOp,peckPath,REAM_LEAD,reamAllow,tailTool} from './tailstock.js';
 /* ---------- 自動切削程序 ---------- */
 export function abortProg(){S.prog=null;S.running=false;S.halfNut=S.hnWait=false;updStart();if(S.demo){S.demo=null;demoUI();}}
@@ -25,7 +26,8 @@ function buildProgram(){
   const F=(x,z,v=fv,feed=true,comp=false)=>segs.push({x,z,v,feed,comp});
   const RP=(x,z,comp=false)=>segs.push({x,z,v:rap,feed:false,comp});
   const A=fn=>segs.push({act:fn});
-  if((S.op==='face'||S.op==='part'||S.op==='bore')&&S.tail) return `${OPS[S.op].name}前請先退開尾座（關閉「尾座頂心」）。`;
+  const acc=accidentMode();   // 後果模式：會出事的設定也照做
+  if((S.op==='face'||S.op==='part'||S.op==='bore')&&S.tail&&!acc) return `${OPS[S.op].name}前請先退開尾座（關閉「尾座頂心」）。`;
   if(isTailOp()){
     if(S.tz<e+3) RP(0,e+3);   // 鑽頭在孔內：先退出孔外
   }else if(T!=='bore'){
@@ -51,8 +53,8 @@ function buildProgram(){
       info={D:tailTool().D,a:tailTool().D/2,len:dep};break;}
     case 'drill':{
       const tip=drillTip(S.dd),zt=e-S.dp-tip,t=tailTool();
-      if(zt<2) return `鑽孔深度 ${S.dp} mm（加鑽尖 ${tip.toFixed(1)} mm）超過工件伸出長度，鑽頭會撞到夾頭。`;
-      if(S.dp+tip>t.len-2) return `Ø${S.dd} 鑽頭的排屑槽長約 ${t.len.toFixed(0)} mm，鑽不到 ${S.dp} mm 深。`;
+      if(zt<2&&!acc) return `鑽孔深度 ${S.dp} mm（加鑽尖 ${tip.toFixed(1)} mm）超過工件伸出長度，鑽頭會撞到夾頭。`;
+      if(S.dp+tip>t.len-2&&!acc) return `Ø${S.dd} 鑽頭的排屑槽長約 ${t.len.toFixed(0)} mm，鑽不到 ${S.dp} mm 深。`;
       if(S.qh-zt>QUILL) return `鑽孔深度超過尾座套筒行程（${QUILL} mm）。`;
       peckPath(F,RP,e,zt,2*S.dd,S.qh);   // 每次鑽 2D 就退出孔外排屑
       info={D:S.dd,a:S.dd/2,len:S.dp+tip};break;}
@@ -60,7 +62,7 @@ function buildProgram(){
       const zt=e-S.dp-REAM_LEAD,t=tailTool(),al=reamAllow();   // 鉸孔深度是全徑深度，前端導角再深 REAM_LEAD
       if(Number.isNaN(al)) return '端面還沒有孔：請先鑽中心孔，再鑽出比鉸刀小 0.1～0.3 mm 的底孔，才能鉸孔。';
       if(al<=0) return `孔徑已經不小於 Ø${S.rd} 鉸刀，鉸刀切不到孔壁（鉸孔不能修正鑽大的孔）。`;
-      if(zt<2) return `鉸孔深度 ${S.dp} mm 超過工件伸出長度，鉸刀會撞到夾頭。`;
+      if(zt<2&&!acc) return `鉸孔深度 ${S.dp} mm 超過工件伸出長度，鉸刀會撞到夾頭。`;
       if(S.dp+REAM_LEAD>t.len-2) return `Ø${S.rd} 鉸刀的刃長約 ${t.len.toFixed(0)} mm，鉸不到 ${S.dp} mm 深。`;
       if(S.qh-zt>QUILL) return `鉸孔深度超過尾座套筒行程（${QUILL} mm）。`;
       RP(0,e+3);F(0,zt);F(0,e+3,fast);RP(0,S.qh);   // 鉸到深度後，主軸保持正轉，把鉸刀退出孔外
@@ -143,9 +145,9 @@ function preflight(){
   if(!S.power) return '請先開啟電源（總開關）。';
   if(endZ()<=0) return '夾頭上沒有工件：先裝夾新料。';
   if(S.keyIn) return '夾頭扳手還插在夾頭上！開車前務必取下。';
-  if(!S.guard) return '請先關上夾頭護罩（安全連鎖）。';
+  if(!S.guard&&!accidentMode()) return '請先關上夾頭護罩（安全連鎖）。';
   if(S.spindle===0) return '主軸尚未旋轉，請將主軸操作桿扳至「正轉」。';
-  if(S.spindle<0) return '主軸目前為反轉，請改為「正轉」再切削。';
+  if(S.spindle<0&&!accidentMode()) return '主軸目前為反轉，請改為「正轉」再切削。';
   return null;
 }
 export function startPause(){

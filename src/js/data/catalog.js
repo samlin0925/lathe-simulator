@@ -3,17 +3,17 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 /* ---------- 資料 ---------- */
-/* rho：密度 g/cm³（夾持力計算工件質量與慣量用）；bue：切削速度太低時積屑刃讓表面變粗的倍數（預設 1.5）；
+/* rho：密度 g/cm³（夾持力計算工件質量與慣量用）；E：彈性模數 GPa（hazard.js 計算工件被推彎多少）；bue：切削速度太低時積屑刃讓表面變粗的倍數（預設 1.5）；
    hard：熱處理硬化鋼，高速鋼刀一切就崩刃，碳化物也只能低速輕切（實務上用 CBN 刀片） */
 export const MAT={
-  s20c:{raw:'#4a4743',cut:'#d5d9dd',name:'低碳鋼 S20C',kc:2000,vc:{hss:30,carb:150},c1:'#7d858d',c2:'#c3c9cf',chip:'#8e959c',rho:7.85,curl:true},
-  s45c:{raw:'#3d3b39',cut:'#cdd2d7',name:'中碳鋼 S45C',kc:2300,vc:{hss:25,carb:120},c1:'#6f7880',c2:'#b8bfc6',chip:'#858c93',rho:7.85,curl:true},
-  sus304:{raw:'#9ba0a3',cut:'#e1e4e7',name:'不鏽鋼 SUS304',kc:2600,vc:{hss:15,carb:90},c1:'#8b9298',c2:'#d4d8dc',chip:'#a7adb2',rho:7.93,curl:true},
-  al6061:{raw:'#b4b9be',cut:'#eef1f4',name:'鋁合金 6061',kc:800,vc:{hss:90,carb:400},c1:'#a3abb2',c2:'#e9edf0',chip:'#c9d0d6',rho:2.7,curl:true},
-  c3604:{raw:'#a3843d',cut:'#efcd70',name:'快削黃銅 C3604',kc:1000,vc:{hss:60,carb:250},c1:'#a8873a',c2:'#ecd58c',chip:'#d4b25a',rho:8.5,curl:false},
-  fc250:{raw:'#3a3b3c',cut:'#9a9fa4',name:'灰鑄鐵 FC250',kc:1200,vc:{hss:20,carb:100},c1:'#4f555a',c2:'#8f969c',chip:'#5c6267',rho:7.2,curl:false},
-  c1100:{raw:'#8c4f33',cut:'#eda57c',name:'純銅 C1100',kc:1100,vc:{hss:40,carb:200},c1:'#a8603d',c2:'#f0b48e',chip:'#cf7a4e',rho:8.94,curl:true,bue:1.8},
-  hrc58:{raw:'#2b2e33',cut:'#c2c7cc',name:'熱處理鋼 58 HRC',kc:3500,vc:{hss:5,carb:40},c1:'#5d646b',c2:'#aeb5bb',chip:'#4b5068',rho:7.85,curl:false,hard:true}
+  s20c:{raw:'#4a4743',cut:'#d5d9dd',name:'低碳鋼 S20C',kc:2000,vc:{hss:30,carb:150},c1:'#7d858d',c2:'#c3c9cf',chip:'#8e959c',rho:7.85,E:205,curl:true},
+  s45c:{raw:'#3d3b39',cut:'#cdd2d7',name:'中碳鋼 S45C',kc:2300,vc:{hss:25,carb:120},c1:'#6f7880',c2:'#b8bfc6',chip:'#858c93',rho:7.85,E:205,curl:true},
+  sus304:{raw:'#9ba0a3',cut:'#e1e4e7',name:'不鏽鋼 SUS304',kc:2600,vc:{hss:15,carb:90},c1:'#8b9298',c2:'#d4d8dc',chip:'#a7adb2',rho:7.93,E:193,curl:true},
+  al6061:{raw:'#b4b9be',cut:'#eef1f4',name:'鋁合金 6061',kc:800,vc:{hss:90,carb:400},c1:'#a3abb2',c2:'#e9edf0',chip:'#c9d0d6',rho:2.7,E:69,curl:true},
+  c3604:{raw:'#a3843d',cut:'#efcd70',name:'快削黃銅 C3604',kc:1000,vc:{hss:60,carb:250},c1:'#a8873a',c2:'#ecd58c',chip:'#d4b25a',rho:8.5,E:100,curl:false},
+  fc250:{raw:'#3a3b3c',cut:'#9a9fa4',name:'灰鑄鐵 FC250',kc:1200,vc:{hss:20,carb:100},c1:'#4f555a',c2:'#8f969c',chip:'#5c6267',rho:7.2,E:110,curl:false},
+  c1100:{raw:'#8c4f33',cut:'#eda57c',name:'純銅 C1100',kc:1100,vc:{hss:40,carb:200},c1:'#a8603d',c2:'#f0b48e',chip:'#cf7a4e',rho:8.94,E:115,curl:true,bue:1.8},
+  hrc58:{raw:'#2b2e33',cut:'#c2c7cc',name:'熱處理鋼 58 HRC',kc:3500,vc:{hss:5,carb:40},c1:'#5d646b',c2:'#aeb5bb',chip:'#4b5068',rho:7.85,E:205,curl:false,hard:true}
 };
 /* R 成型刀的刀刃半徑（mm）：刀寬 2·RT，刀尖（DRO 的 X）是圓弧最低點，Z 是刀寬中心 */
 export const RT=3;
@@ -38,3 +38,4 @@ export const PITCHES=[0.75,1,1.25,1.5,1.75,2,2.5,3];
 export const NOSES=[0.2,0.4,0.8,1.2,1.6];
 export const CHAMS=[0.5,1,1.5,2,3];
 export const MOTOR_KW=5.5, ETA=0.8;
+export const motorKW=(Fc,Vc)=>Fc*Vc/60000/ETA;   // 所需馬達功率 kW（Fc N、Vc m/min）

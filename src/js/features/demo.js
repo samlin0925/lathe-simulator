@@ -2,6 +2,7 @@
  * Automatic DEMO machining sequences.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
+import {accReset} from '../sim/accident.js';
 import {$,$$} from '../core/dom.js';
 import {PI} from '../core/math.js';
 import {FEEDS,MAT,OPS,SPEEDS} from '../data/catalog.js';
@@ -93,7 +94,7 @@ export function demoStart(id){
   const d=DEMOS.find(x=>x.id===id);if(!d)return;
   if(S.running&&!S.demo){msg('請先暫停目前的加工。','warn');return;}
   if(TASK){setTask(null);taskUI();log('已結束加工任務（開始 DEMO）','info');}
-  S.demo=null;abortProg();
+  S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:d.mat,D:d.D,L:d.L,toolMat:'carb',tail:false,estop:false,autoFeed:0,halfNut:false,hnWait:false,op:'turn',sim:20});
   $('#selTool').value='carb';FJ.on=false;newStock(true);
   Object.assign(S,{power:true,keyIn:false,grip:100,guard:true,coolant:d.mat!=='fc250',spindle:1});

@@ -31,7 +31,15 @@
 .acc h4{margin:12px 0 2px;font-size:13px;color:var(--muted)}
 .acc p{margin:0;font-size:14px;line-height:1.55}
 .acc .acc-cost{font-weight:600}
+.mbox.acc{width:min(560px,100%);max-height:calc(100vh - 32px);overflow-y:auto}
+.acc .acc-msg{font-weight:700}.acc .acc-msg:empty{display:none}
+.acc .acc-man{padding:7px 10px;border:1px solid #efc4c1;background:#fdf0ef;border-radius:7px}
+.acc-dmg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.acc-dmg span{font-size:12px;color:var(--muted);text-align:center;border:1px solid var(--line);border-radius:7px;padding:5px 4px}
+.acc-dmg b{display:block;font-size:14px;margin-top:3px;border-radius:5px;padding:1px 0}
+.acc-dmg .lv0{background:#eef1f3;color:#5d6a72}.acc-dmg .lv1{background:#fdf0d5;color:#7a5000}.acc-dmg .lv2{background:#f6b26b;color:#4a2500}.acc-dmg .lv3{background:#c62f2a;color:#fff}
 @keyframes accShake{0%,100%{transform:none}20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}}
+#stage.acc .pip{display:none}   /* 事故演出時收起放大圖，不擋畫面 */
 #stage.shake{animation:accShake .45s ease-out}
 @media (prefers-reduced-motion:reduce){#stage.shake{animation:none}}
 .tj{max-width:620px}

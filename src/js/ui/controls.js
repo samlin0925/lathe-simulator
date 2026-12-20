@@ -30,7 +30,8 @@ import {QZ,newQuiz} from '../features/quiz.js';
 import {DRILLS,REAMERS,isTailOp,tailHome} from '../sim/tailstock.js';
 import {HAP,rumble,setHaptics} from '../input/haptics.js';
 import {GFX,setLowGfx} from '../render/three/quality.js';
-import {ACC,accidentMode,repairTool,setAccident,triggerAccident} from '../sim/accident.js';
+import {ACC,accidentMode,repairTool,setAccident,spindleDead,triggerAccident} from '../sim/accident.js';
+import {plugging} from '../sim/hazard.js';
 import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ,fjRunout,fjTrue} from '../sim/fourjaw.js';
@@ -56,18 +57,23 @@ export function syncManualUI(){
 export function setSpindle(v){
   hidePop&&0;
   if(v!==0){
+    if(ACC.busy)return;
+    if(spindleDead()){msg(spindleDead(),'danger');return;}
     if(S.estop){msg('緊急停止中，請先解除急停。','danger');return;}
     if(!S.power){msg('請先開啟電源。','warn');return;}
     const acc=accidentMode();   // 後果模式：扳手忘了取下也讓它開車，演出扳手飛出
     if(S.keyIn&&!acc){msg('危險！夾頭扳手還插在夾頭上，取下後才能開車。','danger');return;}
-    if(!S.guard){msg('夾頭護罩未關，安全連鎖使主軸無法啟動。','warn');return;}
-    if(S.keyIn){triggerAccident('key');updToolbar();syncManualUI();return;}
+    if(!S.guard&&!acc){msg('夾頭護罩未關，安全連鎖使主軸無法啟動。','warn');return;}
+    if(S.keyIn){triggerAccident('key','危險！夾頭扳手還插在夾頭上就開車，扳手被甩飛了！');updToolbar();syncManualUI();return;}
     if(!S.demo&&spinLoad()>1){   // 夾頭放鬆了（夾緊 0%）：主軸一起動工件就打滑
       if(acc){triggerAccident('grip','夾頭沒有鎖緊，主軸一起動，工件就在夾爪裡打滑、飛出！');updToolbar();syncManualUI();return;}
       msg('夾頭沒有鎖緊，主軸起動時工件會打滑飛出！請用夾頭扳手鎖緊夾頭（點夾頭上的扳手或「夾頭」按鈕）。','danger');return;}
-    if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
+    if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){if(acc&&!ACC.dBroken){triggerAccident('drill','鉸刀在孔內反轉，刃口崩斷、卡死在孔裡！');return;}msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
   }
-  if(v>0&&!S.demo&&!fjTrue())msg(`四爪夾頭還沒找正，工件偏擺（跳動約 ${fjRunout().toFixed(2)} mm），車刀不會讓你切削。停車後用百分表找正。`,'warn');
+  if(v&&v*S.rpm<0&&Math.abs(S.rpm)>200&&accidentMode()&&!plugging())return;
+  if(v&&!S.guard)msg('護罩開著就開車！模擬器假設安全連鎖被拆掉：切屑、切削液和鬆脫的東西都會往你這邊飛。','danger');
+  if(v>0&&!fjTrue()&&accidentMode())msg(`四爪夾頭還沒找正，工件偏擺（跳動約 ${fjRunout().toFixed(2)} mm）就開車。請停車，用百分表找正。`,'warn');
+  else if(v>0&&!S.demo&&!fjTrue())msg(`四爪夾頭還沒找正，工件偏擺（跳動約 ${fjRunout().toFixed(2)} mm），車刀不會讓你切削。停車後用百分表找正。`,'warn');
   if(v===0&&S.running){S.running=false;updStart();}
   if(v===0){S.autoFeed=0;syncManualUI();}
   S.spindle=v;log(v>0?`主軸正轉 ${S.N} rpm`:v<0?`主軸反轉 ${S.N} rpm`:'主軸停止','info');updToolbar();
@@ -112,14 +118,16 @@ export function bind(){
   $('#bPower').onclick=()=>{if(S.power){S.power=false;S.spindle=0;S.autoFeed=0;abortProg();log('關閉電源','info');}else{if(S.estop){msg('請先解除緊急停止。','warn');return;}S.power=true;log('開啟電源','info');
     if(accidentMode()&&!S.ppe)msg('未完成開機前個人防護檢查就開啟電源！手套、袖口、長髮都可能被旋轉的夾頭捲入。','danger');}updToolbar();syncManualUI();};
   $('#bGrip').onclick=gripTighten;
-  $('#bKey').onclick=()=>{if(spinning()){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}S.keyIn=!S.keyIn;log(S.keyIn?'插上夾頭扳手':'取下夾頭扳手','info');updToolbar();};
-  $('#bGuard').onclick=()=>{S.guard=!S.guard;if(!S.guard&&spinning()){S.spindle=0;S.autoFeed=0;abortProg();msg('護罩被打開，安全連鎖使主軸緊急停止。','warn');}updToolbar();syncManualUI();};
+  $('#bKey').onclick=()=>{if(Math.abs(S.rpm)>20&&!S.keyIn&&accidentMode()){triggerAccident('key','夾頭還在轉就把扳手插上去，扳手被甩飛了！');return;}if(spinning()){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}S.keyIn=!S.keyIn;log(S.keyIn?'插上夾頭扳手':'取下夾頭扳手','info');updToolbar();};
+  $('#bGuard').onclick=()=>{S.guard=!S.guard;if(!S.guard&&spinning()&&accidentMode())msg('主軸還在轉就打開護罩！模擬器假設安全連鎖被拆掉，夾頭不會停：手千萬不要靠近。','danger');
+    else if(!S.guard&&spinning()){S.spindle=0;S.autoFeed=0;abortProg();msg('護罩被打開，安全連鎖使主軸緊急停止。','warn');}updToolbar();syncManualUI();};
   $$('[data-sp]').forEach(b=>b.onclick=()=>setSpindle(+b.dataset.sp));
   $('#bCool').onclick=()=>{S.coolant=!S.coolant;updToolbar();updReadouts();};
   $('#bLight').onclick=()=>{S.light=!S.light;updToolbar();};
   $('#bTail').onclick=()=>{if(S.running){msg('加工中不可移動尾座。','warn');return;}
     if(isTailOp()){msg(`尾座目前裝著${OPS[S.op].tn}。要頂活頂心，請先換回刀座上的車刀。`,'info');return;}
-    if(!S.tail&&['face','part','bore'].includes(S.op)){msg(`${OPS[S.op].name}時不能使用尾座頂心。`,'warn');return;}
+    if(!S.tail&&S.op==='bore'&&accidentMode()&&!ACC.broken){triggerAccident('tool','尾座頂心撞上搪孔刀！');return;}
+    if(!S.tail&&['face','part','bore'].includes(S.op)&&!accidentMode()){msg(`${OPS[S.op].name}時不能使用尾座頂心。`,'warn');return;}
     S.tail=!S.tail;if(S.tail&&toolType()!=='bore'&&S.tx<30&&S.tz>ST.L0-14){S.tx=Math.max(S.tx,30);}log(S.tail?'尾座活頂心頂上工件':'退開尾座','info');updToolbar();updReadouts();};
   $('#bEstop').onclick=estop;
   $('#bStart').onclick=startPause;
@@ -158,11 +166,12 @@ export function bind(){
   $('#bSound').onclick=()=>{AU.on=!AU.on;if(AU.on){audioStart();AU.ctx&&AU.ctx.resume();}$('#bSound').classList.toggle('on',AU.on);};
   $('#bInsert').onclick=()=>{
     if(S.running||S.prog){msg('請先暫停並完成目前的加工再換刀片。','warn');return;}
+    if(Math.abs(S.rpm)>20&&accidentMode()){triggerAccident('wrap','主軸還在轉就伸手換刀片，手套被旋轉的工件捲進去了！',{at:'work'});return;}
     if(spinning()||Math.abs(S.rpm)>1){msg('換刀片前請先停止主軸（等主軸完全停止）。','warn');return;}
-    if(!ACC.broken&&WEAR.wear<0.005){msg('車刀還是新的，不必換。','info');return;}
+    if(!ACC.broken&&!ACC.dBroken&&WEAR.wear<0.005){msg('車刀還是新的，不必換。','info');return;}
     repairTool(true);updReadouts();msg('已換上新刀片，刀況歸零。','ok');};
   $('#bAcc').classList.toggle('on',ACC.on);$('#bAcc').onclick=()=>{setAccident(!ACC.on);$('#bAcc').classList.toggle('on',ACC.on);
-    msg(ACC.on?'後果模式已開啟：錯誤操作不再被擋下，會演出機台、工件或刀具的損壞（教學課程中不會發生）。':'後果模式已關閉：安全連鎖會擋下錯誤操作。',ACC.on?'warn':'info');};
+    msg(ACC.on?'後果模式已開啟：危險操作不會被擋下，會用 3D 演出機台、工件或刀具的損壞（教學課程中不會發生）。':'後果模式已關閉：安全連鎖會擋下錯誤操作。',ACC.on?'warn':'info');};
   $('#bHap').classList.toggle('on',HAP.on);$('#bHap').onclick=()=>{setHaptics(!HAP.on);$('#bHap').classList.toggle('on',HAP.on);if(HAP.on)rumble(0.3,0.3,120);};
   $('#bLowGfx').classList.toggle('on',GFX.low);$('#bLowGfx').onclick=()=>{setLowGfx(!GFX.low);$('#bLowGfx').classList.toggle('on',GFX.low);
     msg(GFX.low?'低畫質（省電）已開啟：降低解析度、關閉陰影、每秒最多 30 格。邊緣鋸齒要重新整理頁面後才會改變。':'低畫質已關閉，恢復標準畫質。邊緣平滑（反鋸齒）要重新整理頁面後才會恢復。','info');};
@@ -175,7 +184,7 @@ export function bind(){
   $('#camsel').onclick=e=>{const b=e.target.closest('button');if(b&&R3)setCam(b.dataset.cam);};
   $('#opgrid').onclick=e=>{const b=e.target.closest('button');if(b)setOp(b.dataset.op);};
   $('#selTool').onchange=e=>{S.toolMat=e.target.value;repairTool();updReadouts();log(`改用${e.target.selectedOptions[0].text}`,'info');};
-  $('#selN').onchange=e=>{if(spinning()||Math.abs(S.rpm)>1){msg('主軸旋轉中不可變速！請先停車再扳變速桿。','danger');e.target.value=S.N;return;}S.N=+e.target.value;updVals();updReadouts();};
+  $('#selN').onchange=e=>{if(Math.abs(S.rpm)>20&&+e.target.value!==S.N&&accidentMode()){e.target.value=S.N;triggerAccident('gear','主軸還在轉就扳變速桿，齒輪硬碰硬打壞了！');return;}if(spinning()||Math.abs(S.rpm)>1){msg('主軸旋轉中不可變速！請先停車再扳變速桿。','danger');e.target.value=S.N;return;}S.N=+e.target.value;updVals();updReadouts();};
   $('#selF').onchange=e=>{S.f=+e.target.value;updVals();updReadouts();};
   $('#selP').onchange=e=>{S.pitch=+e.target.value;updVals();updReadouts();};
   $('#selR').onchange=e=>{S.nose=+e.target.value;updVals();updReadouts();};
@@ -245,6 +254,7 @@ export function estop(){
 }
 /* 夾頭扳手：每鎖一次夾緊程度 +35 %（手轉緊 30 % → 65 % → 100 %；放鬆後 35 → 70 → 100），放鬆 = 0 %。扳手沒插著會先插上 */
 export function gripTighten(){
+  if(Math.abs(S.rpm)>20&&accidentMode()){triggerAccident('key','夾頭還在轉就把扳手插上去，扳手被甩飛了！');return;}
   if(spinning()||Math.abs(S.rpm)>1){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}
   if(endZ()<=0){msg('夾頭上沒有工件：先裝夾新料。','info');return;}
   if(!S.keyIn){S.keyIn=true;log('插上夾頭扳手','info');}
@@ -254,6 +264,7 @@ export function gripTighten(){
   updToolbar();updReadouts();
 }
 export function gripLoosen(){
+  if(Math.abs(S.rpm)>20&&accidentMode()){triggerAccident('key','夾頭還在轉就把扳手插上去，扳手被甩飛了！');return;}
   if(spinning()||Math.abs(S.rpm)>1){msg('主軸旋轉中不可操作夾頭扳手！','danger');return;}
   if(!S.keyIn){S.keyIn=true;log('插上夾頭扳手','info');}
   S.grip=0;log('放鬆夾頭：夾緊程度 0%','info');
@@ -261,6 +272,7 @@ export function gripLoosen(){
   updToolbar();updReadouts();
 }
 export function measure(){
+  if(Math.abs(S.rpm)>20&&endZ()>0&&accidentMode()){triggerAccident('caliper','主軸還在轉就拿卡尺去量，卡尺被工件捲走甩飛了！');return;}
   if(spinning()||S.spindle!==0||Math.abs(S.rpm)>1){msg('量測前必須先停止主軸（等主軸完全停止）！旋轉中量測非常危險。','danger');return;}
   const e=endZ();if(e<=0){msg('夾頭上沒有工件。','info');return;}
   const od=2*maxRin(e-3,e),odMin=2*minRin(0,e),odMax=2*maxR(),id=2*maxRiIn(e-3,e);

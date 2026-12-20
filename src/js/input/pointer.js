@@ -20,6 +20,7 @@ import {clunk,wheelTick} from '../audio/audio.js';
 import {TW,isTailOp} from '../sim/tailstock.js';
 import {FJ} from '../sim/fourjaw.js';
 import {openTrue,trueText} from '../features/truing.js';
+import {accidentMode,feedDead,triggerAccident} from '../sim/accident.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 let HOVER=null,DRAG=null,LASTHIT=null,MISS=null;
@@ -149,6 +150,8 @@ export function setAutoFeed(v){
   clunk();
   if(v&&S.running){msg('自動加工中。','warn');return;}
   if(v&&isTailOp()){msg('鑽孔時用尾座手輪進給，自動進給不帶動尾座。','warn');return;}
+  if(v&&feedDead()){msg(feedDead(),'danger');return;}
+  if(v&&S.halfNut&&spinning()&&accidentMode()){triggerAccident('apron','半螺帽還嚙合就接上自動進給，兩個傳動互相拉扯，護板齒輪打壞了！');return;}
   if(v&&(S.halfNut||S.hnWait)){msg('半螺帽嚙合中，不可同時接合自動進給（互鎖）。','danger');return;}
   if(v&&!spinning()){msg('主軸沒有旋轉，自動進給不會動作。請先啟動主軸。','warn');}
   S.autoFeed=v;syncManualUI();
@@ -157,6 +160,8 @@ export function setHalfNut(v){
   clunk();
   if(S.running){msg('自動加工中。','warn');return;}
   if(v&&isTailOp()){msg('鑽孔時不使用半螺帽。','warn');return;}
+  if(v&&feedDead()){msg(feedDead(),'danger');return;}
+  if(v&&S.autoFeed&&spinning()&&accidentMode()){triggerAccident('apron','自動進給還接合就壓下半螺帽，兩個傳動互相拉扯，半螺帽被扯壞了！');return;}
   if(v&&S.autoFeed){msg('自動進給接合中，不可同時嚙合半螺帽（互鎖）。','danger');return;}
   if(!v){S.halfNut=S.hnWait=false;syncManualUI();return;}
   if(S.halfNut)return;

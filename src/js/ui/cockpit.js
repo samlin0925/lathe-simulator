@@ -20,6 +20,7 @@ import {careAck,careDue} from '../features/care.js';
 import {ST,endZ} from '../sim/workpiece.js';
 import {openTrue,trueNeeded} from '../features/truing.js';
 import {fjRunout} from '../sim/fourjaw.js';
+import {feedDead,repairMachine,spindleDead} from '../sim/accident.js';
 /* ---------- 操作台：面板、下一步提示、零件定位 ---------- */
 const PHONE_MQ=matchMedia('(max-width:760px) and (min-height:561px),(max-width:760px) and (orientation:portrait)');   // 與 CSS「手機直立」版面一致：面板為底部抽屜
 const isPhone=()=>PHONE_MQ.matches;
@@ -76,6 +77,7 @@ export function nextStep(){
   if(D)return {cls:'demo',t:`DEMO「${D.d.name}」步驟 ${D.i}/${D.steps.length}：${D.steps[D.i-1]?D.steps[D.i-1].t:''}`,btn:'停止',act:()=>$('#demoStop').click()};
   if(S.estop)return {cls:'stop',t:'緊急停止中：確認安全後，再按一次「解除急停」',btn:'解除',act:()=>estop()};
   const ls=lessonStep();if(ls)return ls;
+  const dead=spindleDead()||feedDead();if(dead)return {cls:'stop',t:dead,btn:'維修',act:()=>repairMachine()};
   if(endZ()<=0)return {t:'夾頭上沒有工件：先裝夾新料（按 R）',btn:'裝料',act:()=>$('#bNew').click()};
   if(careDue())return {t:'上次使用後沒有收工保養：先檢查床軌有沒有切屑、生鏽，油窗的油位夠不夠',btn:'知道了',act:()=>{careAck();updNext();}};
   if(trueNeeded()&&S.spindle===0&&Math.abs(S.rpm)<1)return {t:`下一步：四爪夾頭要用百分表找正（目前跳動約 ${fjRunout().toFixed(2)} mm）`,part:'ch',btn:'找正',act:()=>openTrue()};

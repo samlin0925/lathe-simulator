@@ -10,6 +10,7 @@ import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
 import {REAM_LEAD,reamOut,tailTool} from './tailstock.js';
 import {wearRaK} from './toolwear.js';
+import {ACC} from './accident.js';
 /* ---------- 刀具與材料交互 ---------- */
 export function applyTool(tx,tz,dry){
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null;
@@ -75,7 +76,7 @@ export function applyTool(tx,tz,dry){
 /* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍（純銅較黏，1.8 倍）；車刀磨耗超過 60 % 時再乘上 wearRaK() */
 function raNow(T,tx){
   const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:T==='radius'?RT:S.nose;
-  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK();
+  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK()*(ACC.broken?4:1);
 }
 export function obstacle(tx,tz){
   const T=toolType();

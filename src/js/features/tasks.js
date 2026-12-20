@@ -2,6 +2,7 @@
  * Machining tasks with drawings and grading.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
+import {accReset} from '../sim/accident.js';
 import {$} from '../core/dom.js';
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
@@ -301,7 +302,7 @@ export function taskClick(e){
 export function taskStart(id){
   const t=TASKS.find(x=>x.id===id);if(!t)return;
   if(spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能換料開始任務。','warn');return;}
-  S.demo=null;abortProg();
+  S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:t.mat,D:t.D,L:t.L,spindle:0,autoFeed:0,halfNut:false,hnWait:false,keyIn:true});
   FJ.on=false;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
   TASK={t,t0:performance.now(),faults:[],piece:null};WEAR.peak=WEAR.wear;   // 任務期間的最高刀具磨耗

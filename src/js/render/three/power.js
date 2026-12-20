@@ -6,7 +6,8 @@ import {S} from '../../sim/state.js';
 import {ST} from '../../sim/workpiece.js';
 import {R3} from './machine.js';
 import {sync3D} from './workpiece-mesh.js';
-import {resize3D} from './camera.js';
+import {camMoving,resize3D} from './camera.js';
+import {fxBusy} from './effects.js';
 import {GFX,onGfx} from './quality.js';
 import {updLabels} from '../../ui/labels.js';
 import {FOCUS} from '../../ui/cockpit.js';
@@ -33,7 +34,7 @@ export function need3D(now){
   if(!R3){R3last=now;return true;}                     // 無 WebGL：仍需更新 2D 放大圖
   const moved=R3.follow||R3.ctl.update();              // 跟隨刀尖時由 render3D 更新控制器
   return moved||now<R3wake||now-R3last>1000||Math.abs(S.rpm)>0.01||S.running||S.halfNut||S.hnWait||S.autoFeed||ST.dirty||FOCUS||
-    (S.coolant&&S.power&&!S.estop)||R3.cool.length>0||R3.chips.some(c=>!c.rest)||R3.pieces.some(p=>!p.rest)||ACC.fx.length>0;
+    (S.coolant&&S.power&&!S.estop)||R3.cool.length>0||R3.chips.some(c=>!c.rest)||R3.pieces.some(p=>!p.rest)||ACC.fx.length>0||fxBusy()||camMoving();
 }
 export function perf3D(now){                                  // 連續繪圖時偵測過慢 → 降低解析度
   const gap=now-R3last;R3last=now;if(!R3)return;

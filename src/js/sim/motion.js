@@ -21,7 +21,9 @@ import {gripLoad,overhangLD} from './grip.js';
 import {wearMark} from './toolwear.js';
 import {fjRunout,fjTrue} from './fourjaw.js';
 import {MAT,RT} from '../data/catalog.js';
-import {isTailOp,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
+import {eccCut,hazTip,hazardCut} from './hazard.js';
+import {fxPuff,fxSparks} from '../render/three/effects.js';
+import {isTailOp,tailBreak,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
 export function blSettle(ax,h,moved){S.gap[ax]=clamp(h-moved,0,blOf(ax));}
@@ -38,30 +40,44 @@ function halt(t,lv,k){
 }
 export function moveTool(nx,nz){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
-  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0;let removed=0;
+  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();let removed=0;
+  const bad=tail?ACC.dBroken:ACC.broken;   // 刀已經壞了：不再重複演出撞刀
   for(let k=1;k<=steps;k++){
     const x=x0+dx*k/steps,z=z0+dz*k/steps;
-    if(tail){const lim=tailLimit(z); if(lim)return halt(lim[0],lim[1]); if(z>=e&&S.dIn)tailOut();}
-    else{const ob=obstacle(x,z); if(ob)return accidentMode()&&!ACC.broken?triggerAccident('tool',ob):halt(ob,'danger',1);}
+    if(tail){const lim=tailLimit(z); if(lim)return acc&&!bad&&lim[1]==='danger'?triggerAccident('drill',lim[0]):halt(lim[0],lim[1]); if(z>=e&&S.dIn)tailOut();}
+    else{const ob=obstacle(x,z);
+      if(ob)return !acc||bad?halt(ob,'danger',1):z<1.2&&spinning()&&(S.halfNut||S.autoFeed===1)?triggerAccident('ram','自動進給沒有脫開，往復台衝進旋轉中的夾頭！'):triggerAccident('tool',ob);
+      if(acc&&!bad&&S.tail&&toolType()==='bore'&&z<ST.L0+40)return triggerAccident('tool','搪孔刀撞到尾座活頂心！');}
     const t=applyTool(x,z,true);
-    if(t.crash)return halt(t.crash,'danger',0.8);
+    if(t.crash)return !acc||bad?halt(t.crash,'danger',0.8):triggerAccident(tail?'drill':S.op==='knurl'?'eject':'tool',t.crash);
     if(t.rem>1e-7){
-      if(!spinning())return halt(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger',0.35);
-      if(!fjTrue()&&!S.demo)return halt(`四爪夾頭還沒找正（跳動約 ${fjRunout().toFixed(2)} mm）：工件偏擺，車出來會偏心。請停車，用百分表找正後再切削。`,'warn');
-      if(ACC.broken&&!tail)return halt('車刀已崩損，不能再切削！請停車換刀片（數據頁「換刀片」，或重新選一次加工種類）。','warn');
-      if(S.spindle<0)return halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
+      if(tail&&ACC.dBroken)return halt('鑽頭已經折斷，不能再鑽。請重新選一次加工種類，換上新的鑽頭。','warn');
+      if(!spinning()){if(acc&&!bad&&(ACC.push+=dist)>0.3)return triggerAccident(tail?'drill':'static','工件沒有旋轉，還一直把刀往裡推，刀刃壓崩了！');   // 輕碰一下只提醒，繼續推才崩
+        return halt(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger',0.35);}
+      if(!fjTrue()&&!S.demo&&acc)eccCut();
+      else if(!fjTrue()&&!S.demo)return halt(`四爪夾頭還沒找正（跳動約 ${fjRunout().toFixed(2)} mm）：工件偏擺，車出來會偏心。請停車，用百分表找正後再切削。`,'warn');
+      if(ST.bent)return acc?triggerAccident('eject','工件已經彎了還繼續切，從夾頭甩出去了！'):halt('工件已經彎曲，不能再切削。請重新裝夾新料。','warn');
+      if(ACC.broken&&!tail&&acc){ACC.rub+=dist/steps;fxSparks([z+1,3,x+1],1,800);if(k%6===0)fxPuff([z+1,5,x],'dark',0.4);
+        hazTip('rub','刀尖已經崩了還在切：刀桿磨在工件上，冒出火花和煙。立刻退刀、停車換刀！','danger');
+        if(ACC.rub>2)return triggerAccident('rub','用崩損的刀繼續硬切，刀桿燒壞、工件拉傷！');}
+      else if(ACC.broken&&!tail)return halt('車刀已崩損，不能再切削！請停車換刀片（數據頁「換刀片」，或重新選一次加工種類）。','warn');
+      if(S.spindle<0)return acc&&!bad?(tail?triggerAccident('drill','反轉鑽孔，鑽頭刃口磨壞、卡死折斷了！'):triggerAccident('rev','主軸反轉還進刀，刀片被工件掀起來了！')):halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
       if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
-        const c=tailCut(z); if(c)return halt(c[0],c[1]); }
+        const c=tailCut(z); if(c){if(!acc||S.op==='ream')return halt(c[0],c[1]);if(tailBreak(z))return triggerAccident('drill',c[0]);hazTip('jam',c[0]);}
+        if(acc&&S.op==='drill'&&S.f>0.04*S.dd&&S.running)return triggerAccident('drill',`Ø${S.dd} 鑽頭用 ${S.f.toFixed(2)} mm/rev 進給太大，鑽頭扭斷了！`); }
       const [engage,lim,rad]=engagement(x,z);
-      if(engage>lim&&!S.demo){if(accidentMode())return triggerAccident('eject');return halt(rad?`吃刀量過大（徑向 ${rad.toFixed(1)} mm、縱向已切入端面 ${engage.toFixed(1)} mm）！車外徑請分多刀車削；車端面時每刀縱向只進 0.5～2 mm，再橫向進給。`:`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger',Math.min(1,0.6+0.4*(engage/lim-1)));}
+      if(engage>lim&&!S.demo){if(acc)return triggerAccident('eject',`一次吃刀約 ${engage.toFixed(1)} mm，太深了！工件從夾頭鬆脫飛出！`);return halt(rad?`吃刀量過大（徑向 ${rad.toFixed(1)} mm、縱向已切入端面 ${engage.toFixed(1)} mm）！車外徑請分多刀車削；車端面時每刀縱向只進 0.5～2 mm，再橫向進給。`:`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger',Math.min(1,0.6+0.4*(engage/lim-1)));}
       if(!S.demo&&!tail&&lim>0)deepWarn(engage,lim);
       if(!S.demo&&!tail){const g=gripCheck(x,z,engage);if(g!==true)return g;}
-      if(!tail)wearMark(x,lim>0?engage/lim:0);
+      if(acc&&!tail){if(S.op==='part'&&S.f>=0.25&&(S.autoFeed||S.running)&&!bad)return triggerAccident('chip',`切斷刀又薄又長，${S.f.toFixed(2)} mm/rev 進給太大，刀身折斷了！`);
+        if(!hazardCut(x,z,engage))return false;}
+      if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;
   }
+  if(dist>1e-9)ACC.push=0;
   if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
 }
@@ -125,6 +141,7 @@ function detachCheck(){
   if(gap<0) return;
   let any=false;for(let i=gap;i<ST.n;i++) if(r[i]>0){any=true;break;}
   if(!any) return;
+  if(S.tail&&accidentMode()){triggerAccident('pinch','尾座頂心還頂著就切斷，切縫夾死切斷刀！');return;}
   let s=gap;while(s<ST.n&&r[s]<=0)s++;
   const piece={z0:s*ST.dz,r:Array.from(r.slice(s)),ri:Array.from(ST.ri.slice(s)),th:Array.from(ST.th.slice(s)),th2:Array.from(ST.th2.slice(s)),cutIn:Array.from(ST.cutIn.slice(s)),kn:Array.from(ST.kn.slice(s)),cut:Array.from(ST.cut.slice(s)),
     ra:Array.from(ST.ra.slice(s)),rai:Array.from(ST.rai.slice(s)),pitch:ST.pitch,thBad:ST.thBad,t:0};

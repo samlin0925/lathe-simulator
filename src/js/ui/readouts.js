@@ -83,6 +83,7 @@ export function updReadouts(){
   if(S.op==='center'&&S.f>0.1) W.push(['w','中心鑽很細，進給量宜 0.1 mm/rev 以下，以免折斷。']);
   if(S.op==='knurl'&&S.N>110) W.push(['w','壓花宜用低轉速（約 45～110 rpm）。']);
   if(Number.isFinite(c.Ra)&&c.Ra>6.3) W.push(['w',`理論粗糙度 ${c.Ra.toFixed(1)} µm 偏粗，精車可降低進給量或加大刀鼻半徑。`]);
+  if(ACC.dBroken) W.push(['d','鑽頭（鉸刀）已經折斷：重新選一次加工種類，換上新的。']);
   if(ACC.broken) W.push(['d','車刀已崩刃，不能再切削：停車後按「換刀片」，或重新選一次加工種類。']);
   else if(WEAR.wear>0.6&&wearOn()) W.push(['w',`車刀磨耗 ${Math.round(WEAR.wear*100)}%：表面粗糙度會變差（理論值 ×${wearRaK().toFixed(2)}），精車前請換刀片。`]);
   if(WEAR.heat>0.85&&wearOn()) W.push(['d',`刀尖溫度 ${Math.round(WEAR.heat*100)}%：快要燒刀、崩刃！請退刀，降低轉速${S.coolant?'':'、開切削液'}。`]);

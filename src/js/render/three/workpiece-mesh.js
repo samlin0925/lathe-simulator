@@ -17,9 +17,12 @@ import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
 import {FJ} from '../../sim/fourjaw.js';
 import {GFX} from './quality.js';
+import {ACC} from '../../sim/accident.js';
+import {WEAR,wearOn} from '../../sim/toolwear.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
   const m=MAT[S.mat],geo=workGeo(ST,m,true,GFX.low);
+  if(ST.bent){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);if(x>0)p.setY(i,p.getY(i)+ST.bent*x*x);}geo.computeVertexNormals();}   // 被車刀推彎的工件：懸臂彎曲
   if(R3.workMesh){R3.workG.remove(R3.workMesh);R3.workMesh.geometry.dispose();}
   const mesh=new THREE.Mesh(geo,R3.workMat);mesh.castShadow=true;mesh.receiveShadow=true;R3.workG.add(mesh);R3.workMesh=mesh;
   // 壓花
@@ -194,12 +197,13 @@ export function sync3D(){
   if(R3.qx0!==qx0){R3.qx0=qx0;R3.quill.scale.x=(40-qx0)/40;R3.quill.position.x=(qx0+40)/2;}
   R3.centerG.visible=!tl;R3.centerG.position.x=S.tail?(L0-g.tsZ):(qx0-40);
   R3.drillG.visible=tl;
-  if(tl){const k=S.op+'|'+S.dd+'|'+S.rd;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
+  if(tl){const k=S.op+'|'+S.dd+'|'+S.rd+'|'+ACC.dBroken;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
     R3.drillG.position.x=S.tz-g.tsZ;R3.twheel.rotation.z=-(hwPos('z')/TW)*2*PI;}
   // 燈
   R3.bulb.material.emissiveIntensity=S.light?2.5:0;R3.spot.intensity=S.light?3.5e4:0;R3.spot.target.position.set(S.tz,0,S.tx);
   R3.scene.background.set(S.light?'#cdd5db':'#9aa3aa');
   drawDRO();
+  {const m=S.toolMat==='carb'?M.insert:M.hss;m.emissive.set('#ff3c00');m.emissiveIntensity=wearOn()&&!ACC.broken?Math.max(0,WEAR.heat-0.65)*3:0;}   // 刀尖過熱：燒紅
   R3.chipMat.color.set(MAT[S.mat].chip);
   if(R3.follow){const d=new THREE.Vector3(S.tz,0,S.tx).sub(R3.ctl.target).multiplyScalar(0.15);R3.ctl.target.add(d);R3.cam.position.add(d);}
 }

@@ -14,10 +14,11 @@ import {compDir} from '../../sim/compound.js';
 import {boreBarD,geom} from '../../sim/geometry.js';
 import {isTailOp,tailTool} from '../../sim/tailstock.js';
 import {FJ,fjAng,fjJawOff} from '../../sim/fourjaw.js';
+import {ACC} from '../../sim/accident.js';
 import {screen} from '../detail/canvas2d.js';
 import {addMesh,box,canvasTex,cylX,cylY,cylZ,dialTex,handwheel,leverY,leverZ,mergeStatic,plate,setIA,sph,std,tdTex} from './builders.js';
 import {buildWork} from './workpiece-mesh.js';
-import {setCam} from './camera.js';
+import {camFree,setCam} from './camera.js';
 import {GFX} from './quality.js';
 import {bindPointer} from '../../input/pointer.js';
 import {initMobileView} from '../../ui/mobile.js';
@@ -54,7 +55,7 @@ export function init3D(){
     red:std('#cf2a22',0.1,0.4),yellow:std('#f0c02c',0.1,0.45),orange:std('#e2741b',0.1,0.5),
     floor:std('#a4a8a7',0,0.92),line:std('#f2c21b',0,0.7),pan:std('#5f676d',0.7,0.45),
     guard:new THREE.MeshPhysicalMaterial({color:'#ffb02e',metalness:0,roughness:0.15,transmission:0.0,transparent:true,opacity:0.38,side:THREE.DoubleSide,depthWrite:false}),
-    insert:std('#c99a26',0.85,0.3),hss:std('#e4e8eb',1,0.2),hose:std('#2a5ea8',0.2,0.45),bulb:std('#fff7d6',0,0.4,{emissive:'#fff2c4',emissiveIntensity:0}),
+    insert:std('#c99a26',0.85,0.3),burnt:std('#2a2522',0.5,0.75),hss:std('#e4e8eb',1,0.2),hose:std('#2a5ea8',0.2,0.45),bulb:std('#fff7d6',0,0.4,{emissive:'#fff2c4',emissiveIntensity:0}),
     led:std('#2c3a32',0,0.4,{emissive:'#25e06a',emissiveIntensity:0})
   };
   const G=new THREE.Group();scene.add(G);
@@ -261,7 +262,7 @@ export function init3D(){
   // 控制器（先註冊自己的指標事件，再建立 OrbitControls）
   bindPointer(renderer.domElement);
   const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.dampingFactor=0.12;ctl.minDistance=60;ctl.maxDistance=4500;ctl.maxPolarAngle=PI*0.94;
-  ctl.addEventListener('start',()=>{R3.follow=false;});
+  ctl.addEventListener('start',()=>{R3.follow=false;camFree();});
   R3.ctl=ctl;setTimeout(initMobileView,0);
   applyPaint('ivory');setCam('op',true);rebuildJaws();buildTool();buildWork();
 }
@@ -284,7 +285,7 @@ export function rebuildJaws(){
   });
 }
 export function buildTool(){
-  const TT=isTailOp()?'turn':toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'');
+  const TT=isTailOp()?'turn':toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'')+(ACC.broken?'|x':'');
   if(key===R3.toolKey) return;R3.toolKey=key;
   const g=R3.toolG,M=R3.M;g.clear();
   const ins=S.toolMat==='carb'?M.insert:M.hss;
@@ -299,6 +300,8 @@ export function buildTool(){
   else if(TT==='knurl'){const wg=new THREE.CylinderGeometry(10,10,10,40);wg.rotateZ(PI/2);const km=new THREE.MeshStandardMaterial({map:R3.knTex,bumpMap:R3.knTex,bumpScale:2,metalness:0.9,roughness:0.35});
     R3.knTex.repeat.set(1,8);addMesh(g,wg,km,0,0,10);cylX(g,M.steel,-8,8,3,0,10,12);box(g,M.steelD,-12,-6,-10,10,4,96,1);box(g,M.steelD,6,12,-10,10,4,96,1);box(g,M.steelD,-12,12,-10,10,60,96,1);}
   else if(TT==='bore'){const bd=boreBarD(),bl=barLen();cylX(g,M.steelD,0.5,bl+30,bd/2,0,-(0.6+bd/2),24);addMesh(g,ext([[0,0],[3.6,-0.5],[3.6,-4],[0.5,-4]],4),ins,0,2,0);}
+  if(ACC.broken)for(const o of g.children)if(o.material===ins||(TT==='part'&&o.material===M.hss)){   // 崩損的刀：刀尖缺一塊、燒黑
+    o.material=M.burnt;if(TT==='part')o.position.z+=18;else if(TT!=='knurl'){o.scale.set(0.7,0.8,0.6);o.position.z+=5;o.position.x+=2;}}
   // 噴管
   const hg=R3.hoseG;hg.clear();
   const t=toolTipLocal(),cd0=compDir();t.x-=S.cu*cd0.uz;t.z-=S.cu*cd0.ux;
@@ -312,8 +315,8 @@ export function buildTool(){
 /* 尾座上的中心鑽／鑽頭／鉸刀（旋轉體）與鑽夾頭 */
 export function buildDrill(){
   const t=tailTool(),g=R3.drillG,M=R3.M;g.children.forEach(o=>o.geometry?.dispose());g.clear();
-  const rs=Math.min(t.D/2,t.rad(t.len)),pts=[new THREE.Vector2(0.01,0)];
-  for(let k=1;k<=32;k++){const s=t.len*k/32;pts.push(new THREE.Vector2(Math.max(0.01,Math.min(t.D/2,t.rad(s))),s));}
+  const rs=Math.min(t.D/2,t.rad(t.len)),b=ACC.dBroken?20:0,pts=[new THREE.Vector2(0.01,t.len*b/32)];   // 折斷的鑽頭只剩後段
+  for(let k=b+1;k<=32;k++){const s=t.len*k/32;pts.push(new THREE.Vector2(Math.max(0.01,Math.min(t.D/2,t.rad(s))),s));}
   pts.push(new THREE.Vector2(rs,t.len+t.sk),new THREE.Vector2(0.01,t.len+t.sk));
   const lg=new THREE.LatheGeometry(pts,32);lg.rotateZ(-PI/2);addMesh(g,lg,M.hss);
   const c0=t.len+t.sk;cylX(g,M.steelD,c0,c0+12,12,0,0,32,18);cylX(g,M.steelD,c0+12,t.TL,18,0,0,32);

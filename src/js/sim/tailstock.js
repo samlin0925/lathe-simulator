@@ -70,6 +70,11 @@ export function tailCut(z){
   if(dep>S.dclr+3*S.dd)return ['切屑塞住鑽頭的排屑槽！每鑽約 2～3 倍直徑，就要把鑽頭整個退出孔外排屑（啄鑽）。','warn'];
   return null;
 }
+/* 後果模式：不再只是提醒，刀具真的會斷的深度（中心鑽太深、排屑槽全部埋入、切屑塞滿 4.5 倍直徑） */
+export function tailBreak(z){
+  const dep=endZ()-z;
+  return S.op==='center'?dep>CTR_MAX+0.3:dep>tailTool().len-2||dep>S.dclr+4.5*S.dd;
+}
 /* 啄鑽路徑：每次鑽 step，退出孔外排屑，再快速回到孔底繼續 */
 export function peckPath(F,RP,e,zt,step,home){
   RP(0,e+3);let z=e;

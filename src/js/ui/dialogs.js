@@ -15,12 +15,14 @@ import {log,msg,resetLog,updNext} from './notify.js';
 import {opgrid,syncManualUI,updStart,updToolbar,updVals} from './controls.js';
 import {demoUI} from '../features/demo.js';
 import {setTask,taskUI} from '../features/tasks.js';
-import {repairTool} from '../sim/accident.js';
+import {ACC,accReset,accidentMode,triggerAccident} from '../sim/accident.js';
 import {FJ} from '../sim/fourjaw.js';
 /* ---------- 裝夾新料、重新開始、確認框 ---------- */
 export function openModal(id){$(id).classList.add('on');}
 export function closeModal(el){el.closest('.modal').classList.remove('on');}
 export function openStock(){
+  if(ACC.busy)return;
+  if(accidentMode()&&Math.abs(S.rpm)>20&&!S.running){triggerAccident('key','主軸還在轉就想用扳手鬆開夾頭，扳手被夾頭甩飛了！');return;}
   if(S.running||spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能拆裝工件。','warn');return;}
   $('#mMat').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join('');
   $('#mMat').value=S.mat;$('#mD').value=S.D;$('#mL').value=S.L;$('#mChuck').value=FJ.on?'4':'3';openModal('#mStock');
@@ -38,7 +40,7 @@ export function restartAll(){
   S.demo=null;abortProg();setTask(null);taskUI();
   Object.assign(S,{power:false,keyIn:true,guard:false,coolant:false,spindle:0,rpm:0,estop:false,tail:false,autoFeed:0,halfNut:false,op:'turn',mat:'s45c',toolMat:'carb',
     N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,dd:10,dp:20,ch:1,cutTime:0,passes:0,labels:false,chips:[],cool:[],falling:null});
-  $('#selTool').value='carb';repairTool();FJ.on=false;syncCondUI();newStock(true);
+  $('#selTool').value='carb';accReset();FJ.on=false;syncCondUI();newStock(true);
   $('#log').innerHTML='';resetLog();
   if(R3){R3.chips=[];R3.cool=[];setCam('op');}
   opgrid();updToolbar();syncManualUI();updStart();updReadouts();demoUI();
