@@ -27,7 +27,7 @@ JS = """async () => {
   const $ = s => document.querySelector(s), S = st.S;
   const R = r3.R3.renderer, draw = R.render.bind(R);   // software rendering is slow: draw only while a picture is taken
   R.render = (...a) => { if (window.DRAW) draw(...a); };
-  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne,
+  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne, hz,
     restart() { $('#bRestart').click(); $('#mcOk').click(); $('#mAcc').classList.remove('on'); S.ppe = true; },
     pick(id, v) { const e = $(id); e.value = v; e.dispatchEvent(new Event('change')); if (e.oninput) e.oninput({target: e}); },
     stock(D, L_, mat = 's45c', chuck = '3', rear = 0) { $('#bNew').click(); $('#mRear').value = rear; $('#mMat').value = mat; $('#mD').value = D; $('#mL').value = L_; $('#mChuck').value = chuck; $('#mStockOk').click(); },
@@ -209,6 +209,44 @@ def normal_polish(page):
     return fails
 
 
+def slender_work(page):
+    """Deflection: matches beam theory; slender work comes out tapered (free end) or barrel shaped (tailstock), spring passes reduce it, stiff work keeps its size."""
+    fails = []
+    # unit load on a uniform D20 x 200 S45C bar: cantilever z^3/3EI; fixed-pinned: times 1 - u(3-u)^2/4, u = z/L
+    page.evaluate('() => L.restart()'); steps(page, ['L.stock(20, 200)'])
+    import math
+    EI = 205000 * math.pi / 64 * 20 ** 4
+    for tail in (False, True):
+        for z in (50, 100, 150):
+            u = z / 200; want = z ** 3 / 3 / EI * (1 - u * (3 - u) ** 2 / 4 if tail else 1)
+            got = page.evaluate(f'() => {{ L.S.tail = {str(tail).lower()}; return L.hz.deflect(1, {z}); }}')
+            if abs(got / want - 1) > 0.05: fails.append(f'deflection tail={tail} z={z}: {got:.3e}, beam theory {want:.3e}')
+    cut = ['L.auto()', '?L.ACC.busy || !L.S.running']
+    shape = '() => { const s = L.wp.ST, a = Math.round((L.wp.endZ() - 1) / s.dz), b = Math.round((L.wp.endZ() - 0.59 * s.L0) / s.dz), m = Math.round((L.wp.endZ() - 0.45 * s.L0) / s.dz); return [L.ACC.busy, 2 * s.r[a], 2 * s.r[m], 2 * s.r[b]]; }'
+    def turn(D, Lz, a, tail='false', off=False):
+        page.evaluate('() => L.restart()')
+        steps(page, [f'L.stock({D}, {Lz}); L.ready(); if ({tail}) L.$("#bTail").click(); L.pick("#rgA", {a}); L.S.sim = 40; L.run()', SPIN, *cut])
+        return page.evaluate(shape)
+    r = turn(50, 100, 2)
+    if r[0] or max(abs(v - 46) for v in r[1:]) > 0.01: fails.append(f'stiff work should keep its size: {r}')
+    r = turn(20, 150, 0.5); print('        free end   ', r)
+    if r[0] or not 18.99 + 0.05 < r[1] < 19.4 or not r[1] > r[2] > r[3] >= 19: fails.append(f'free end should be larger: {r}')
+    page.evaluate('() => { L.to(9.5, L.S.L + 1); L.S.f = 0.2; }')   # spring pass: same dial setting, no infeed
+    for _ in range(3): page.evaluate('() => { L.mo.moveTool(9.5, 60); L.mo.moveTool(12, 60); L.mo.moveTool(12, L.S.L + 1); L.mo.moveTool(9.5, L.S.L + 1); }')
+    s = page.evaluate(shape); print('        3 spring   ', s)
+    if s[0] or not 19 <= s[1] < 19 + (r[1] - 19) * 0.25: fails.append(f'spring passes should bring it to size: {r} -> {s}')
+    t = turn(20, 150, 0.5, 'true'); print('        tailstock  ', t)
+    if t[0] or not (t[2] > t[1] and t[1] - 19 < 0.02 and t[2] - 19 < (r[1] - 19)): fails.append(f'with the tailstock the middle should be larger: {t}')
+    c = turn(12, 100, 0.5, 'true')   # small work: the slim centre leaves room for the tool
+    if c[0] or c[2] >= 12: fails.append(f'D12 with the tailstock: {c}')
+    page.evaluate("() => { L.restart(); L.$('#bAcc').click(); }")   # mode off: same size error
+    steps(page, ['L.stock(20, 150); L.ready(); L.pick("#rgA", 0.5); L.S.sim = 40; L.run()', SPIN, *cut])
+    o = page.evaluate(shape)
+    if [round(v, 2) for v in o[1:]] != [round(v, 2) for v in r[1:]]: fails.append(f'mode off gives another size: {o} / {r}')
+    page.evaluate("() => L.$('#bAcc').click()")
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -228,7 +266,7 @@ def main():
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'mode off']
+    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing', 'slender work')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'slender work', 'mode off']
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -245,7 +283,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else slender_work(page) if name == 'slender work' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()

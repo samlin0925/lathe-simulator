@@ -21,7 +21,7 @@ import {gripLoad,overhangLD} from './grip.js';
 import {wearMark} from './toolwear.js';
 import {fjRunout,fjTrue} from './fourjaw.js';
 import {MAT,RT} from '../data/catalog.js';
-import {eccCut,hazTip,hazardCut} from './hazard.js';
+import {HZ,eccCut,hazTip,hazardCut} from './hazard.js';
 import {fxPuff,fxSparks} from '../render/three/effects.js';
 import {isTailOp,tailBreak,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
@@ -81,6 +81,7 @@ export function moveTool(nx,nz){
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
+      if(res.def>0.02&&performance.now()-(HZ.tip.bend||-9e9)>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;

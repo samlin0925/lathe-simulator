@@ -123,18 +123,22 @@ async function unpack(s){
 
 /* ---------- 作品集（瀏覽器 localStorage） ---------- */
 let GAL=[],SHARED=null;
+/* 讀不出來的作品不能丟：BAD 保留原始資料，存檔時原樣寫回（整份清單都讀不出來時，整串文字當成一件） */
+let BAD=[],READY=null;
 async function galLoad(){
-  let list=[];try{list=JSON.parse(localStorage.getItem(GAL_KEY))||[];}catch(e){}
-  const out=[];
-  for(const e of list){try{const it=fromFile(await unpack(e.p));it.id=e.id||it.id;it.name=e.name||it.name;it._p=e.p;out.push(it);}catch(err){console.warn('gallery item skipped',err);}}
+  let list=[],raw=null;
+  try{raw=localStorage.getItem(GAL_KEY);list=JSON.parse(raw)||[];if(!Array.isArray(list))list=[raw];}catch(e){list=raw?[raw]:[];}
+  const out=[];BAD=[];
+  for(const e of list){try{const it=fromFile(await unpack(e.p));it.id=e.id||it.id;it.name=e.name||it.name;it._p=e.p;out.push(it);}catch(err){console.warn('gallery item kept but unreadable',err);BAD.push(e);}}
   GAL=out;galList();
 }
 async function galSave(){
   for(const it of GAL)if(!it._p)it._p=await pack(toFile(it));
-  try{localStorage.setItem(GAL_KEY,JSON.stringify(GAL.map(it=>({id:it.id,name:it.name,p:it._p}))));return true;}
+  try{localStorage.setItem(GAL_KEY,JSON.stringify([...GAL.map(it=>({id:it.id,name:it.name,p:it._p})),...BAD]));return true;}
   catch(e){msg('瀏覽器的儲存空間已滿，這個作品沒有存進作品集。請刪除一些舊作品，或先用「下載檔案」保存。','warn');return false;}
 }
 async function galAdd(it,ask){
+  await READY;   // 還在讀取時先等，免得蓋掉還沒讀完的作品
   let name=it.name||T(`作品 ${GAL.length+1}`);
   if(ask){const v=prompt(T('幫這個作品取個名字：'),name);if(v===null)return false;name=v.trim().slice(0,60)||name;}
   it.name=name;it._p=null;GAL.unshift(it);
@@ -175,8 +179,9 @@ function drawThumb(cv,it){
 }
 function galList(){
   const box=$('#galList');if(!box)return;
-  if(!GAL.length){box.innerHTML='<div class="galempty">作品集還是空的。車好一支工件後按上面的按鈕收藏。</div>';return;}
-  box.innerHTML=GAL.map(it=>{const d=dims(it),k=it.h?it.h.s.length:0;
+  const bad=BAD.length?`<div class="galempty">有 ${BAD.length} 件作品讀不出來，原始資料已保留。<button class="btn sm" id="galBad">下載原始資料</button></div>`:'';
+  if(!GAL.length){box.innerHTML=bad||'<div class="galempty">作品集還是空的。車好一支工件後按上面的按鈕收藏。</div>';return;}
+  box.innerHTML=bad+GAL.map(it=>{const d=dims(it),k=it.h?it.h.s.length:0;
     const meta=`${MAT[it.mat].name} · 長 ${d.len.toFixed(1)} mm · Ø${d.dia.toFixed(2)} · ${k} 刀`;
     return `<div class="galit" data-id="${esc(it.id)}"><canvas width="132" height="52"></canvas><div class="gm"><b data-noi18n>${esc(it.name)}</b><small>${meta}</small><small data-noi18n>${esc(new Date(it.date).toLocaleString())}</small></div>
 <div class="ga"><button class="btn sm" data-a="view">3D 檢視</button><button class="btn sm" data-a="file">下載檔案</button><button class="btn sm" data-a="share">分享</button><button class="btn sm" data-a="ren">改名</button><button class="btn sm" data-a="del">刪除</button></div></div>`;}).join('');
@@ -306,7 +311,7 @@ export function galInit(){
   $('#galPiece').onclick=()=>galKeep('piece');
   $('#galImport').onclick=()=>$('#galFile').click();
   $('#galFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f);};
-  $('#galList').onclick=e=>{const b=e.target.closest('[data-a]'),el=e.target.closest('.galit');if(!b||!el)return;const it=GAL.find(x=>x.id===el.dataset.id);if(it)galAct(b.dataset.a,it);};
+  $('#galList').onclick=e=>{if(e.target.id==='galBad'){download(new Blob([JSON.stringify(BAD)],{type:'application/json'}),'lathe-gallery-unreadable.json');return;}const b=e.target.closest('[data-a]'),el=e.target.closest('.galit');if(!b||!el)return;const it=GAL.find(x=>x.id===el.dataset.id);if(it)galAct(b.dataset.a,it);};
   $('#g3Step').oninput=e=>{g3Stop();g3Show(+e.target.value);};
   $('#g3Steps').onclick=e=>{const li=e.target.closest('li');if(li){g3Stop();g3Show(+li.dataset.k);}};
   $('#g3Play').onclick=g3Toggle;
@@ -314,7 +319,7 @@ export function galInit(){
   $('#g3Stl').onclick=()=>saveStl(G3.it);
   $('#g3Share').onclick=()=>shareLink(G3.it);
   $('#g3Add').onclick=async()=>{if(SHARED&&await galAdd(SHARED,false)){msg(`已把「${SHARED.name}」加入作品集`,'ok');$('#g3Add').classList.add('hide');SHARED=null;}};
-  galStatus();galLoad();
+  galStatus();READY=galLoad();
   const m=location.hash.match(/^#part=([\w-]+)/);
   if(m){history.replaceState(null,'',location.pathname+location.search);
     unpack(m[1]).then(o=>{const it=fromFile(o);it.name=it.name||T('分享的作品');g3Open(it,true);msg('這是別人分享的作品：可以旋轉觀看、重播切削過程，或加入你的作品集。','info');})

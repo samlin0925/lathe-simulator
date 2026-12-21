@@ -28,6 +28,10 @@ All notable changes to this project are documented here. The format follows [Kee
   **Two radius tasks**: "R groove (form tool)" grades the groove bottom diameter, position and arc form; "Round-end pin (step turning)" has you cut steps from a coordinate table and blend the corners with both handwheels, graded on the R5 profile error (steps alone do not earn the arc points). Grading gains "radius profile" and "groove position" items.
 
 ### 變更 Changed
+- **細長工件會讓刀**：車外徑、錐度與仿形車削時，工件被切削力推開，車出來比刻度大：懸臂時末端較粗，頂住尾座時中間較粗。例如 S45C Ø20 伸出 150 mm，吃刀 0.5 mm、進給 0.2 mm/rev，端部約大 0.09 mm。用尾座頂住、減少吃刀量，或最後不進刀再走一兩刀（空走刀）就能改善。後果模式開或關都一樣；短而粗的工件幾乎不變，DEMO 不受影響。徑向力取主切削力的 0.3 倍，是概略值；夾頭與頂心的彈性、搪孔刀桿的讓刀還沒有計算。
+  **Slender work deflects**: when turning diameters, tapers and profiles the cutting force pushes the work away and it comes out larger than the dial says: thicker at the free end, or in the middle when the tailstock supports it. For example S45C Ø20 sticking out 150 mm, 0.5 mm deep at 0.2 mm/rev, is about 0.09 mm over size at the end. Use the tailstock, take lighter cuts, or finish with a spring pass or two. It works the same with consequence mode on or off; short, stout work hardly changes and DEMOs are unaffected. The radial force is taken as 0.3 of the main cutting force, a rough value; the give of the chuck and centre and of boring bars is not included yet.
+- **活頂心改成細長型**：前段 Ø9、長 22 mm，直徑 Ø10 左右的工件頂上尾座後也有空間車外徑。原本約 Ø30 以下的工件一下刀就撞到頂心。
+  **Slim live centre**: a Ø9 nose 22 mm long leaves room to turn work down to about Ø10 with the tailstock in place. Before, anything under about Ø30 hit the centre as soon as the cut began.
 - **後果模式預設開啟，接受危險操作**：自由練習與任務中，原本被擋下的危險操作現在都能做，並用 3D 演出後果。事故從 5 種增加到 17 種，新增：自動進給撞進夾頭、反轉切削、把刀壓進不轉的工件、用崩損的刀硬切、鑽頭折斷、旋轉中變速打壞齒輪（頭座透視）、兩種進給同時接合、馬達過載燒毀（先冒煙、轉速變慢）、細長工件被推彎（依懸臂梁撓度計算）、頂著尾座切斷、旋轉中量測、手套被捲入。事故發生時慢動作播放並把視角移到出事的位置；報告加上機台、工件、刀具、人員的損壞程度與對人的危險。馬達、齒輪箱、護板損壞後要維修才能再用。曾經手動關閉後果模式的人維持關閉。
   **Consequence mode is on by default and accepts unsafe operations**: in free practice and tasks, unsafe operations that used to be blocked can now be done, and the result plays out in 3D. Accidents grow from 5 to 17 kinds; new ones are the power feed running into the chuck, cutting in reverse, pushing the tool into stationary work, cutting with a broken tool, snapped drills, changing speed while turning (see-through headstock), engaging both feeds, motor burn-out (smoke and slowing first), slender work bending (cantilever deflection), parting against the centre, measuring while turning, and a glove being caught. Accidents play in slow motion with the camera moved to the spot, and the report adds damage levels for machine, workpiece, tool and people plus the danger to people. A broken motor, gearbox or apron must be repaired before use. If you had switched the mode off yourself, it stays off.
 - **刀座鎖緊手柄的角度**：四方刀座的鎖緊手柄原本平行中心線、指向夾頭，改成朝操作者與尾座側、與中心線成 45°；第 1 課「車刀與四方刀座」補上為什麼不能朝向夾頭。
@@ -40,6 +44,10 @@ All notable changes to this project are documented here. The format follows [Kee
   **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
 
 ### 修正 Fixed
+- **尾座頂住時的撓度算得太小**：原本一律當成懸臂的 1/36，中央低估約 8 倍，靠近夾頭更多；改用一端固定、一端頂住的梁計算。
+  **Deflection with the tailstock was too small**: it was always 1/36 of the cantilever value, about 8 times too low at mid-span and more near the chuck; it now uses a beam fixed at the chuck and supported at the centre.
+- **損壞的作品不再被覆蓋**：作品集裡讀不出來的作品，原本會在下次存檔時永久消失；現在保留原始資料，並可下載。
+  **Damaged gallery parts are no longer overwritten**: parts that could not be read used to vanish for good at the next save; the original data is now kept and can be downloaded.
 - **圓弧成型的完成訊息**：原本會顯示「undefined」。
   **Radius forming message**: it used to end with "undefined".
 - **切斷不再被誤判成工件推彎**：進給 0.1 mm/rev 以上切斷，快切斷時會跳出「工件太細長」的事故。切槽裡的細頸現在不列入撓度計算，工件會正常落下。

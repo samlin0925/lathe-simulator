@@ -195,7 +195,7 @@ export function init3D(){
   const tlock=new THREE.Group();tlock.position.set(170,45,60);tailG.add(tlock);tlock.add(leverY(40,M));
   const quill=cylX(tailG,M.steel,0,40,25,0,0,32);
   const centerG=new THREE.Group();tailG.add(centerG);
-  cylX(centerG,M.steel,10,40,16,0,0,24);cylX(centerG,M.steel,0,10,0.5,0,0,24,9);
+  cylX(centerG,M.steel,22,40,16,0,0,24);cylX(centerG,M.steel,8,22,4.5,0,0,24);cylX(centerG,M.steel,0,8,0.5,0,0,24,4.5);   // 細長型頂心，尺寸同 cutting.js 的 obstacle
   const drillG=new THREE.Group();drillG.visible=false;tailG.add(drillG);   // 中心鑽／鑽頭＋鑽夾頭（鑽尖在原點，往 +x）
   setIA(tailG,'tail','尾座','點一下：選擇活頂心、中心鑽、鑽頭或鉸刀');
   /* 往復台 */

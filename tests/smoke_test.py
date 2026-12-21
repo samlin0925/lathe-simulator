@@ -6,13 +6,14 @@ For each browser language it checks that the right UI language is picked, that t
 loads without script errors, that the 3D view starts, that no untranslated Chinese is left
 in the English UI, and that a machining task can be started and graded and a DEMO runs.
 For two of the languages it also checks that no tour opens by itself, steps through the screen tour, opens a lesson, imports a part into the gallery and replays
-it in the 3D viewer, and toggles the low graphics switch. Finally it loads the page once on a
+it in the 3D viewer, checks that unreadable gallery data is kept, and toggles the low graphics switch. Finally it loads the page once on a
 phone-sized touch screen and checks that nothing is wider than the screen.
 
 Usage:  pip install playwright && python -m playwright install chromium
         python tools/build.py
         python tests/smoke_test.py            # all checks, exit code 1 on failure
         python tests/smoke_test.py --headed   # watch it run
+        python tests/smoke_test.py --part 1/2 # built app only (2/2: dev page); run both side by side to save time
 
 Uses the installed Google Chrome if there is one, otherwise Playwright's Chromium.
 three.js is loaded from the CDN, so an internet connection is needed.
@@ -135,6 +136,20 @@ def scenario_gallery(page, fails):
     except Exception:  # noqa: BLE001
         fails.append('gallery replay did not advance')
     page.evaluate("() => document.querySelector('#mGal [data-close]').click()")
+    # data that cannot be read must survive the next save: one damaged part, then a damaged list
+    for damaged, keep in (('[{"id":"x","name":"old","p":"zBROKEN"}]', '"p":"zBROKEN"'), ('[{"id":"y"', '{\\"id\\":\\"y\\"')):
+        page.evaluate("v => localStorage.setItem('lathe-gallery', v)", damaged)
+        page.wait_for_load_state('networkidle'); page.reload(wait_until='networkidle')
+        try:
+            page.wait_for_selector('#galBad', state='attached', timeout=20000)
+            page.evaluate("() => document.querySelector('[data-tab=gal]').click()")
+            page.set_input_files('#galFile', str(SAMPLE_PART))
+            page.wait_for_selector('#mGal.on', state='attached', timeout=20000)
+        except Exception as e:  # noqa: BLE001
+            fails.append('damaged gallery data: ' + str(e).split('\n')[0]); continue
+        saved = page.evaluate("() => localStorage.getItem('lathe-gallery')")
+        if keep not in saved or saved.count('"p":"') < 1: fails.append(f'damaged gallery data was lost: {saved[:200]}')
+        page.evaluate("() => document.querySelector('#mGal [data-close]').click()")
 
 
 def scenario_low_gfx(page, fails):
@@ -197,7 +212,10 @@ def main():
             browser = p.chromium.launch(channel='chrome', headless='--headed' not in sys.argv, args=LAUNCH_ARGS)
         except Exception:  # noqa: BLE001 - Chrome not installed
             browser = p.chromium.launch(headless='--headed' not in sys.argv, args=LAUNCH_ARGS)
-        for target, path in (('build', '/index.html'), ('dev', '/src/index.html')):
+        targets = [('build', '/index.html'), ('dev', '/src/index.html')]
+        if '--part' in sys.argv:
+            k, n = map(int, sys.argv[sys.argv.index('--part') + 1].split('/')); targets = targets[k - 1::n]
+        for target, path in targets:
             for i, (locale, lang, sel, title) in enumerate(CASES):
                 fails = check_page(browser, base + path, locale, lang, sel, title, scenario=i in (0, 2))
                 print(f'{"FAIL" if fails else "ok  "}  {target:5s} {locale}')
