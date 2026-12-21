@@ -1,0 +1,7 @@
+/* fonts.css — Fonts shipped with the app (tools/build.py embeds them in index.html).
+   The Noto Sans files hold only the characters the UI uses: rebuild them with tools/subset_fonts.py.
+   Noto Sans SC holds only the characters whose Simplified Chinese shape differs from Noto Sans TC. */
+@font-face{font-family:'Noto Sans TC';font-weight:400 900;font-display:swap;src:url(../vendor/fonts/NotoSansTC-subset.woff2) format('woff2')}
+@font-face{font-family:'Noto Sans SC';font-weight:400 900;font-display:swap;src:url(../vendor/fonts/NotoSansSC-subset.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url(../vendor/fonts/IBMPlexMono-Medium-Latin1.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:600;font-display:swap;src:url(../vendor/fonts/IBMPlexMono-SemiBold-Latin1.woff2) format('woff2')}

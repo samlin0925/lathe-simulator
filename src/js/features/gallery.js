@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {$} from '../core/dom.js';
+import {$,download,esc} from '../core/dom.js';
 import {T} from '../i18n/i18n.js';
 import {MAT,OPS} from '../data/catalog.js';
 import {S} from '../sim/state.js';
@@ -153,7 +153,6 @@ async function galKeep(kind){
   const it=snapItem(kind);
   if(await galAdd(it,true)){msg(`已收藏「${it.name}」，可在「作品」分頁用 3D 檢視、重播切削過程或分享。`,'ok');log(`收藏作品：${it.name}`,'ok');}
 }
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function dims(it){
   let a=-1,b=-1,R=0,Ri=1e9,raMin=1e9,raMax=0;
   for(let i=0;i<it.r.length;i++){if(it.r[i]<=0)continue;if(a<0)a=i;b=i;R=Math.max(R,it.r[i]);if(it.ri[i]>0)Ri=Math.min(Ri,it.ri[i]);
@@ -197,7 +196,6 @@ async function galAct(a,it){
 
 /* ---------- 檔案：下載、匯入、STL、分享連結 ---------- */
 const fname=it=>(it.name||'part').replace(/[\\/:*?"<>|\s]+/g,'_');
-function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 function saveFile(it){download(new Blob([JSON.stringify(toFile(it))],{type:'application/json'}),fname(it)+'.lathe.json');}
 async function importFile(f){
   try{const it=fromFile(JSON.parse(await f.text()));if(await galAdd(it,false)){msg(`已匯入「${it.name}」`,'ok');g3Open(it,false);}}

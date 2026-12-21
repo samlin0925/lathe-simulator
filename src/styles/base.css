@@ -3,7 +3,7 @@
   color-scheme:light only;
   --bg:#e9ecef; --panel:#ffffff; --ink:#1b262c; --muted:#4f5d66; --line:#cfd7dd;
   --green:#2f6b55; --green2:#e1efe8; --amber:#b87a00; --amber2:#fff3d6; --red:#c62f2a; --red2:#fde8e7;
-  --blue:#235f9c; --blue2:#e3eef9; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --blue:#235f9c; --blue2:#e3eef9; --mono:'IBM Plex Mono',var(--cnfont,'Noto Sans TC'),'Noto Sans TC',ui-monospace,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;font-size:14px;line-height:1.5}

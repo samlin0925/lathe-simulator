@@ -172,7 +172,7 @@ export function triggerAccident(type,t,o={}){
   /* 工件飛出：離開夾頭的速度 = 工件表面的圓周速度 */
   const work=()=>{const v=clamp(rpm*PI/30*(maxR()||ST.R0),350,3200);fly(R3&&R3.workG,{v:[120,300+v*0.35,350+v],w:[Math.min(30,8+rpm/60),1,4],geo:true});emptyChuck();};
   let keep=0.2;
-  msg(t,'danger');
+  msg(t,'danger',type);
   switch(type){
     case 'key':S.keyIn=false;fly(R3&&R3.keyG,{v:[60,1000,650],w:[7,2,9],rx:1.7});chuck();break;
     case 'eject':case 'grip':work();chuck();break;

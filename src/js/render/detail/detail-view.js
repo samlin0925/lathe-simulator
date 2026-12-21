@@ -27,7 +27,7 @@ export function drawDetail(){
   drawChips(ctx,T);
   if(S.falling)drawFalling(ctx,T);
   screen(ctx,T);
-  ctx.font='600 11.5px "IBM Plex Mono",monospace';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.font='600 11.5px "IBM Plex Mono","Noto Sans TC",monospace';ctx.textAlign='left';ctx.textBaseline='top';
   const tag=(t,x,y,bg='rgba(255,255,255,.92)',fg='#13212a')=>{const w=ctx.measureText(t).width+10;ctx.fillStyle=bg;ctx.fillRect(x-4,y-3,w,18);ctx.fillStyle=fg;ctx.fillText(t,x+1,y);};
   const e=endZ(),i=clamp(Math.round(S.tz/ST.dz),0,ST.n-1);
   const Dhere=ST.r[i]>0?2*ST.r[i]:NaN;

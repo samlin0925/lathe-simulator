@@ -15,7 +15,7 @@ import {blHint,blMove,blSettle,moveTool} from '../sim/motion.js';
 import {abortProg,startPause} from '../sim/programs.js';
 import {updReadouts} from './readouts.js';
 import {R3,applyPaint} from '../render/three/machine.js';
-import {setCam} from '../render/three/camera.js';
+import {CAMORDER,nextCam,setCam} from '../render/three/camera.js';
 import {HW,hidePop,setAutoFeed,setHalfNut,setHwFine} from '../input/pointer.js';
 import {moveRenderer} from './labels.js';
 import {MASTER,log,masterOn,msg,resetLog,setMaster,updNext} from './notify.js';
@@ -23,6 +23,7 @@ import {droKey} from './dro.js';
 import {AU,audioStart,clunk} from '../audio/audio.js';
 import {closeModal,confirmBox,openModal,openStock,restartAll} from './dialogs.js';
 import {DEMOS,demoStart,demoUI} from '../features/demo.js';
+import {recInput} from '../features/records.js';
 import {TASK,taskClick,taskSkip,taskStart} from '../features/tasks.js';
 import {setHdr} from './cockpit.js';
 import {PR,nextProb} from '../features/practice.js';
@@ -166,7 +167,7 @@ export function bind(){
   $('#demoGrid').innerHTML=DEMOS.map(d=>`<button data-demo="${d.id}">${d.name}<small>${d.sub}</small>${d.curve?'<small class="dcurve">示範：兩軸聯動</small>':''}</button>`).join('');
   $('#demoGrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(S.demo&&S.demo.d.id===b.dataset.demo)return;
     confirmBox(`DEMO：${DEMOS.find(x=>x.id===b.dataset.demo).name}`,'會換上這個成品需要的材料，並自動完成開機與全部加工步驟（約 30～60 秒）。開始嗎？',()=>demoStart(b.dataset.demo));};
-  $('#taskBox').onclick=taskClick;
+  $('#taskBox').onclick=taskClick;$('#taskBox').oninput=recInput;
   $('#mTask').onclick=e=>{if(e.target.closest('[data-close]'))$('#mTask').classList.remove('on');else if(e.target.closest('#tgAgain')){$('#mTask').classList.remove('on');if(TASK)taskStart(TASK.t.id);}};
   $('#demoStop').onclick=()=>{S.demo=null;abortProg();S.autoFeed=0;syncManualUI();demoUI();msg('已停止 DEMO。','info');};
   $$('.modal [data-close]').forEach(b=>b.onclick=()=>closeModal(b));
@@ -231,6 +232,9 @@ export function bind(){
     else if(k==='l'||k==='L'){S.labels=!S.labels;updToolbar();}
     else if(k==='m'||k==='M'){measure();}
     else if(k==='Escape'){estop();}
+    else if(e.ctrlKey||e.metaKey||e.altKey){}   // 瀏覽器的分頁切換等組合鍵
+    else if((k==='v'||k==='V')&&!e.repeat){nextCam(e.shiftKey?-1:1);}
+    else if(k>='1'&&k<='6'&&k.length===1&&R3){setCam(CAMORDER[k-1]);}
     else if(k==='ArrowLeft'){e.preventDefault();jog(0,e.shiftKey?-0.1:-1);}
     else if(k==='ArrowRight'){e.preventDefault();jog(0,e.shiftKey?0.1:1);}
     else if(k==='ArrowUp'){e.preventDefault();jog((e.shiftKey?-1:-0.1)/2*(toolType()==='bore'?-1:1),0);}

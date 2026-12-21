@@ -48,7 +48,7 @@ function trx(s){
   return lead+out+trail;
 }
 const FW=/[、，。：；（）「」！？／～]/;
-function fw(v){return v.replace(/、|，/g,', ').replace(/。/g,'. ').replace(/：/g,': ').replace(/；/g,'; ').replace(/（/g,' (').replace(/）/g,')').replace(/[「」]/g,'"').replace(/！/g,'!').replace(/？/g,'?').replace(/／/g,'/').replace(/～/g,'–').replace(/ {2,}/g,' ').replace(/ ([,.;:)])/g,'$1');}
+export function fw(v){return v.replace(/、|，/g,', ').replace(/。/g,'. ').replace(/：/g,': ').replace(/；/g,'; ').replace(/（/g,' (').replace(/）/g,')').replace(/[「」]/g,'"').replace(/！/g,'!').replace(/？/g,'?').replace(/／/g,'/').replace(/～/g,'–').replace(/ {2,}/g,' ').replace(/ ([,.;:)])/g,'$1');}
 function trNode(n){
   if(n.nodeType===3){const v=n.nodeValue;const pe=n.parentElement;
     if(!CJK.test(v)){if(LANG==='en'&&FW.test(v)&&!(pe&&pe.closest('[data-noi18n],script,style'))){const t=fw(v);if(t!==v)n.nodeValue=t;}return;}
@@ -59,8 +59,7 @@ function trNode(n){
 }
 if(TD){
   document.documentElement.lang=LANG==='cn'?'zh-Hans-CN':'en';
-  if(LANG==='cn'){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap';document.head.appendChild(l);
-    document.documentElement.style.setProperty('--cnfont',"'Noto Sans SC'");document.body.style.fontFamily="'Noto Sans SC','Noto Sans TC','PingFang SC','Microsoft YaHei',system-ui,sans-serif";}
+  if(LANG==='cn'){document.documentElement.style.setProperty('--cnfont',"'Noto Sans SC'");document.body.style.fontFamily="'Noto Sans SC','Noto Sans TC','PingFang SC','Microsoft YaHei',system-ui,sans-serif";}
   const CP=CanvasRenderingContext2D.prototype,fT=CP.fillText,mT=CP.measureText;
   CP.fillText=function(t,...a){return fT.call(this,(typeof t==='string'&&CJK.test(t))?T(t):t,...a);};
   CP.measureText=function(t){return mT.call(this,(typeof t==='string'&&CJK.test(t))?T(t):t);};

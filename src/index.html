@@ -18,11 +18,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <meta name="theme-color" content="#1d2a30">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}
 </script>
+<link rel="stylesheet" href="styles/fonts.css">
 <link rel="stylesheet" href="styles/base.css">
 <link rel="stylesheet" href="styles/layout.css">
 <link rel="stylesheet" href="styles/components.css">
@@ -78,7 +77,7 @@
       </div>
       <div class="pip" id="pip"><div class="pip-h">放大圖 A <span>刀尖俯視示意</span></div><canvas id="cvD"></canvas></div>
       <div class="camsel" id="camsel">
-        <button data-cam="op" class="on">操作者</button><button data-cam="work">工件特寫</button><button data-cam="tool">刀尖特寫</button><button data-cam="top">俯視</button><button data-cam="front">正面</button><button data-cam="all">全機</button>
+        <button data-cam="op" title="鍵盤 1（V 換下一個視角）" class="on">操作者</button><button data-cam="work" title="鍵盤 2（V 換下一個視角）">工件特寫</button><button data-cam="tool" title="鍵盤 3（V 換下一個視角）">刀尖特寫</button><button data-cam="top" title="鍵盤 4（V 換下一個視角）">俯視</button><button data-cam="front" title="鍵盤 5（V 換下一個視角）">正面</button><button data-cam="all" title="鍵盤 6（V 換下一個視角）">全機</button>
       </div>
       <div class="rotate-hint" id="rotHint">手機轉成橫向，操作更方便</div>
     </div>
@@ -199,7 +198,7 @@
         <h3>外觀</h3>
         <select id="selPaint" class="full"><option value="ivory">機身顏色：象牙白（新式）</option><option value="green">機身顏色：蘋果綠（學校工場）</option><option value="blue">機身顏色：灰藍色</option></select>
         <div class="author-line" data-noi18n>© 2026 Sam Lin · <a href="mailto:samlin0925@gmail.com">samlin0925@gmail.com</a> · MIT License</div>
-        <div class="howto"><b>操作方式：</b>拖曳下方大手輪或 3D 機台上的手輪轉動；點機台上的零件操作（操作桿、開關、刀座換刀、尾座…）。拖曳空白處旋轉視角、右鍵平移、滾輪縮放。鍵盤：<kbd>←</kbd><kbd>→</kbd> 縱向、<kbd>↑</kbd><kbd>↓</kbd> 進退刀、<kbd>[</kbd><kbd>]</kbd> 複式刀座、<kbd>Space</kbd> 自動車一刀、<kbd>Esc</kbd> 急停。</div>
+        <div class="howto"><b>操作方式：</b>拖曳下方大手輪或 3D 機台上的手輪轉動；點機台上的零件操作（操作桿、開關、刀座換刀、尾座…）。拖曳空白處旋轉視角、右鍵平移、滾輪縮放。鍵盤：<kbd>←</kbd><kbd>→</kbd> 縱向、<kbd>↑</kbd><kbd>↓</kbd> 進退刀、<kbd>[</kbd><kbd>]</kbd> 複式刀座、<kbd>Space</kbd> 自動車一刀、<kbd>1</kbd>～<kbd>6</kbd> 或 <kbd>V</kbd> 切換視角、<kbd>Esc</kbd> 急停。</div>
       </div>
       <!-- 數據 -->
       <div class="dpane" data-pane="data">
@@ -400,13 +399,14 @@
     <tr><th>Email</th><td data-noi18n><a href="mailto:samlin0925@gmail.com">samlin0925@gmail.com</a></td></tr>
     <tr><th>授權</th><td><span data-noi18n>MIT License</span></td></tr>
     <tr><th>版本</th><td data-noi18n>v1.3.0（2026）</td></tr>
-    <tr><th>使用元件</th><td data-noi18n>three.js（MIT License）</td></tr>
+    <tr><th>使用元件</th><td data-noi18n>three.js（MIT License）、Noto Sans TC / SC、IBM Plex Mono（SIL OFL 1.1）</td></tr>
   </table>
+  <p class="aboutwarn"><b>不能取代實機訓練。</b>這裡練的是步驟、判斷與安全觀念。真的車床的切削手感、力量、聲音與危險，畫面上感受不到；切削數值也是簡化模型，沒有用實機校正。操作真的車床前，一定要由合格的老師或師傅在旁指導。</p>
   <p style="font-size:12.5px;color:var(--muted);margin:10px 0 0">歡迎使用、修改與再發布；請保留作者資訊與授權聲明。</p>
   <p style="font-size:12.5px;color:var(--muted);margin:6px 0 0">本模擬器為教學用途，數值為簡化模型估算，機台外觀為通用造型示意；實際加工請依機台手冊、刀具廠商建議與現場師傅指導。</p>
   <div class="mact"><button class="big" data-close>關閉</button></div>
 </div></div>
-<div class="foot">本模擬器為教學用途，數值為簡化模型估算，機台外觀為通用造型示意；實際加工請依機台手冊、刀具廠商建議與現場師傅指導。<br><span data-noi18n>© 2026 Sam Lin · samlin0925@gmail.com · MIT License</span></div>
+<div class="foot"><b>不能取代實機訓練。</b>本模擬器為教學用途，數值為簡化模型估算，機台外觀為通用造型示意；實際加工請依機台手冊、刀具廠商建議與現場師傅指導。<br><span data-noi18n>© 2026 Sam Lin · samlin0925@gmail.com · MIT License</span></div>
 <!-- Translate the page before the 3D modules (and three.js) finish loading. -->
 <script type="module" src="js/i18n/i18n.js"></script>
 <script type="module" src="js/main.js"></script>

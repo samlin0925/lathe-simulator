@@ -403,8 +403,31 @@ def mode_off(page):
     return fails
 
 
+def task_faults(page):
+    """Accidents during a task count, and the report lists handling errors and machining errors apart."""
+    fails = []
+    page.evaluate("() => { L.restart(); L.$('[data-task=t1]').click(); L.$('#mcOk').click(); L.S.ppe = true; }")
+    for prep, kind in (('L.S.power = true; L.$("#bKey").click(); L.$("#bGuard").click(); L.run()', None),
+                       ('L.$("#bMeasure").click()', 'caliper'),
+                       ('L.run()', None), ('L.to(2, L.S.L + 2); L.jz(-10)', 'chip or eject')):
+        page.evaluate('() => { ' + prep + ' }')
+        if kind is None: page.wait_for_function('() => ' + SPIN[1:], timeout=15000); continue
+        page.wait_for_selector('#mAcc.on', timeout=20000)
+        page.evaluate("() => L.$('#mAcc [data-close]').click()")
+    page.wait_for_function('() => Math.abs(L.S.rpm) < 1', timeout=15000)
+    page.evaluate("() => L.$('#tkGrade').click()")
+    r = page.evaluate("() => JSON.parse(localStorage.getItem('lathe-task-log')).pop()")
+    if [len(r['op']), len(r['mc'])] != [1, 1]: fails.append(f"expected one error of each kind: {r['op']} {r['mc']}")
+    elif '卡尺' not in r['op'][0][1]: fails.append(f"handling error is {r['op']}")
+    if r['pen'] != 10: fails.append(f"penalty is {r['pen']}, expected 10")
+    heads = page.evaluate("() => [...document.querySelectorAll('#mTaskBox h3')].map(e => e.textContent)")
+    if heads[:2] != ['操作失誤', '加工錯誤']: fails.append(f'report sections are {heads}')
+    page.evaluate("() => { L.$('#mTask [data-close]').click(); L.$('#tkQuit').click(); L.$('#mcOk').click(); }")
+    return fails
+
+
 CHECKS = {'normal cutting': normal_cut, 'normal parting': normal_part, 'normal spinning': normal_spin, 'long chips': long_chips, 'normal polishing': normal_polish,
-          'slender work': slender_work, 'chatter': chatter, 'senses': senses, 'heat': heat, 'centre': centre, 'deep hole': deep_hole, 'mode off': mode_off}
+          'slender work': slender_work, 'chatter': chatter, 'senses': senses, 'heat': heat, 'centre': centre, 'deep hole': deep_hole, 'task faults': task_faults, 'mode off': mode_off}
 
 
 def main():

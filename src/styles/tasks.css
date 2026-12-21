@@ -31,3 +31,26 @@
 .gtop{margin:4px 0 0;padding-left:22px;font-size:13px}
 .gtop li small{margin-left:8px;color:var(--muted)}
 .gtop li.me{color:var(--green)}
+/* 操作失誤／加工錯誤 */
+.gsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.gsum>div{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:6px 10px;font-size:12.5px}
+.gsum>div.no{border-left-color:var(--red)}
+.gsum b,.gsum span{display:block}
+.hint.good{color:var(--green)}
+.flt{list-style:none;padding-left:0}
+.flt .ft{display:inline-block;min-width:44px;margin-right:6px;font-family:var(--mono);color:var(--muted)}
+.badf{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.badf span{background:var(--red2);color:#a3221e;border-radius:4px;padding:1px 7px;font-size:12px;font-weight:700}
+.who:not(:empty){margin-left:10px;color:var(--ink)}
+.recname{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px}
+.recbtns{margin-top:6px}
+/* 列印成績單：只印評分視窗，不印其他畫面 */
+@media print{
+  body.printrep>*{display:none!important}
+  body.printrep>#mTask{display:block!important;position:static;background:none;padding:0}
+  body.printrep .mbox{width:auto;max-height:none;overflow:visible;box-shadow:none;padding:0}
+  body.printrep .mact,body.printrep .gtopbox{display:none}
+  body.printrep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printrep tr,body.printrep li,body.printrep .gsum{break-inside:avoid}
+  body.printrep h3{break-after:avoid}
+}

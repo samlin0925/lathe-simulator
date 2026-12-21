@@ -5,14 +5,14 @@
 /* ---------- 老師傅講評台詞 ----------
    交件時依「主要問題」挑一組，再隨機抽一句。語氣可以嚴厲、幽默，但不罵髒話、不人身攻擊。
    作者可以直接在這裡補充老師傅的口頭禪：每組加一句字串就好（改完跑 tools/build.py 補英文）。
-   安全扣分的分組用 re 比對扣分訊息的開頭；順序就是優先順序（越危險越前面）。 */
+   扣分的分組用 re 比對扣分訊息的開頭，或用 a 比對事故種類（accident.js 的 REP 鍵）；順序就是優先順序（越危險越前面）。 */
 export const MASTER_FAULT=[
-  {re:/^(危險！夾頭扳手|夾頭扳手還插在)/,k:'key'},
-  {re:/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|接近夾爪|主軸停止中，車刀碰到)/,k:'crash'},
+  {re:/^(危險！夾頭扳手|夾頭扳手還插在)/,a:['key'],k:'key'},
+  {re:/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|接近夾爪|主軸停止中，車刀碰到)/,a:['tool','jaw','ram','pin','static'],k:'crash'},
   {re:/^亂牙！/,k:'xthread'},
-  {re:/^(主軸旋轉中不可|量測前必須先停止)/,k:'running'},
-  {re:/^(夾持力不足|夾頭沒有鎖緊)/,k:'grip'},
-  {re:/^吃刀量過大/,k:'deep'},
+  {re:/^(主軸旋轉中不可|量測前必須先停止)/,a:['gear','caliper','snarl','emery','wrap'],k:'running'},
+  {re:/^(夾持力不足|夾頭沒有鎖緊)/,a:['grip','eject'],k:'grip'},
+  {re:/^吃刀量過大/,a:['chip','motor','bend'],k:'deep'},
   {re:/^(鉸刀在孔內不可反轉|鉸刀頂到)/,k:'ream'},
   {re:/^(中心鑽鑽太深|壓花刀壓入過深)/,k:'plunge'},
   {re:/^未開電源、主軸沒有轉動/,k:'nopower'}
@@ -39,10 +39,10 @@ export const MASTER_LINES={
   thread:['牙深不夠，再多進幾刀。','螺紋還沒車完整，牙深慢慢吃到 0.6134P。'],
   knurl:['壓花沒壓完整，縱向要走完整段。','壓花範圍不夠，壓入深度也要夠。']
 };
-/* 依扣分與各項結果挑一組台詞的鍵：滿分區先誇；有安全扣分先罵最危險的；再看沒拿滿分的項目；都沒有就看分數 */
+/* 依扣分與各項結果挑一組台詞的鍵：滿分區先誇；有扣分先罵最危險的；再看沒拿滿分的項目；都沒有就看分數 */
 export function masterKey(score,faults,rows){
   if(score>=90&&!faults.length)return 'top';
-  for(const g of MASTER_FAULT)if(faults.some(f=>g.re.test(f.t)))return g.k;
+  for(const g of MASTER_FAULT)if(faults.some(f=>g.re.test(f.t)||g.a?.includes(f.acc)))return g.k;
   if(score<60)return 'fail';
   const bad=rows.filter(r=>r.v<2).sort((a,b)=>(a.v-b.v)||(b.f.p-a.f.p))[0];
   if(bad&&MASTER_FEAT[bad.f.t])return MASTER_FEAT[bad.f.t];

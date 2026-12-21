@@ -3,7 +3,7 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 import {accReset} from '../sim/accident.js';
-import {$} from '../core/dom.js';
+import {$,esc} from '../core/dom.js';
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
 import {MAT} from '../data/catalog.js';
@@ -23,6 +23,7 @@ import {drillTip} from '../sim/tailstock.js';
 import {MASTER_FACE,masterKey,masterLine} from '../data/master-lines.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ} from '../sim/fourjaw.js';
+import {mmss,plain,printReport,recAdd,recClick,recDate,recHTML,recName} from './records.js';
 export let TASK=null;   // 進行中的加工任務
 /* ---------- 加工任務與評分 ----------
    尺寸 d 一律從工件自由端（尾座側端面）量起，r 為半徑。od／id 的 lo、hi 是直徑公差（mm），fit 是公差等級（只用來標示），p 是配分。
@@ -101,13 +102,17 @@ const TASKADV={arc:'圓弧：成型刀要對準位置、慢慢切入，切到底
   depth:'鑽孔深度：設好鑽孔深度再自動鑽孔；手動時看放大圖 A 的「全徑深度」，鑽尖深度要再加上鑽尖長（約 0.3D）。',
   chamfer:'倒角：換 90° 倒角車刀、選好 C 值，在端面自動車一刀；手動時刀尖對準端面，從外徑往內進 C 值。',ra:'表面粗糙度：精車時降低進給量、加大刀鼻半徑，轉速不要太低。',
   rai:'內孔粗糙度：鑽出來的孔壁很粗（約 Ra 6.3），要用鉸刀鉸過；鉸削裕量、轉速、進給量要適當，並加切削油。'};
-/* 安全扣分：這些危險訊息代表操作錯誤（緊急停止本身不算） */
+/* 扣分分兩類，評分報告分開列出：
+   操作失誤 op：操作機台的步驟、位置或安全沒做好（撞刀、扳手沒取下、旋轉中量測…）。
+   加工錯誤 mc：切削條件或裝夾支撐不當（吃刀太深、過載、細長工件沒頂住…），和尺寸、粗糙度沒達到要求放在一起。
+   安全連鎖擋下的危險訊息用 TASK_FAULT 辨認（緊急停止本身不算）；後果模式的事故一律計入，種類由 accident.js 傳來。 */
 const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊)/;
-export function taskFault(t){
-  if(!TASK||!TASK_FAULT.test(t))return;
+const FAULT_MC=/^(吃刀量過大|中心鑽鑽太深|壓花刀壓入過深|鉸刀頂到)/,ACC_MC=['eject','chip','rub','drill','motor','bend','whip','centre','bow','unbal'];
+export function taskFault(t,acc){
+  if(!TASK||!(acc||TASK_FAULT.test(t)))return;
   const now=performance.now(),L=TASK.faults[TASK.faults.length-1];
   if(L&&L.t===t&&now-L.at<3000)return;
-  TASK.faults.push({t,at:now});taskState();
+  TASK.faults.push({t,at:now,acc,s:Math.round((now-TASK.t0)/1000),k:(acc?ACC_MC.includes(acc):FAULT_MC.test(t))?'mc':'op'});taskState();
 }
 function taskBest(){try{return JSON.parse(localStorage.getItem('lathe-task-best'))||{};}catch(e){return {};}}
 /* 每個任務在本機保留前 5 名成績（含日期） */
@@ -270,8 +275,8 @@ function taskReqTable(t){
 export function taskUI(){
   const box=$('#taskBox');if(!box)return;
   if(!TASK){const B=taskBest();
-    box.innerHTML=`<div class="hint" style="margin:0 0 8px">選一個任務：機台會換上指定的材料，照圖面自己操作車床加工。完成後停車按「交件評分」，依尺寸公差、表面粗糙度與安全操作給分。</div>
-      <div class="demogrid taskgrid">${TASKS.map(t=>`<button data-task="${t.id}"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${B[t.id]!=null?`<em title="${topTitle(t.id)}">★ ${B[t.id]}</em>`:''}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div>`;
+    box.innerHTML=`<div class="hint" style="margin:0 0 8px">選一個任務：機台會換上指定的材料，照圖面自己操作車床加工。完成後停車按「交件評分」，依尺寸公差、表面粗糙度與操作給分。</div>
+      <div class="demogrid taskgrid">${TASKS.map(t=>`<button data-task="${t.id}"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${B[t.id]!=null?`<em title="${topTitle(t.id)}">★ ${B[t.id]}</em>`:''}<b>${t.name}</b><small>${t.sub}</small></button>`).join('')}</div>`+recHTML();
     return;}
   const t=TASK.t;
   box.innerHTML=`<div class="taskhd"><span class="lv lv${t.lv}">${TASKLV[t.lv]}</span>${t.name}</div><div class="sub">${t.sub}</div>
@@ -285,15 +290,16 @@ export function taskUI(){
 function topRec(x){return `${x.s} 分（${x.d}）`;}
 function topTitle(id){const L=taskTop()[id];if(!L||!L.length)return '最佳成績';const s=L.map(x=>T(topRec(x))).join(' / ');return `前 5 名：${s}`;}
 function taskState(){
-  const el=$('#tkState');if(!el||!TASK)return;const n=TASK.faults.length;
-  el.textContent=TASK.t.part&&TASK.piece?'已切斷：評分會量測切下來的成品。':n?`安全扣分：${n} 次`:'放大圖 A 上的藍色虛線是目標輪廓。';
+  const el=$('#tkState');if(!el||!TASK)return;const n=TASK.faults.length,no=TASK.faults.filter(x=>x.k==='op').length,nm=n-no;
+  el.textContent=TASK.t.part&&TASK.piece?'已切斷：評分會量測切下來的成品。':n?`扣分紀錄：操作失誤 ${no} 次、加工錯誤 ${nm} 次`:'放大圖 A 上的藍色虛線是目標輪廓。';
 }
 export function taskClick(e){
   const b=e.target.closest('button,[data-draw]');if(!b)return;
+  if(recClick(b.id,taskUI))return;
   if(b.dataset.task){const t=TASKS.find(x=>x.id===b.dataset.task);
     confirmBox(`任務：${t.name}`,'會拆下目前的工件，換上任務指定的材料（不會自動開機）。照圖面加工，完成後停車按「交件評分」。開始嗎？',()=>taskStart(t.id));return;}
   if(b.id==='tkGrade')taskGrade();
-  else if(b.id==='tkRe')confirmBox('重新領料？','換上一支新料，重新計時並清除安全扣分。',()=>taskStart(TASK.t.id));
+  else if(b.id==='tkRe')confirmBox('重新領料？','換上一支新料，重新計時並清除扣分。',()=>taskStart(TASK.t.id));
   else if(b.id==='tkQuit')confirmBox('放棄任務？','這次的加工不會評分。',()=>{TASK=null;taskUI();msg('已放棄任務。','info');});
   else if(b.hasAttribute('data-draw')){const t=TASK.t;
     $('#mTaskBox').innerHTML=`<h2>${t.name}</h2><div class="sub">${t.sub}</div><div class="tdraw big">${taskSVG(t)}</div>${taskReqTable(t)}
@@ -319,24 +325,35 @@ function taskGrade(){
   const P=taskProfile(),VK=['✗','△','✓'];
   const rows=t.feats.map(f=>{const r=measureFeat(f,P);return {f,...r,got:r.v===2?f.p:r.v===1?Math.round(f.p/2):0};});
   const sum=rows.reduce((a,r)=>a+r.got,0),nf=TASK.faults.length,pen=Math.min(30,nf*5),score=Math.max(0,sum-pen);
-  const sec=Math.round((performance.now()-TASK.t0)/1000),tm=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  const sec=Math.round((performance.now()-TASK.t0)/1000),tm=mmss(sec);
   const B=taskBest();if(B[t.id]==null||score>B[t.id]){B[t.id]=score;try{localStorage.setItem('lathe-task-best',JSON.stringify(B));}catch(e){}}
   const top=taskTopAdd(t.id,score,tm),say=masterLine(masterKey(score,TASK.faults,rows));
   const topList=top.L.map((x,i)=>'<li'+(i===top.me?' class="me"':'')+'>'+topRec(x)+'<small>'+(x.tm||'')+'</small></li>').join('');
   const best=B[t.id],cls=score>=60?'ok':'no',grade=score>=90?'優良':score>=60?'合格':'不合格';
+  const op=TASK.faults.filter(x=>x.k==='op'),mc=TASK.faults.filter(x=>x.k==='mc'),nop=op.length,nmc=mc.length,lost=100-sum,at=Date.now(),who=recName();
+  const li=L=>L.map(x=>'<li>'+x+'</li>').join(''),fl=L=>L.length?'<ul class="tips flt">'+L.map(x=>'<li><span class="ft">'+mmss(x.s)+'</span>'+x.t+'</li>').join('')+'</ul>':'';
   const adv=[...new Set(rows.filter(r=>r.v<2).map(r=>r.f.adv||TASKADV[r.f.t]))];
   if(WEAR.peak>0.6)adv.push(`刀具磨耗過大（最高約 ${Math.round(WEAR.peak*100)}%），表面會越車越粗：精車前請停車換刀片，轉速依建議切削速度選檔、鋼料開切削液。`);
-  if(nf)adv.push('安全：吃刀量要分多刀、刀具不要撞到夾爪或尾座，開車前取下扳手，停車後才量測或變速。');
-  $('#mTaskBox').innerHTML=`<h2>評分結果</h2><div class="sub">${t.name}</div>
+  if(nmc)adv.push('切削條件：吃刀量分多刀，轉速、進給量與功率看「數據」分頁的建議值；細長工件用尾座頂住，鑽孔要常退刀排屑。');
+  const bad=rows.filter(r=>r.v<2).map(r=>featName(r.f)).filter((x,i,A)=>A.indexOf(x)===i);
+  const opHTML=nop?fl(op)+'<ul class="tips"><li>開車前取下扳手、鎖緊夾頭；移動刀具前先看清楚和夾爪、尾座的距離；主軸完全停止後才量測、變速或清切屑。</li></ul>':'<div class="hint good">沒有操作失誤。</div>';
+  const mcHTML=(bad.length?'<div class="badf">'+bad.map(x=>'<span>'+x+'</span>').join('')+'</div>':'')+fl(mc)+(adv.length?'<ul class="tips">'+li(adv)+'</ul>':'')||'<div class="hint good">沒有加工錯誤。</div>';
+  const penHTML=nf?`<div class="hint">扣分：操作失誤與切削不當每次扣 5 分，合計最多扣 30 分，這次共扣 ${pen} 分。</div>`:'';
+  recAdd({n:who,at,id:t.id,task:t.name,s:score,g:grade,sec,pen,rows:rows.map(r=>[featName(r.f),plain(featReq(r.f)),r.m,r.got,r.f.p]),op:op.map(x=>[x.s,x.t]),mc:mc.map(x=>[x.s,x.t])});
+  $('#mTaskBox').innerHTML=`<h2>評分結果</h2><div class="sub"><span>${t.name}</span> · <span class="mono">${recDate(at)}</span><b class="who" data-noi18n>${esc(who)}</b></div>
     <div class="master"><div class="mface">${MASTER_FACE}</div><div class="msay"><b>老師傅講評</b><p>${say}</p></div></div>
     <div class="gwrap"><span class="gscore ${cls}">${score}</span><span class="gof">/ 100</span><span class="glab ${cls}">${grade}</span></div>
+    <div class="gsum"><div class="${nop?'no':'ok'}"><b>操作失誤</b><span>${nop} 次</span></div><div class="${lost||nmc?'no':'ok'}"><b>加工錯誤</b><span>尺寸與表面失 ${lost} 分</span><span>切削不當 ${nmc} 次</span></div></div>
     <table class="t gtb"><tr><th>項目</th><th>要求</th><th>實測</th><th>得分</th></tr>
     ${rows.map(r=>`<tr><td>${featName(r.f)}</td><td>${featReq(r.f)}</td><td class="mono">${r.m}</td><td class="vk v${r.v}">${VK[r.v]} ${r.got}/${r.f.p}</td></tr>`).join('')}</table>
-    ${nf?`<h3>安全扣分</h3><ul class="tips">${TASK.faults.map(x=>`<li>${x.t}</li>`).join('')}</ul><div class="hint">每次扣 5 分，最多扣 30 分：共扣 ${pen} 分</div>`:''}
-    ${adv.length?`<h3>改進建議</h3><ul class="tips">${adv.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+    <h3>操作失誤</h3><div class="hint">操作步驟、刀具位置或安全沒做好。在真的機台上可能受傷或撞壞機器，優先改正。</div>${opHTML}
+    <h3>加工錯誤</h3><div class="hint">尺寸、表面沒達到要求，或切削條件、裝夾支撐不當。</div>${mcHTML}
+    ${penHTML}
     <div class="gmeta"><span>用時 ${tm}</span><span>最佳成績 ${best} 分</span></div>
-    <h3>本機前 5 名</h3><ol class="gtop">${topList}</ol>
-    <div class="mact"><button class="btn" data-close>關閉</button><button class="big" id="tgAgain">重新領料再做一次</button></div>`;
+    <div class="gtopbox"><h3>本機前 5 名</h3><ol class="gtop">${topList}</ol></div>
+    <div class="hint">這是模擬練習的成績，不代表實際操作車床的能力。</div>
+    <div class="mact"><button class="btn" id="tgPrint">列印／存成 PDF</button><button class="btn" data-close>關閉</button><button class="big" id="tgAgain">重新領料再做一次</button></div>`;
+  $('#tgPrint').onclick=()=>printReport([who,T(t.name),recDate(at).slice(0,10)].filter(Boolean).join(' '));
   openModal('#mTask');
   log(`交件評分：${t.name} ${score} 分（${grade}）`,score>=60?'ok':'warn');
   taskUI();

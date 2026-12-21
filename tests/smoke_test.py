@@ -13,14 +13,15 @@ Usage:  pip install playwright && python -m playwright install chromium
         python tools/build.py
         python tests/smoke_test.py            # all checks, exit code 1 on failure
         python tests/smoke_test.py --headed   # watch it run
+        python tests/smoke_test.py --gpu      # draw with the real graphics card, faster than software
         python tests/smoke_test.py --part 1/2 # built app only (2/2: dev page); run both side by side to save time
 
 Uses the installed Google Chrome if there is one, otherwise Playwright's Chromium.
-three.js is loaded from the CDN, so an internet connection is needed.
+No internet connection is needed; any request to another site is reported as a failure.
 
 Copyright (c) 2026 Sam Lin <samlin0925@gmail.com> - MIT License
 """
-import re, sys, threading, functools, pathlib
+import csv, io, re, sys, threading, functools, pathlib
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -55,6 +56,8 @@ def open_page(browser, url, **ctx_args):
     page.on('pageerror', lambda e: errors.append(f'page error: {e}'))
     page.on('console', lambda m: errors.append(f'console error: {m.text}')
             if m.type == 'error' and 'favicon' not in m.text and '404' not in m.text else None)
+    page.on('request', lambda r: errors.append(f'request to another site: {r.url[:120]}')
+            if r.url.startswith('http') and not r.url.startswith('http://127.0.0.1') else None)
     page.on('dialog', lambda d: d.accept())
     page.goto(url, wait_until='networkidle')
     # startup ends by writing the welcome line to the log (after the 3D view is created)
@@ -86,14 +89,43 @@ def scenario_tour(page, fails):
         fails.append('closing the tour did not hide it')
 
 
+def scenario_views(page, fails):
+    """Keys 1-6 pick a view, V and Shift+V step through them."""
+    page.evaluate("() => document.activeElement.blur()")
+    now = lambda: page.evaluate("() => document.querySelector('#camsel .on')?.dataset.cam")
+    for key, want in (('3', 'tool'), ('v', 'top'), ('Shift+V', 'tool'), ('6', 'all'), ('v', 'op')):
+        page.keyboard.press(key)
+        if now() != want: fails.append(f'key {key}: view is {now()!r}, expected {want!r}')
+
+
+def scenario_records(page, fails):
+    """The graded task is in the records: export it, print the report, then clear the records."""
+    with page.expect_download() as d: page.evaluate("() => document.querySelector('#recCsv').click()")
+    raw = pathlib.Path(d.value.path()).read_bytes()
+    rows = list(csv.reader(io.StringIO(raw.decode('utf-8-sig'))))
+    if not raw.startswith(b'\xef\xbb\xbf'): fails.append('CSV has no byte order mark, Excel would garble it')
+    if len(rows) != 2 or len(rows[0]) != 12 or len(rows[1]) != 12: fails.append(f'CSV has the wrong shape: {rows}')
+    elif rows[1][0] != "'=1+1 <b>": fails.append(f'CSV name is {rows[1][0]!r}')
+    if page.evaluate("() => document.documentElement.lang") == 'en' and CJK.search(raw.decode('utf-8-sig')): fails.append(f'Chinese left in the English CSV: {rows}')
+    page.evaluate("() => { document.querySelector('#recClr').click(); document.querySelector('#mcOk').click(); }")
+    if page.evaluate("() => localStorage.getItem('lathe-task-log') || localStorage.getItem('lathe-student') || !document.querySelector('#recCsv').disabled"):
+        fails.append('clearing the records left something behind')
+
+
 def scenario_task_demo(page, fails):
+    page.evaluate("""() => { const e = document.querySelector('#recName'); e.value = '=1+1 <b>'; e.dispatchEvent(new Event('input', {bubbles: true})); }""")
     page.evaluate("() => { document.querySelector('[data-task]').click(); document.querySelector('#mcOk').click(); }")
     page.wait_for_selector('#tkGrade', state='attached', timeout=20000)
     page.evaluate("() => document.querySelector('#tkGrade').click()")
     page.wait_for_selector('#mTask.on', state='attached', timeout=20000)
     if not page.evaluate("() => /\\d/.test(document.querySelector('#mTaskBox').innerText)"):
         fails.append('grading dialog shows no score')
+    got = page.evaluate("""() => { const o = {sum: document.querySelectorAll('.gsum>div').length, who: document.querySelector('.who').textContent}, p = window.print;
+        window.print = () => { o.cls = document.body.classList.contains('printrep'); }; document.querySelector('#tgPrint').click(); window.print = p;
+        o.title = document.title; dispatchEvent(new Event('afterprint')); o.after = document.body.classList.contains('printrep'); return o; }""")
+    if got['sum'] != 2 or got['who'] != '=1+1 <b>' or not got['cls'] or got['after'] or not got['title'].startswith('=1+1 <b>'): fails.append(f'graded report or its print view is wrong: {got}')
     page.evaluate("() => { document.querySelector('#mTask [data-close]').click(); document.querySelector('#tkQuit').click(); document.querySelector('#mcOk').click(); }")
+    scenario_records(page, fails)
     page.evaluate("() => { document.querySelector('#demoGrid button[data-demo]').click(); document.querySelector('#mcOk').click(); }")
     page.wait_for_timeout(8000)
     if not page.evaluate("() => /DEMO/.test(document.querySelector('#nbText').textContent)"):
@@ -177,7 +209,7 @@ def check_page(browser, url, locale, lang, sel, title, scenario):
         left = [l for l in left if not re.fullmatch(r'(繁體中文|简体中文|English|\s)+', l)]
         if left: fails.append('untranslated text in English UI: ' + ' | '.join(left[:5]))
     if scenario:
-        for name, run in (('tour', scenario_tour), ('task and DEMO', scenario_task_demo), ('lesson', scenario_lesson),
+        for name, run in (('tour', scenario_tour), ('views', scenario_views), ('task and DEMO', scenario_task_demo), ('lesson', scenario_lesson),
                           ('gallery', scenario_gallery), ('low graphics', scenario_low_gfx)):
             try:
                 run(page, fails)
@@ -186,6 +218,18 @@ def check_page(browser, url, locale, lang, sel, title, scenario):
     fails += errors
     ctx.close()
     return fails
+
+
+def check_file(browser):
+    """index.html opened by double-clicking, with no network: 3D view and embedded fonts must work."""
+    fails = []
+    ctx, page, errors = open_page(browser, (ROOT / 'index.html').as_uri(), locale='zh-CN', offline=True, viewport={'width': 1440, 'height': 900})
+    if page.evaluate("() => !!document.querySelector('.err3d') || !document.querySelector('#stage canvas')"): fails.append('3D view failed to start')
+    fonts = page.evaluate("() => document.fonts.ready.then(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/['\"]/g, '')))")
+    for f in ('Noto Sans TC', 'Noto Sans SC', 'IBM Plex Mono'):
+        if f not in fonts: fails.append(f'embedded font {f} did not load ({fonts})')
+    ctx.close()
+    return fails + errors
 
 
 def check_phone(browser, url):
@@ -207,11 +251,12 @@ def main():
         sys.exit('Run `python tools/build.py` first.')
     srv, base = start_server()
     failed = 0
+    gpu = ['--ignore-gpu-blocklist'] if '--gpu' in sys.argv else LAUNCH_ARGS
     with sync_playwright() as p:
         try:
-            browser = p.chromium.launch(channel='chrome', headless='--headed' not in sys.argv, args=LAUNCH_ARGS)
+            browser = p.chromium.launch(channel='chrome', headless='--headed' not in sys.argv, args=gpu)
         except Exception:  # noqa: BLE001 - Chrome not installed
-            browser = p.chromium.launch(headless='--headed' not in sys.argv, args=LAUNCH_ARGS)
+            browser = p.chromium.launch(headless='--headed' not in sys.argv, args=gpu)
         targets = [('build', '/index.html'), ('dev', '/src/index.html')]
         if '--part' in sys.argv:
             k, n = map(int, sys.argv[sys.argv.index('--part') + 1].split('/')); targets = targets[k - 1::n]
@@ -223,6 +268,11 @@ def main():
                 failed += bool(fails)
             fails = check_phone(browser, base + path)
             print(f'{"FAIL" if fails else "ok  "}  {target:5s} phone 390x844')
+            for f in fails: print('        ' + f[:300])
+            failed += bool(fails)
+        if 'build' in dict(targets):
+            fails = check_file(browser)
+            print(f'{"FAIL" if fails else "ok  "}  build opened from disk, offline')
             for f in fails: print('        ' + f[:300])
             failed += bool(fails)
         browser.close()

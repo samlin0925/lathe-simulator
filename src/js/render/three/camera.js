@@ -16,6 +16,9 @@ const CAMS={
   front:{p:[180,-40,1100],t:[180,-150,0]},
   all:{p:[900,500,1900],t:[180,-380,0]}
 };
+/* 鍵盤 1～6 直接選視角（順序同畫面上的按鈕）；V 或手把右搖桿按下換到下一個，Shift+V 換到上一個 */
+export const CAMORDER=['op','work','tool','top','front','all'];
+export function nextCam(d=1){if(!R3)return;const n=CAMORDER.length,i=CAMORDER.indexOf(R3.camMode);setCam(CAMORDER[i<0?0:(i+d+n)%n]);}
 export function setCam(k,instant){
   const c=R3.cam,ctl=R3.ctl;R3.camMode=k;camFree();
   $$('#camsel button').forEach(b=>b.classList.toggle('on',b.dataset.cam===k));

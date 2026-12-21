@@ -85,7 +85,7 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 - **Real shop-floor physics, simplified**: spindle inertia, backlash in the handwheels, thread dial and split threads, clamping force, tool temperature and Taylor tool wear, four-jaw chuck truing with a dial indicator.
 - **Interactive lessons** that start from zero: lathe parts, safety and start-up, handwheels and dials, speeds and feeds, facing, OD turning to a tolerance, end-of-day care.
 - **9 automatic DEMOs**: stepped shaft, M20 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob, spinning top.
-- **Runs anywhere**: one HTML file, installable as a PWA and usable offline; mouse, touch, keyboard and gamepad (with rumble); English, Traditional Chinese and Simplified Chinese.
+- **Runs anywhere**: one HTML file, works without a connection, installable as a PWA; mouse, touch, keyboard and gamepad (with rumble); English, Traditional Chinese and Simplified Chinese.
 
 <details>
 <summary><b>Full feature list (click to expand)</b></summary>
@@ -102,7 +102,7 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 - **14 operations**: OD turning, facing, boring, threading, taper, knurling, profiling, radius forming, parting, center drilling, drilling, reaming, chamfering and emery polishing — all on the same workpiece. The tailstock takes a center drill, a Ø3–Ø20 drill or a Ø6–Ø20 H7 machine reamer fed by its handwheel: skip the center hole and the drill walks; drill deep and you must pull it out to clear chips (peck drilling); ream with the wrong allowance, speed or no cutting oil and the hole comes out oversize or rough.
 - **9 automatic DEMOs**: stepped shaft, M20×2.5 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob and spinning top; the finished part drops into the chip tray.
 - **Parts gallery**: every pass is recorded; keep finished parts or parted-off pieces, turn them around in a 3D viewer, replay how they were cut pass by pass, download them as files, export STL for 3D printing, or share a link that opens the part for someone else.
-- **11 machining tasks with grading**: from beginner to advanced (OD turning, stepped shaft, facing and parting, taper pin, drilling and chamfering, R groove with a form tool, reaming, threaded rod, bushing, knurled handle, round-end pin by step turning). Each task has a drawing with tolerances, and Detail A shows the target profile as a blue dashed line. Machine the part yourself, stop the spindle and press "Submit for grading": points are given for diameters (including H7 holes), hole depth, shoulder positions, taper angle, thread depth, knurl coverage, chamfer and outside and bore roughness (half points within twice the tolerance). Each unsafe action such as a crash, a split thread or leaving the chuck key in costs 5 points, and the result lists what to improve along with a one-line verdict from an old master machinist. Your best score and the top 5 on this device are saved in the browser for each task.
+- **11 machining tasks with grading**: from beginner to advanced (OD turning, stepped shaft, facing and parting, taper pin, drilling and chamfering, R groove with a form tool, reaming, threaded rod, bushing, knurled handle, round-end pin by step turning). Each task has a drawing with tolerances, and Detail A shows the target profile as a blue dashed line. Machine the part yourself, stop the spindle and press "Submit for grading": points are given for diameters (including H7 holes), hole depth, shoulder positions, taper angle, thread depth, knurl coverage, chamfer and outside and bore roughness (half points within twice the tolerance). Each handling error or unsuitable cut costs 5 points (30 at most). The report separates **handling errors** (crashes, chuck key left in, measuring while turning…) from **machining errors** (sizes, finish, cutting conditions), with the time each happened, what to improve and a one-line verdict from an old master machinist; print it or save it as PDF. All submissions can be exported as CSV for Excel. Scores stay in the browser.
 - **Thread dial, backlash, compound rest**: closing the half-nut on the wrong dial line splits the thread (or reverse the spindle to back out with the nut closed); reversing a handwheel has a backlash dead zone (adjustable in the machine panel), so the dial ring and DRO can disagree; the compound rest has its own handwheel and feeds along 29.5° for threads or along the taper angle.
 - **Digital readout (DRO)**: X (diameter/radius), Z, spindle speed and cutting speed; zero, ABS/INC, mm/inch and touch-off.
 - **Cutting data**: cutting speed, removal rate, cutting force, power, theoretical roughness and machining time, with warnings when you exceed recommended values.
@@ -111,16 +111,17 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 - **Learning content**: a 3D guide to 37 lathe parts, specifications and lathe types, tool geometry, cutting fluids, safety rules; calculation practice (9 problem types) and a quiz.
 - **Single-screen cockpit**: a "next step" bar walks you through start-up; handwheels and key controls sit under the machine, so you never have to scroll. The layout adapts to desktop, tablet and phone (portrait or landscape): on a portrait phone the panel becomes a bottom drawer, in landscape a floating side panel, and it closes itself when you rotate the device. On phones and tablets, "Full screen" also hides the browser's address bar (not supported by Safari on iPhone, where it only enlarges the 3D view).
 - **Power-friendly rendering**: the 3D view is not redrawn while nothing changes (about once a second when idle) and is capped at about 60 fps; static machine parts are merged, cutting draw calls by about 40%; the canvas resolution is limited on high-DPI screens and lowered automatically if the device can't keep up; sound pauses in a background tab — fine to leave open on tablets, phones and classroom PCs. If the 3D view still stutters, turn on **Low graphics (power saving)** on the Settings tab: lower resolution, no shadows, at most 30 fps and a lighter workpiece mesh (the app suggests it when a device stays slow).
-- **Installable and offline**: a PWA you can add to the home screen or install as an app; after one visit online it also works without a connection.
+- **Installable and offline**: three.js and the fonts are inside `index.html`, so that one file runs in a classroom with no internet; it is also a PWA you can add to the home screen or install as an app.
 - **Three languages**: English by default; Traditional Chinese and Simplified Chinese (mainland terminology) are picked automatically from the browser language, anything else gets English; switch any time from the header.
 
 </details>
 
 ### For teachers
 
-- **Free, no accounts, nothing to install**: send students one link. Works on classroom PCs, Chromebooks, tablets and phones, and offline after the first visit.
+- **Free, no accounts, nothing to install**: send students one link. Works on classroom PCs, Chromebooks, tablets and phones; in a room with no internet, copy `index.html` from a USB stick.
 - **Ready-made structure**: step-by-step lessons for complete beginners, then 11 graded tasks from real drawings with tolerances, plus calculation practice and a quiz.
 - **Safe failure**: use consequence mode to show what a careless habit costs, without anyone getting hurt.
+- **Easy records**: students enter a name or ID, save the graded report as PDF and export all submissions as CSV. Nothing is uploaded, so ask them to hand you the files.
 - **Show the result**: students can keep their part, replay it pass by pass and share a link with you.
 
 Using it in class? Please tell us how in [Discussions](https://github.com/samlin0925/lathe-simulator/discussions): your feedback decides what gets built next.
@@ -138,7 +139,7 @@ python -m http.server 8000
 # open http://localhost:8000
 ```
 
-You can also double-click `index.html`. three.js and the fonts load from a CDN, so **an internet connection is needed the first time**. The 3D view needs a browser with WebGL (any recent Chrome, Edge, Safari or Firefox).
+You can also double-click `index.html`. three.js and the fonts are embedded, so **no internet connection is needed**. The 3D view needs a browser with WebGL (any recent Chrome, Edge, Safari or Firefox).
 
 **Publish on GitHub Pages**: Repository → Settings → Pages → Source `Deploy from a branch`, Branch `main`, folder `/ (root)`. It goes live in about a minute.
 
@@ -149,8 +150,8 @@ You can also double-click `index.html`. three.js and the fonts load from a CDN, 
 | Turn a handwheel | Drag the big handwheels under the machine or the ones on the 3D model; hover and scroll for fine steps (Shift = faster) |
 | Use a part | Click levers, switches, buttons, the tool post, tailstock, etc. on the 3D machine |
 | Orbit / pan / zoom | Drag empty space / right-drag / scroll (phone: one finger orbits, two fingers zoom) |
-| Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels |
-| Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Machine tab) |
+| Keyboard | `←` `→` carriage, `↑` `↓` feed in/out, `[` `]` compound rest, `Space` auto pass, `Esc` E-stop, `R` new stock, `M` measure, `L` labels, `1`–`6` pick a view, `V` next view |
+| Gamepad | left stick carriage handwheel, right stick feed in/out, D-pad one step, `LB` `RB` compound rest, `LT` `RT` multiplier ×1/×10/×100, `A` auto pass, `B` E-stop, `X` measure, `Y` labels, press right stick for the next view; the pad rumbles while cutting and on crashes (turn off "Vibration" on the Machine tab) |
 | Chuck | Click the key on the chuck to tighten or loosen it; with the four-jaw chuck, click the chuck and choose "True with dial indicator" |
 | Panel switches | Machine tab: consequence mode, vibration, low graphics (power saving), fine handwheels (drag turns 1/5 as far), backlash, end-of-day care; Lessons tab: screen tour; Data tab: tool condition and "Change insert" |
 
@@ -174,6 +175,7 @@ lathe-simulator/
 ├── src/                      ← sources
 │   ├── index.html            ← page markup; used in development, loads the CSS and ES modules below
 │   ├── styles/               ← style sheets, in cascade order
+│   ├── vendor/               ← three.js and the fonts, with their licenses; embedded by the build
 │   │   ├── base.css          ← color/font variables and resets
 │   │   ├── layout.css · components.css · stage.css · dialogs.css · tasks.css · lessons.css
 │   │   ├── touch.css · controls.css · learn.css · cockpit.css · gallery.css
@@ -196,7 +198,7 @@ lathe-simulator/
 │   └── locales/
 │       ├── en.json           ← English translations (keyed by the Chinese text)
 │       └── zh-CN-terms.json  ← Simplified Chinese machining terms
-├── manifest.webmanifest · sw.js · icons/  ← PWA: installable, works offline after the first visit
+├── manifest.webmanifest · sw.js · icons/  ← PWA: installable, works offline
 ├── tools/
 │   ├── build.py              ← build: generates the dictionaries and bundles src/ into index.html
 │   ├── serve.py              ← local development server
@@ -223,7 +225,8 @@ lathe-simulator/
 4. When you are done, run `python tools/build.py` again and `python tests/smoke_test.py`, which checks five browser languages (English, French → English, Traditional, Hong Kong → Traditional, Simplified) for load errors, checks that the page opens ready to operate, steps through the screen tour, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page once on a phone-sized screen.
 
 Module conventions (the bundler relies on them):
-- Each `import` is on one line; `three` and `three/addons/…` are mapped to the CDN by the import map in `src/index.html`.
+- Each `import` is on one line; `three` and `three/addons/…` are mapped to `src/vendor/three` by the import map in `src/index.html`, and embedded by the build.
+- If the build lists characters "not in the embedded fonts", `pip install fonttools brotli`, run `python tools/subset_fonts.py` and build again (without it those characters just use a system font).
 - Export only with `export const|let|function|class`; top-level names must be unique across modules (they share one scope in the bundle).
 - Add new modules to the list in `src/js/main.js` and new style sheets as `<link>`s in `src/index.html`.
 - An imported variable cannot be reassigned in another module; give the owning module a function instead (such as `setTask()` or `clearFlash()`).
@@ -253,6 +256,8 @@ Bug reports, ideas from the shop floor, translations and pull requests are all w
 - License: [MIT](LICENSE); third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). You may use, modify and redistribute it, including in teaching and commercial projects, **as long as the copyright notice and license text are kept** (please keep the author information in the in-app "About" dialog and at the top of the source).
 
 ### Disclaimer
+
+**This simulator is not a substitute for hands-on training.** It is good for learning procedure, judgment and safety habits, but a screen cannot give you the feel, force, sound and danger of a real lathe. Never run a real lathe without a qualified instructor beside you; a score here does not certify that you can.
 
 This simulator is for teaching. Cutting values come from simplified models and the machine is a generic design that does not represent any brand. For real machining, follow the machine manual, the tool maker's data and your instructor.
 

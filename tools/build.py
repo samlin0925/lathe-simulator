@@ -13,10 +13,11 @@ What it does
   1. Extracts every Traditional Chinese UI string from the markup and the modules.
   2. Builds the English and Simplified Chinese dictionaries and writes
      src/js/i18n/messages.generated.js (needed to run src/index.html directly).
-  3. Bundles everything into ./index.html: CSS inlined, the i18n runtime as a classic
+  3. Bundles everything into ./index.html: CSS, fonts and three.js (src/vendor) inlined, the i18n runtime as a classic
      script (so the page is translated before three.js finishes loading), and all other
      modules concatenated, in main.js order, into one inline module script.
-     The result works from GitHub Pages or by double-clicking the file.
+     The result makes no network requests: it works from GitHub Pages, or offline by
+     double-clicking the file.
 
 Module conventions (the bundler relies on them)
   - Every import is a single line: `import {a,b} from './x.js';` or `import './x.js';`
@@ -28,10 +29,12 @@ Usage:  pip install opencc-python-reimplemented
         python tools/build.py            # writes ./index.html
         python tools/build.py --check    # also fails (exit 1) if English strings are missing
 Missing English strings are listed so you can add them to src/locales/en.json.
+UI characters missing from the embedded fonts are listed too (they still show, in a system
+font); tools/subset_fonts.py adds them.
 
 Copyright (c) 2026 Sam Lin <samlin0925@gmail.com> - MIT License
 """
-import json, re, sys, pathlib
+import base64, json, re, sys, pathlib
 try:
     import opencc
 except ImportError:
@@ -49,6 +52,8 @@ CJK = re.compile(r'[㐀-鿿]')
 IMPORT_RE = re.compile(r"^import\s+(?:(.+?)\s+from\s+)?'([^']+)';\s*$")
 EXPORT_RE = re.compile(r'^export (?=(?:const|let|var|function|async|class)\b)', re.M)
 LINK_RE = re.compile(r'^<link rel="stylesheet" href="(styles/[^"]+)">\n', re.M)
+IMPORTMAP_RE = re.compile(r'(<script type="importmap">\n)(.*?)(\n</script>)', re.S)
+CSSURL_RE = re.compile(r'url\(\.\./(vendor/[^)]+)\)')
 MODSCRIPT_RE = re.compile(r'^(?:<!--[^\n]*-->\n)?<script type="module" src="js/([^"]+)"></script>\n', re.M)
 
 
@@ -195,6 +200,40 @@ def dictionaries(html, js):
     return data, segs, missing
 
 
+# ---------------------------------------------------------------- third-party files
+def data_uri(path, mime):
+    raw = path.read_bytes()
+    if mime.startswith('text/'): raw = raw.replace(b'\r\n', b'\n')   # same output whatever git did to line ends
+    return f'data:{mime};base64,' + base64.b64encode(raw).decode('ascii')
+
+
+def embed_importmap(page, externals):
+    """Point every bare specifier the modules use at a data: URL instead of a file."""
+    m = IMPORTMAP_RE.search(page)
+    if not m: raise SystemExit('src/index.html has no import map')
+    src = json.loads(m.group(2))['imports']
+    imports, todo = {}, [IMPORT_RE.match(l).group(2) for l in externals]
+    while todo:
+        spec = todo.pop(0)
+        if spec in imports: continue
+        prefix = max((k for k in src if spec == k or (k.endswith('/') and spec.startswith(k))), key=len, default=None)
+        if prefix is None: raise SystemExit(f'{spec} is not in the import map')
+        path = SRC / (src[prefix] + spec[len(prefix):])
+        imports[spec] = data_uri(path, 'text/javascript')
+        for dep in re.findall(r"^(?:import .*|\} )from '([^']+)';", path.read_text(encoding='utf8'), re.M):
+            if dep.startswith('.'): raise SystemExit(f'{path.name}: relative import {dep} cannot be embedded')
+            todo.append(dep)
+    return page[:m.start(2)] + json.dumps({'imports': imports}, indent=0) + page[m.end(2):]
+
+
+def ui_chars(html, js, data):
+    """Characters shown in Traditional Chinese / English, and in Simplified Chinese."""
+    keep = lambda t: {c for c in t if ord(c) > 0x20 and c.isprintable()}
+    tw = keep(re.sub(r'<!--.*?-->', '', html, flags=re.S)) | keep(re.sub(r'/\*.*?\*/|//[^\n]*', '', js, flags=re.S)) | keep(json.dumps(data['en'], ensure_ascii=False))
+    cn = keep(json.dumps(list(data['cn']['x'].values()) + [p[1] for p in data['cn']['p']], ensure_ascii=False)) | {data['cm'].get(c, c) for c in tw}
+    return tw, cn
+
+
 # ---------------------------------------------------------------- build
 def main():
     check = '--check' in sys.argv[1:]
@@ -228,9 +267,10 @@ def main():
     def take_css(m):
         css.append((SRC / m.group(1)).read_text(encoding='utf8').rstrip('\n'))
         return '\0CSS\0\n' if len(css) == 1 else ''
-    out = LINK_RE.sub(take_css, page)
+    out = LINK_RE.sub(take_css, embed_importmap(page, externals))
     if not css: raise SystemExit('No style sheets linked from src/index.html')
-    out = out.replace('\0CSS\0', '<style>\n' + '\n'.join(css) + '\n</style>')
+    sheet = CSSURL_RE.sub(lambda m: 'url(' + data_uri(SRC / m.group(1), 'font/woff2') + ')', '\n'.join(css))
+    out = out.replace('\0CSS\0', '<style>\n' + sheet + '\n</style>')
     scripts = MODSCRIPT_RE.findall(out)
     if scripts[-1:] != ['main.js']: raise SystemExit('src/index.html must load js/main.js last')
     out = MODSCRIPT_RE.sub('', out)
@@ -243,6 +283,10 @@ def main():
     print(f'Wrote {OUT.name} ({len(out)//1024} KB) from {len(mods)} modules and {len(css)} style sheets. '
           f'Strings: {len(segs)}, EN missing: {len(missing)}')
     for k in missing: print('  missing EN:', k)
+    have = set((SRC / 'vendor/fonts/charset.txt').read_text(encoding='utf8'))
+    tw, cn = ui_chars(page, all_js, data)
+    lack = sorted(c for c in tw | cn if c not in have)
+    if lack: print('  not in the embedded fonts (run tools/subset_fonts.py):', ''.join(lack))
     if check and missing: sys.exit(1)
 
 

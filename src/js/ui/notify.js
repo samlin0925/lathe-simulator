@@ -9,9 +9,10 @@ import {nextStep} from './cockpit.js';
 /* ---------- UI ---------- */
 let msgTimer=null;
 export let FLASH=null;
-export function msg(t,lv='info'){
+/* acc：事故種類（accident.js 的 REP 鍵），任務中一律計入扣分 */
+export function msg(t,lv='info',acc=''){
   log(t,lv,true);
-  if(lv==='danger')taskFault(t);
+  if(lv==='danger')taskFault(t,acc);
   if(S.demo&&lv==='info')return;            // DEMO 進行中：步驟已顯示在上方提示列，不另外跳訊息
   FLASH={t,lv,until:performance.now()+(lv==='danger'?6000:4200)};NEXTKEY='';
   if(typeof updNext==='function')updNext();

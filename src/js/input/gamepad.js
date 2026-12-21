@@ -9,6 +9,7 @@ import {CHT} from '../sim/chatter.js';
 import {startPause} from '../sim/programs.js';
 import {log,msg} from '../ui/notify.js';
 import {estop,jog,jogC,measure,updToolbar} from '../ui/controls.js';
+import {nextCam} from '../render/three/camera.js';
 import {HAP,rumble} from './haptics.js';
 /* ---------- 遊戲手把 ----------
    每幀由 loop.js 呼叫 padPoll(dt)。手輪一律走 jog／jogC（含背隙、刻度環、DRO），不直接改 S.tx、S.tz。
@@ -26,7 +27,7 @@ function padFind(){
 function padUse(g){
   PAD.idx=HAP.pad=g.index;PAD.prev=g.buttons.map(b=>b.pressed);
   if(PAD.told)return;PAD.told=true;
-  msg('偵測到遊戲手把：左搖桿＝縱向手輪、右搖桿＝橫向手輪、十字鍵微調一格、LB／RB＝複式刀座、LT／RT＝倍率、A＝自動車一刀、B＝緊急停止、X＝量測、Y＝零件標示。','info');
+  msg('偵測到遊戲手把：左搖桿＝縱向手輪、右搖桿＝橫向手輪、十字鍵微調一格、LB／RB＝複式刀座、LT／RT＝倍率、A＝自動車一刀、B＝緊急停止、X＝量測、Y＝零件標示、按下右搖桿＝換視角。','info');
   log(`手把：${g.id}`,'info');
 }
 /* 手輪不能轉的情況（自動加工中、半螺帽嚙合、鑽孔時的橫向與複式刀座）：只在剛推動時呼叫一次，讓 jog 顯示原因，不要每幀洗訊息 */
@@ -82,6 +83,7 @@ export function padPoll(dt){
   if(down(0))startPause();
   if(down(1))estop();
   if(down(2))measure();
+  if(down(11))nextCam();
   if(down(3)){S.labels=!S.labels;updToolbar();}
   /* 切削中依切削量輕震（weak 0.05～0.4） */
   const now=performance.now();

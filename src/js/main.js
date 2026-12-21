@@ -50,6 +50,7 @@ import './ui/dro.js';
 import './audio/audio.js';
 import './ui/dialogs.js';
 import './features/demo.js';
+import './features/records.js';
 import './features/tasks.js';
 import './features/care.js';
 import './features/truing.js';

@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
+- **評分報告分開列出「操作失誤」與「加工錯誤」**：操作失誤是撞刀、扳手沒取下、旋轉中量測這類步驟與安全問題；加工錯誤是尺寸、粗糙度沒達到要求，或切削條件、裝夾不當。每一項都有發生時間與改進建議，可列印或存成 PDF。
+  **The grading report separates handling errors from machining errors**: handling errors are procedure and safety mistakes such as crashes, a chuck key left in or measuring while turning; machining errors are sizes and finish out of specification, or unsuitable cutting conditions or support. Each is listed with its time and advice, and the report can be printed or saved as PDF.
+- **成績匯出**：每次交件都會記錄（最多 300 筆），「任務」分頁可填姓名或學號、匯出 CSV、清除紀錄。只存在瀏覽器，不會上傳。
+  **Score export**: every submission is recorded (up to 300); the Tasks tab takes a name or student ID, exports CSV and clears the records. They stay in the browser and are never uploaded.
+- **完全離線**：three.js 與字型內嵌在 `index.html`，下載這一個檔案就能在沒有網路的教室使用，也不再連到任何外部網站。檔案由約 0.7 MB 變成約 2.8 MB（壓縮傳輸約 1.2 MB）。
+  **Fully offline**: three.js and the fonts are embedded in `index.html`, so that one file runs in a classroom with no internet and no longer contacts any other site. The file grows from about 0.7 MB to 2.8 MB (about 1.2 MB compressed).
+- **視角快速切換**：鍵盤 1～6 直接選視角，V（或按下手把右搖桿）換下一個，Shift+V 換上一個。
+  **Quick view switching**: keys 1–6 pick a view, V (or pressing the gamepad's right stick) goes to the next one and Shift+V to the previous one.
+- 「關於」、頁尾與 README 寫明本模擬器不能取代實機訓練。
+  The About dialog, footer and READMEs state that the simulator is not a substitute for hands-on training.
 - **頂心壓力**：尾座頂上工件後，可用「頂心頂緊一點／放鬆一點」（「機台」分頁，或點 3D 尾座）調整推力，頂上時預設約 1 kN。太鬆會晃動、留下振紋，讓刀也變大；太緊時頂心發燙冒煙，再不處理軸承會燒壞，細長工件則會被頂彎（兩種新事故，共 25 種；後果模式關閉時改為自動停主軸）。工件受熱伸長，會越頂越緊，粗車幾刀後要再檢查。頂彎的界線用一端固定、一端頂住的挫曲公式計算；尾座剛性與軸承發熱是概略值，沒有用實機校正。
   **Center pressure**: with the tailstock center in place, "Tighten / Ease the center a little" (Machine tab, or click the 3D tailstock) sets the thrust, about 1 kN to begin with. Too loose and the work rattles, gets marks and deflects more; too tight and the center smokes and its bearing burns out, or slender work bows (two new accidents, 25 in all; with consequence mode off the spindle stops instead). The work grows longer as it heats and presses harder, so check again after a few roughing passes. Bowing uses the buckling formula for a bar fixed at one end and supported at the other; tailstock stiffness and bearing heating are rough values, not calibrated on a real lathe.
 - **工件受熱膨脹**：切削熱讓工件變熱、直徑變大，剛車完量測會偏大，放涼後就變小。例如 Ø48 的 S45C 比室溫高 40 °C 時，放涼後小約 0.02 mm。開切削液，或停車按「等工件放涼」（直接跳過等待；任務中計入用時）可以避免。任務一律以放涼後的尺寸評分；溫熱時鉸孔會提醒孔會縮小。整支工件當成同一個溫度，流進工件的熱是概略比例，長度方向的膨脹不計；教學課程與 DEMO 不受影響。
@@ -42,6 +52,8 @@ All notable changes to this project are documented here. The format follows [Kee
   **Two radius tasks**: "R groove (form tool)" grades the groove bottom diameter, position and arc form; "Round-end pin (step turning)" has you cut steps from a coordinate table and blend the corners with both handwheels, graded on the R5 profile error (steps alone do not earn the arc points). Grading gains "radius profile" and "groove position" items.
 
 ### 變更 Changed
+- 任務中發生的後果模式事故現在一律扣分（每次 5 分，合計最多 30 分）。以前只認得部分訊息，像旋轉中量測、變速打壞齒輪都沒有扣到。
+  Every consequence mode accident during a task now costs points (5 each, 30 at most). Before, only some messages were recognized, so accidents such as measuring while turning or smashing the gears were missed.
 - **修正 3D 切屑沒有畫出來**：切屑飛出與落在切屑盤的模型一直被誤判為看不見而略過，現在會正常顯示。
   **Fixed: 3D chips were never drawn**: chips flying off and lying in the tray were wrongly skipped as out of view; they now show.
 - **修正「自動車一刀」第二刀起沒有切到**：外徑與仿形車削連按兩次以上時，起始直徑誤把上一刀留下的肩部算進去，整刀走在空中。現在每按一次直徑都會再減少 2a。
