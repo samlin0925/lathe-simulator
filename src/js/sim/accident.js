@@ -22,7 +22,7 @@ import {updToolbar} from '../ui/controls.js';
 import {hazReset} from './hazard.js';
 import {WH} from './whirl.js';
 import {nestReset} from './nest.js';
-import {chipCoil} from '../render/three/extras.js';
+import {chipCoil,clothWrap} from '../render/three/extras.js';
 /* ---------- 後果模式（只呈現機器、工件、刀具的損壞，不做人員受傷畫面；對人的危險寫在事故報告）----------
    on：預設開啟；broken：車刀崩損、dBroken：尾座刀具折斷，換刀前不能切削；dam：機台損壞的部位（要維修才能再用）；
    fx：飛出的物件；props：事故期間的道具；busy：事故正在演出（報告出現前不再觸發下一件）；open：報告開著；slow：慢動作剩餘秒數；
@@ -140,6 +140,11 @@ const REP={
     fix:'先退刀、停主軸，等工件完全停下來，再用鉤子或鉗子清切屑，不可以用手。平時把進給量加大到 0.2 mm/rev 以上，或用有斷屑槽的刀片，讓切屑自己折斷。',
     man:'切屑會割斷肌腱，勾住手套時整隻手臂會被捲進去。國內有手臂被扯斷的案例。',d:[1,2,1,3],
     cost:'工件表面刮傷、鉤子報廢：NT$500；人受的傷無法用錢修復',ok:'繼續'},
+  emery:{h:'事故：徒手拿砂布拋光，被捲進工件',what:'砂布包在旋轉的工件上，突然咬緊，一瞬間繞著工件捲起來，把拿著砂布的手一起扯進去。畫面上只演出空手套。',
+    why:'徒手拿砂布，手就在旋轉的工件旁邊。砂布繞過工件、纏在手指上，或碰到夾爪，都會突然咬住；轉速再低也來不及放手。',
+    fix:'砂布裝在夾具上，或墊在木塊、銼刀後面，讓手離開工件；絕對不要把砂布繞在手指或整圈包住工件。不戴手套、袖口扣好。能用精車達到的粗糙度，就不要用砂布。',
+    man:'手指、手臂會被捲進去絞斷，衣袖被捲住時整個人會被拉向夾頭。國內有用砂紙拋光時被捲入致死的案例。',d:[1,1,0,3],
+    cost:'機台幾乎沒有損壞，但人受的傷無法用錢修復',ok:'繼續'},
   wrap:{h:'事故：手套被捲進旋轉的機台',what:'手套碰到旋轉中的部位，一瞬間就被捲進去，纏在上面跟著轉。畫面上只演出空手套。',
     why:'沒有先完成個人防護檢查、護罩又開著，或主軸還在轉就把手伸進去。布料被勾住後，人的力量拉不回來。',
     fix:'操作車床不戴手套，袖口扣好、長髮盤起；護罩關上再開車；要伸手進去之前，先停主軸。',
@@ -176,6 +181,7 @@ export function triggerAccident(type,t,o={}){
     case 'caliper':{const c=caliper();fly(c,{v:[160,850,900],w:[6,11,8],own:true});fxSparks([endZ()*0.6,maxR(),6],18,700);chuck();break;}
     case 'snarl':{const R=Math.max(8,maxR()),x=clamp(endZ()*0.45,15,90);prop(R3&&R3.chuckG,chipCoil(R,x,60));nestReset();keep=0.45;
       if(o.how==='hand')glove(true);else fly(hook(),{v:[220,900,800],w:[9,4,11],own:true});near();break;}
+    case 'emery':prop(R3&&R3.chuckG,clothWrap(Math.max(8,maxR()),clamp(S.tz,15,Math.max(15,endZ()-10))));glove(true);keep=0.45;near();break;
     case 'wrap':glove(o.at==='work');keep=0.45;chuck();break;
     default:ACC.broken=true;shards(tip);fxSparks(tip,type==='rub'?70:type==='static'?0:30);
       if(type==='rub')fxEmit(tip,'dark',1.6,14,0.7);else if(type==='chip')fxEmit(tip,'smoke',1,9,0.5);

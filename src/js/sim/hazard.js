@@ -3,9 +3,9 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 import {PI} from '../core/math.js';
-import {MAT,MOTOR_KW,RT,motorKW} from '../data/catalog.js';
+import {EMERY,MAT,MOTOR_KW,RT,motorKW} from '../data/catalog.js';
 import {S} from './state.js';
-import {ST,toolType} from './workpiece.js';
+import {ST,maxRin,toolType} from './workpiece.js';
 import {spinning} from './cutting.js';
 import {ACC,accidentMode,triggerAccident} from './accident.js';
 import {fjRunout} from './fourjaw.js';
@@ -14,9 +14,12 @@ import {fxPuff} from '../render/three/effects.js';
 import {msg} from '../ui/notify.js';
 /* ---------- 危險判定（簡化模型）----------
    P：這一瞬間切削需要的馬達功率 kW（t 秒內沒再切到就歸零）；mot：馬達線圈溫度 0～1，1 = 燒毀；droop：過載時主軸被拖慢的比例；
-   ecc：偏心工件斷續敲擊車刀的累計秒數（eccT > 0：正在切偏心工件）；wrap：沒做防護檢查又開著護罩旋轉的秒數；puff：下一團煙的倒數 */
-export const HZ={P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,wrap:0,puff:0,tip:{}};
-export function hazReset(){Object.assign(HZ,{P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,wrap:0,puff:0});}
+   ecc：偏心工件斷續敲擊車刀的累計秒數（eccT > 0：正在切偏心工件）；wrap：沒做防護檢查又開著護罩旋轉的秒數；puff：下一團煙的倒數；
+   em：徒手拿砂布貼在旋轉工件上的累計秒數 */
+export const HZ={P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,wrap:0,puff:0,em:0,tip:{}};
+export function hazReset(){Object.assign(HZ,{P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,wrap:0,puff:0,em:0});}
+/* 砂布正貼在工件上 */
+export const clothOn=()=>S.op==='polish'&&S.tx<maxRin(S.tz-EMERY,S.tz+EMERY);
 /* 同一種提醒每 4 秒最多一次 */
 export function hazTip(k,t,lv='warn'){const n=performance.now();if(n-(HZ.tip[k]||-9e9)<4000)return;HZ.tip[k]=n;msg(t,lv);}
 /* 懸臂梁的撓度 δ = (F／E)·∫(z−s)²／I(s) ds（mm）：F 切削力 N、z 切削點離夾頭端面 mm；I 依每一段目前的內外徑計算。
@@ -50,7 +53,7 @@ export function stepHazard(dt){
   HZ.t-=dt;if(HZ.t<=0)HZ.P=0;
   const on=accidentMode()&&!ACC.busy,q=HZ.P/MOTOR_KW;
   HZ.droop=on&&q>1?Math.min(0.5,(q-1)*0.35):0;
-  if(!on){if(!accidentMode())HZ.mot=HZ.ecc=HZ.wrap=0;return;}
+  if(!on){if(!accidentMode())HZ.mot=HZ.ecc=HZ.wrap=HZ.em=0;return;}
   if(q>1){HZ.mot+=dt*(q*q-1)/3;hazTip('motor',`馬達過載：需要 ${HZ.P.toFixed(1)} kW，馬達只有 ${MOTOR_KW} kW，轉速被拖慢、馬達發燙。立刻退刀！`,'danger');}
   else HZ.mot=Math.max(0,HZ.mot-dt*0.04);
   HZ.eccT-=dt;HZ.ecc=HZ.eccT>0?HZ.ecc+dt:Math.max(0,HZ.ecc-dt);
@@ -60,6 +63,9 @@ export function stepHazard(dt){
   if(HZ.mot>=1){triggerAccident('motor',`馬達長時間過載（約 ${HZ.P.toFixed(1)} kW），線圈燒毀冒煙！`);return;}
   if(HZ.ecc>2&&fjRunout()>0.2&&!ACC.broken){triggerAccident('chip','工件偏心，每轉一圈車刀就被敲一次，刀刃崩裂了！');return;}
   if(ST.bent&&Math.abs(S.rpm)>250&&spinning()){triggerAccident('eject','工件已經彎了還開車，越轉越晃，從夾頭甩出去了！');return;}
+  /* 徒手拿砂布：約 2.5 秒後砂布咬住工件，連手一起捲入（真實情況什麼時候咬住無法預料） */
+  if(S.pol==='hand'&&clothOn()&&Math.abs(S.rpm)>20){HZ.em+=dt;hazTip('emery','徒手拿砂布貼在旋轉的工件上，隨時會被咬住捲進去！立刻退開，把砂布改成裝在夾具上。','danger');}else HZ.em=0;
+  if(HZ.em>2.5){triggerAccident('emery','砂布咬住工件，連手套一起捲進去了！');return;}
   /* 沒做防護檢查、護罩開著、夾頭在轉：約 4 秒後手套被捲入 */
   HZ.wrap=!S.ppe&&!S.guard&&Math.abs(S.rpm)>100&&spinning()?HZ.wrap+dt:0;
   if(HZ.wrap>4)triggerAccident('wrap','沒有做防護檢查，護罩又開著：手套被旋轉的夾頭捲進去了！');

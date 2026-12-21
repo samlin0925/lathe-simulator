@@ -83,6 +83,8 @@ CASES = {
     'unbalance': ('unbal', ['L.stock(100, 200, "s45c", "4r"); L.ready(); L.pick("#selN", 1800); L.run()']),
     'snarl_hand': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 45', 'L.$("#bPull").click()']),
     'snarl_hook': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 20', 'L.$("#bHook").click()']),
+    'emery_hand': ('emery', ['L.ready(); L.op("polish"); L.pick("#selPol", "hand"); L.run()', SPIN, 'L.auto()']),
+    'emery_jaw': ('emery', ['L.ready(); L.op("polish"); L.pick("#selPol", "hand"); L.run()', SPIN, 'L.to(30, 14); L.jz(-10)']),
     'pinch': ('pinch', ['L.ready(); L.S.tail = true; L.op("part"); L.pick("#selF", 0.1); L.run()', SPIN, 'L.auto()']),
     'caliper': ('caliper', ['L.ready(); L.run()', SPIN, 'L.$("#bMeasure").click()']),
     'wrap_chuck': ('wrap', ['L.ready(); L.$("#bGuard").click(); L.S.ppe = false; L.run()']),
@@ -91,7 +93,7 @@ CASES = {
 DAMAGE = {'ram': 'apron', 'pin': 'pin', 'apron': 'apron', 'gear': 'gear', 'motor': 'motor'}
 EMPTY = {'unbal', 'jaw', 'eject', 'grip', 'ram', 'pinch'}
 TITLES = {'key': '扳手', 'grip': '沒鎖緊', 'eject': '工件從夾頭飛出', 'tool': '撞機', 'chip': '崩刃', 'ram': '半螺帽沒脫開', 'pin': '安全銷', 'jaw': '高速旋轉的夾爪', 'rev': '反轉', 'static': '沒在轉',
-          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'snarl': '拉長切屑', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
+          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'snarl': '拉長切屑', 'emery': '砂布', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
 
 
 def steps(page, todo):
@@ -189,6 +191,24 @@ def long_chips(page):
     return fails
 
 
+def normal_polish(page):
+    """Cloth in the holder: two passes smooth the surface, hardly change the diameter, stop at a shoulder and cause no accident."""
+    page.evaluate('() => L.restart()')
+    run = ['L.auto()', '?L.ACC.busy || !L.S.running']
+    steps(page, ['L.ready(); L.S.sim = 20; L.pick("#rgA", 2); L.pick("#selF", 0.3); L.run()', SPIN, *run, 'L.op("polish")'])
+    look = '() => { const i = Math.round((L.wp.endZ() - 12) / L.wp.ST.dz); return [L.wp.ST.r[i], L.wp.ST.ra[i], L.wp.ST.r[40], L.ACC.busy, L.S.passes]; }'
+    a = page.evaluate(look)
+    steps(page, run * 2)
+    b = page.evaluate(look)
+    ok = b[1] <= max(0.4, a[1] * 0.35) + 1e-6 and 0 < a[0] - b[0] < 0.01 and b[2] == a[2] and b[3:] == [False, 3]
+    fails = [] if ok else [f'polishing: {a} -> {b} ' + page.evaluate("() => L.$('#nbText').textContent")]
+    page.evaluate("() => { L.$('#bAcc').click(); L.S.pol = 'hand'; }")   # mode off: bare hands are refused
+    steps(page, ['L.auto()', '?!L.S.running'])
+    if page.evaluate('() => L.ACC.busy || L.S.passes !== 3'): fails.append('mode off: polishing by hand was not refused')
+    page.evaluate("() => L.$('#bAcc').click()")
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -208,7 +228,7 @@ def main():
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'mode off']
+    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'mode off']
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -225,7 +245,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()

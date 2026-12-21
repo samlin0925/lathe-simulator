@@ -5,7 +5,7 @@
 import {$} from '../../core/dom.js';
 import {T} from '../../i18n/i18n.js';
 import {PI} from '../../core/math.js';
-import {MAT,RT} from '../../data/catalog.js';
+import {EMERY,MAT,RT} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
 import {ST,barLen,endZ,toolType} from '../../sim/workpiece.js';
 import {frac} from '../../sim/thread-dial.js';
@@ -49,6 +49,10 @@ export function drawTool(ctx,T,front){
     rect(ctx,-RT-2,-75,RT+2,-12,'#5b656b','#20282c',px(1));
     const arc=[];for(let k=0;k<=16;k++){const t=k/16*PI;arc.push([RT*Math.cos(t),-RT+RT*Math.sin(t)]);}
     poly(ctx,[...arc,[-RT,-12],[RT,-12]],ins,'#5a4510',px(1));
+  }else if(TT==='polish'){   // 砂布與夾臂
+    if(!front){ctx.restore();return;}
+    if(S.pol!=='hand')rect(ctx,-8,-75,8,-2,'#5b656b','#20282c',px(1));
+    rect(ctx,-EMERY,-2,EMERY,0,'#8c4a2c','#4a2413',px(1));
   }else if(TT==='chamfer'){
     if(!front){ctx.restore();return;}
     rect(ctx,-8,-75,8,-12,'#5b656b','#20282c',px(1));

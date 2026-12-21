@@ -4,7 +4,7 @@
  */
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
-import {OPS,RT} from '../data/catalog.js';
+import {EMERY,OPS,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,endZ,maxR,maxRiIn,maxRin,minRiIn,minRin,predrill,toolType} from './workpiece.js';
 import {compDir} from './compound.js';
@@ -107,6 +107,12 @@ function buildProgram(){
       if(xb<Math.max(1.5,minRiIn(zg-RT,zg+RT)+1.5)) return '直徑已太小（或壁厚不足），無法再車 R 溝槽。';
       RP(R+3,e+8);RP(R+3,zg);F(xb,zg);RP(R+3,zg);RP(R+3,e+8);
       info={D:2*R,a:RT,len:2*RT};break;}
+    case 'polish':{   // 只拋靠端面、直徑相同的一段
+      const R=maxRin(e-12,e);let i=Math.round((e-12)/ST.dz);while(i>0&&Math.abs(ST.r[i]-R)<0.3)i--;
+      const zE=Math.max(i>0?i*ST.dz+EMERY+1:0,EMERY+4,e-0.6*ST.L0),zS=e-2;
+      if(zE>zS-4) return '端面旁直徑相同的一段太短，放不下砂布。';
+      RP(R+3,zS);F(R-0.1,zS,fast,false);F(R-0.1,zE);RP(R+3,zE);RP(R+3,e+EMERY+6);
+      info={D:2*R,a:0,len:zS-zE};break;}
     case 'part':{
       const pl=Math.min(0.3*ST.L0,25,e-8),zp=e-pl-1.5; if(zp<4) return '工件太短，無法再切斷。';
       const R=maxRin(zp-2,zp+2);
@@ -138,7 +144,7 @@ function finishProgram(){
   const e=endZ(),R=maxR();
   const tail={turn:`外徑現為 Ø${(2*maxRin(e-5,e)).toFixed(2)} mm`,face:`全長現為 ${e.toFixed(2)} mm`,bore:`內徑現為 Ø${(2*maxRiIn(e-5,e)).toFixed(2)} mm`,
     thread:`M${(S.info?S.info.D:2*R).toFixed(0)}×${S.pitch} 螺紋完成`,taper:`錐度小端 Ø${(2*minRin(e-1,e)).toFixed(2)} mm`,knurl:'壓花完成',part:'切斷完成',
-    center:'中心孔完成',drill:`Ø${S.dd} 孔深 ${S.dp} mm（全徑）`,ream:`內徑現為 Ø${(2*maxRiIn(e-S.dp+1,e-1)).toFixed(3)} mm`,chamfer:`倒角 C${S.ch} 完成`}[S.op];
+    center:'中心孔完成',radius:`圓弧溝槽 R${RT} 完成`,polish:`表面粗糙度約 Ra ${ST.ra[Math.max(0,Math.round((e-12)/ST.dz))].toFixed(1)} µm`,drill:`Ø${S.dd} 孔深 ${S.dp} mm（全徑）`,ream:`內徑現為 Ø${(2*maxRiIn(e-S.dp+1,e-1)).toFixed(3)} mm`,chamfer:`倒角 C${S.ch} 完成`}[S.op];
   log(`第 ${S.passes} 刀完成（${OPS[S.op].name}）：${tail}`,'ok');
   msg(`${OPS[S.op].name}完成：${tail}。可再按「開始切削」車下一刀，或停車後量測。`,'ok');
 }

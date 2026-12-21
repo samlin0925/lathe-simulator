@@ -31,7 +31,7 @@ import {DRILLS,REAMERS,isTailOp,tailHome} from '../sim/tailstock.js';
 import {HAP,rumble,setHaptics} from '../input/haptics.js';
 import {GFX,setLowGfx} from '../render/three/quality.js';
 import {ACC,accidentMode,repairTool,setAccident,spindleDead,triggerAccident} from '../sim/accident.js';
-import {plugging} from '../sim/hazard.js';
+import {clothOn,plugging} from '../sim/hazard.js';
 import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ,fjRunout,fjTrue} from '../sim/fourjaw.js';
@@ -71,6 +71,7 @@ export function setSpindle(v){
     if(!S.demo&&spinLoad()>1){   // 夾頭放鬆了（夾緊 0%）：主軸一起動工件就打滑
       if(acc){triggerAccident('grip','夾頭沒有鎖緊，主軸一起動，工件就在夾爪裡打滑、飛出！');updToolbar();syncManualUI();return;}
       msg('夾頭沒有鎖緊，主軸起動時工件會打滑飛出！請用夾頭扳手鎖緊夾頭（點夾頭上的扳手或「夾頭」按鈕）。','danger');return;}
+    if(!acc&&S.pol==='hand'&&clothOn()){msg('不可以徒手拿砂布拋光旋轉的工件！請在「設定」分頁把砂布改成裝在夾具上。','danger');return;}
     if(!acc&&!S.demo){const w=spinRisk(S.N);if(w){msg(w,'danger');return;}}
     if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){if(acc&&!ACC.dBroken){triggerAccident('drill','鉸刀在孔內反轉，刃口崩斷、卡死在孔裡！');return;}msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
   }
@@ -87,12 +88,13 @@ export function opgrid(){
   $('#opDesc').textContent=OPS[S.op].desc;
   $('#wrapPitch').style.display=S.op==='thread'?'':'none';
   $('#wrapTaper').style.display=S.op==='taper'?'':'none';
-  $('#wrapA').style.display=['thread','knurl','part','center','drill','ream','chamfer','radius'].includes(S.op)?'none':'';
+  $('#wrapA').style.display=['thread','knurl','part','center','drill','ream','chamfer','radius','polish'].includes(S.op)?'none':'';
   $('#wrapDrill').style.display=S.op==='drill'?'':'none';
   $('#wrapRm').style.display=$('#lDpR').style.display=S.op==='ream'?'':'none';
   $('#wrapDp').style.display=S.op==='drill'||S.op==='ream'?'':'none';
   $('#lDpD').style.display=S.op==='drill'?'':'none';
   $('#wrapCh').style.display=S.op==='chamfer'?'':'none';
+  $('#wrapPol').style.display=S.op==='polish'?'':'none';$('#selPol').value=S.pol;
   $('#lF').style.display=$('#selF').style.display=S.op==='thread'?'none':'';
 }
 export function setOp(k){
@@ -203,6 +205,7 @@ export function bind(){
     S.rd=v;if(S.op==='ream'){abortProg();tailHome();log(`換鉸刀：Ø${v} H7`,'info');}updVals();updReadouts();};
   $('#rgDp').oninput=e=>{S.dp=+e.target.value;updVals();updReadouts();};
   $('#selCh').onchange=e=>{S.ch=+e.target.value;updVals();updReadouts();};
+  $('#selPol').onchange=e=>{if(S.running||spinning()){msg('請先停主軸，再更換砂布的拿法。','warn');e.target.value=S.pol;return;}S.pol=e.target.value;updReadouts();log(`砂布：${e.target.selectedOptions[0].text}`,'info');};
   $('#rgA').oninput=e=>{S.a=+e.target.value;updVals();updReadouts();};
   $('#rgT').oninput=e=>{if(S.running){e.target.value=S.taper;return;}S.taper=+e.target.value;S.cu=0;S.gap.c=0;updVals();updReadouts();};
   $('#jogZ').onclick=e=>{const b=e.target.closest('button');if(b)jog(0,+b.dataset.z);};

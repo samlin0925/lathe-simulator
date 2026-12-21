@@ -16,7 +16,7 @@ export const WEAR={heat:0,wear:0,peak:0,cut:0,x:0,eng:0,over:0,shock:0,r:1,hotTi
 /* Taylor 刀具壽命 V·Tⁿ = C 的簡化：在建議切削速度下約可切削 T 秒，速度是建議值的 r 倍時壽命 = T／r^(1/n) */
 const WEAR_LIFE={hss:{n:0.125,T:900},carb:{n:0.25,T:900}};
 /* 會磨耗的刀：刀座上的車刀（尾座的鑽頭、鉸刀和壓花輪不計） */
-export function wearOn(){const T=toolType();return !isTailOp()&&T!=='knurl';}
+export function wearOn(){const T=toolType();return !isTailOp()&&T!=='knurl'&&T!=='polish';}
 export function wearVrec(){return MAT[S.mat].vc[S.toolMat]*({thread:0.35,knurl:0.25,part:0.6}[S.op]||1);}
 export function wearReset(){Object.assign(WEAR,{heat:0,wear:0,over:0,shock:0,wornTip:false});}
 /* 磨耗超過 60 % 時，理論粗糙度乘上的倍數 */

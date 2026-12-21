@@ -25,6 +25,7 @@ export function calc(){
     case 'thread':f=S.pitch;a=0.6134*S.pitch;len=Math.min(0.5*ST.L0,e-6);n=Math.max(5,Math.ceil(a/0.12));D=2*maxRin(e-len,e);break;
     case 'knurl':a=0.35;len=Math.min(0.4*ST.L0,30,e-8);D=2*maxRin(e-6-len,e);break;
     case 'radius':{a=RT;const zg=e-Math.min(0.3*ST.L0,25,e-8);len=RT;D=2*maxRin(zg-RT,zg+RT);break;}
+    case 'polish':a=0;len=Math.max(0,Math.min(0.6*ST.L0,e-14));D=2*maxRin(e-12,e);break;
     case 'part':{a=3;const zp=e-Math.min(0.3*ST.L0,25,e-8)-1.5;len=maxRin(zp-2,zp+2);D=2*len;break;}
     case 'center':D=tailTool().D;a=D/2;len=ctrDepth(5);break;
     case 'drill':D=S.dd;a=D/2;len=S.dp+drillTip(D);break;
@@ -36,7 +37,7 @@ export function calc(){
   const Fc=m.kc*f*(tl?D/4:S.op==='thread'?a/n*2.2:S.op==='knurl'?2.4:a);
   const mrr=(S.op==='thread'||S.op==='knurl')?NaN:Vc*f*(tl?D/4:a);
   const P=Fc*Vc/60000/ETA;
-  const Ra=S.op==='ream'?reamOut(reamAllow()).ra:(S.op==='thread'||S.op==='knurl'||S.op==='part'||tl)?NaN:f*f/(32*(S.op==='chamfer'?0.4:S.nose))*1000*wearRaK();   // 車刀磨耗超過 60 % 時表面變粗
+  const Ra=S.op==='ream'?reamOut(reamAllow()).ra:(S.op==='thread'||S.op==='knurl'||S.op==='part'||S.op==='polish'||tl)?NaN:f*f/(32*(S.op==='chamfer'?0.4:S.nose))*1000*wearRaK();   // 車刀磨耗超過 60 % 時表面變粗
   const t=len/(f*N)*60*n;
   const vrec=S.op==='ream'?reamVc():tl?m.vc.hss*0.9:m.vc[S.toolMat]*({thread:0.35,knurl:0.25,part:0.6}[S.op]||1);   // 鑽頭是高速鋼
   /* 夾持負載（%）：力 × 切削半徑與離夾頭的距離，同 motion.js 的 cutForce；鑽孔只有扭矩。車螺紋、壓花、中心鑽、鉸孔很小，不計 */
@@ -60,7 +61,8 @@ export function updReadouts(){
   $('#roNote').textContent=`${OPS[S.op].name} · ${MAT[S.mat].name} · 已切削 ${S.cutTime.toFixed(1)} 秒 · 工件 ${workMass().toFixed(2)} kg`;
   // 提醒
   const W=[];
-  if(c.Vc>c.vrec*1.3) W.push(['w',`切削速度 ${c.Vc.toFixed(0)} m/min 高於建議值 ${c.vrec.toFixed(0)} m/min，刀具會快速磨耗或燒刀。`]);
+  if(S.op==='polish') W.push(S.pol==='hand'?['d','徒手拿砂布拋光旋轉的工件，手會被捲進去！請把砂布改成裝在夾具上。']:['g','砂布裝在夾具上，手離工件遠遠的。拋光只磨平刀痕，直徑幾乎不變。']);
+  else if(c.Vc>c.vrec*1.3) W.push(['w',`切削速度 ${c.Vc.toFixed(0)} m/min 高於建議值 ${c.vrec.toFixed(0)} m/min，刀具會快速磨耗或燒刀。`]);
   else if(c.Vc<c.vrec*0.45&&S.op!=='thread'&&S.op!=='knurl') W.push(['w',`切削速度偏低（建議約 ${c.vrec.toFixed(0)} m/min），容易產生積屑刃、表面粗糙。`]);
   else W.push(['g',`切削速度在建議範圍內（建議約 ${c.vrec.toFixed(0)} m/min）。`]);
   if(c.P>MOTOR_KW) W.push(['d',`所需功率 ${c.P.toFixed(1)} kW 超過馬達 ${MOTOR_KW} kW，會悶車！請減少切削深度或進給量。`]);
@@ -112,5 +114,5 @@ function updWear(){
   $('#tcond').classList.toggle('off',!on);
   bar('#wHeat',on?WEAR.heat:0,0.7,0.85);bar('#wWear',on?WEAR.wear:0,0.4,0.6);
   $('#wHeatV').textContent=on?Math.round(WEAR.heat*100)+'%':'—';$('#wWearV').textContent=on?(ACC.broken?'崩刃':Math.round(WEAR.wear*100)+'%'):'—';
-  $('#wNote').textContent=!on?'尾座的鑽頭、鉸刀與壓花輪不計刀況。':S.demo?'DEMO 不累積磨耗。':`${S.toolMat==='carb'?'碳化物刀片耐熱，':'高速鋼刀怕熱，'}轉速過高、沒開切削液、吃刀太重會讓刀尖過熱崩刃；磨耗超過 60% 表面變粗，換刀片後歸零。`;
+  $('#wNote').textContent=!on?'尾座的鑽頭、鉸刀、壓花輪與砂布不計刀況。':S.demo?'DEMO 不累積磨耗。':`${S.toolMat==='carb'?'碳化物刀片耐熱，':'高速鋼刀怕熱，'}轉速過高、沒開切削液、吃刀太重會讓刀尖過熱崩刃；磨耗超過 60% 表面變粗，換刀片後歸零。`;
 }

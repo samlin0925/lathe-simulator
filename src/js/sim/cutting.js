@@ -4,7 +4,7 @@
  */
 import {T} from '../i18n/i18n.js';
 import {PI} from '../core/math.js';
-import {MAT,RT} from '../data/catalog.js';
+import {EMERY,EMERY_RA,MAT,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
@@ -68,6 +68,11 @@ export function applyTool(tx,tz,dry){
     }else{ const [i0,i1]=rng(tz-4,tz+4);
       for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const lim=Math.max(0,tx+1.732*Math.abs(i*dz-tz));
         if(r[i]>lim+1e-4){ rem+=(r[i]-lim)*dz; if(!dry){ if(lim<=ri[i]+0.05){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=0; st.th2[i]=0;} } } }
+  }else if(T==='polish'){   // 砂布：刀痕逐漸磨平，走過一次約剩三成；直徑只磨掉不到 0.01 mm
+    const [i0,i1]=rng(tz-EMERY,tz+EMERY);
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=tx+1e-4)continue;
+      if(r[i]-tx>1){crash='砂布頂到肩部或壓得太緊！請退開一點。';break;}
+      rem+=1e-3*dz; if(!dry){ r[i]=Math.max(tx,r[i]-1e-5); st.ra[i]=Math.max(EMERY_RA,(st.ra[i]||6.3)*0.997); st.cut[i]=1; } }
   }else if(T==='knurl'){
     const [i0,i1]=rng(tz-5,tz+5);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=tx+1e-4)continue; const d=r[i]-tx;
@@ -91,8 +96,9 @@ export const TAIL_HIT='車刀撞到尾座活頂心！';
 export function obstacle(tx,tz){
   const T=toolType();
   if(tz<1.2 && (T==='bore' || tx<ST.R0+24)) return '車刀撞到夾爪！縱向移動已停止。';
+  if(T==='polish'&&tz-EMERY<1.2&&tx<ST.R0+24) return '砂布碰到夾爪！縱向移動已停止。';
   if(T!=='bore'&&tz<postZ(tx)) return '刀座撞到夾頭！移動已停止。';
-  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:T==='radius'?RT+1:2); const L0=ST.L0;
+  if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:T==='radius'?RT+1:T==='polish'?EMERY:2); const L0=ST.L0;
     if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return TAIL_HIT; } }
   return null;
 }

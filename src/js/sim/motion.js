@@ -41,27 +41,32 @@ function halt(t,lv,k){
 export function moveTool(nx,nz){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
   const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();let removed=0;
+  const pol=toolType()==='polish',bare=pol&&S.pol==='hand';   // bare：徒手拿砂布
   const bad=tail?ACC.dBroken:ACC.broken;   // 刀已經壞了：不再重複演出撞刀
   for(let k=1;k<=steps;k++){
     const x=x0+dx*k/steps,z=z0+dz*k/steps;
     if(tail){const lim=tailLimit(z); if(lim)return acc&&!bad&&lim[1]==='danger'?triggerAccident('drill',lim[0]):halt(lim[0],lim[1]); if(z>=e&&S.dIn)tailOut();}
     else{const ob=obstacle(x,z);
+      if(ob&&bare&&acc&&!bad&&Math.abs(S.rpm)>20)return triggerAccident('emery','徒手拿的砂布碰到旋轉的夾爪，一瞬間就被勾住捲進去了！');
       if(ob)return !acc||bad?halt(ob,'danger',1):ob===TAIL_HIT?triggerAccident('tool',ob):chuckHit(ob);
       if(acc&&!bad&&S.tail&&toolType()==='bore'&&z<ST.L0+40)return triggerAccident('tool','搪孔刀撞到尾座活頂心！');}
     const t=applyTool(x,z,true);
+    if(t.crash&&pol)return halt(t.crash,'warn');
     if(t.crash)return !acc||bad?halt(t.crash,'danger',0.8):triggerAccident(tail?'drill':S.op==='knurl'?'eject':'tool',t.crash);
     if(t.rem>1e-7){
       if(tail&&ACC.dBroken)return halt('鑽頭已經折斷，不能再鑽。請重新選一次加工種類，換上新的鑽頭。','warn');
+      if(pol&&!spinning())return halt('工件沒有旋轉，砂布磨不到整圈。先讓砂布離開工件，啟動主軸後再輕輕靠上。','warn');
+      if(bare&&!acc)return halt('不可以徒手拿砂布拋光旋轉的工件！請在「設定」分頁把砂布改成裝在夾具上。','danger');
       if(!spinning()){if(acc&&!bad&&(ACC.push+=dist)>0.3)return triggerAccident(tail?'drill':'static','工件沒有旋轉，還一直把刀往裡推，刀刃壓崩了！');   // 輕碰一下只提醒，繼續推才崩
         return halt(!S.power?'未開電源、主軸沒有轉動，車刀已碰到工件！':'主軸停止中，車刀碰到工件！請先將主軸操作桿扳至「正轉」。','danger',0.35);}
-      if(!fjTrue()&&!S.demo&&acc)eccCut();
-      else if(!fjTrue()&&!S.demo)return halt(`四爪夾頭還沒找正（跳動約 ${fjRunout().toFixed(2)} mm）：工件偏擺，車出來會偏心。請停車，用百分表找正後再切削。`,'warn');
+      if(!fjTrue()&&!S.demo&&acc&&!pol)eccCut();
+      else if(!fjTrue()&&!S.demo&&!pol)return halt(`四爪夾頭還沒找正（跳動約 ${fjRunout().toFixed(2)} mm）：工件偏擺，車出來會偏心。請停車，用百分表找正後再切削。`,'warn');
       if(ST.bent)return acc?triggerAccident('eject','工件已經彎了還繼續切，從夾頭甩出去了！'):halt('工件已經彎曲，不能再切削。請重新裝夾新料。','warn');
       if(ACC.broken&&!tail&&acc){ACC.rub+=dist/steps;fxSparks([z+1,3,x+1],1,800);if(k%6===0)fxPuff([z+1,5,x],'dark',0.4);
         hazTip('rub','刀尖已經崩了還在切：刀桿磨在工件上，冒出火花和煙。立刻退刀、停車換刀！','danger');
         if(ACC.rub>2)return triggerAccident('rub','用崩損的刀繼續硬切，刀桿燒壞、工件拉傷！');}
       else if(ACC.broken&&!tail)return halt('車刀已崩損，不能再切削！請停車換刀片（數據頁「換刀片」，或重新選一次加工種類）。','warn');
-      if(S.spindle<0)return acc&&!bad?(tail?triggerAccident('drill','反轉鑽孔，鑽頭刃口磨壞、卡死折斷了！'):triggerAccident('rev','主軸反轉還進刀，刀片被工件掀起來了！')):halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
+      if(S.spindle<0&&!pol)return acc&&!bad?(tail?triggerAccident('drill','反轉鑽孔，鑽頭刃口磨壞、卡死折斷了！'):triggerAccident('rev','主軸反轉還進刀，刀片被工件掀起來了！')):halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
       if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
         const c=tailCut(z); if(c){if(!acc||S.op==='ream')return halt(c[0],c[1]);if(tailBreak(z))return triggerAccident('drill',c[0]);hazTip('jam',c[0]);}
         if(acc&&S.op==='drill'&&S.f>0.04*S.dd&&S.running)return triggerAccident('drill',`Ø${S.dd} 鑽頭用 ${S.f.toFixed(2)} mm/rev 進給太大，鑽頭扭斷了！`); }
@@ -76,7 +81,7 @@ export function moveTool(nx,nz){
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
-      if(tail)spawnChips(res.rem,tailTool().D/2,e); else spawnChips(res.rem,x,z);
+      if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;
   }
@@ -155,7 +160,7 @@ function gripCheck(x,z,engage){
       避免「X 在外徑內、縱向碰端面再車端面」被誤判為吃刀過大，又能擋下一次縱向切入好幾 mm 的情形。
    3. 其他橫向移動（工件中段）：不檢查（行為與先前相同）。 */
 function engagement(x,z){
-  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream') return [0,1];
+  const T=toolType();if(T==='bore'||T==='thread'||T==='knurl'||T==='center'||T==='drill'||T==='ream'||T==='polish') return [0,1];
   if(T==='chamfer') return [Math.max(0,maxRin(z-6,z+6)-Math.max(x,0)),6.5];   // V 刀成形切削：橫向切入也算
   const i=clamp(Math.round(z/ST.dz),0,ST.n-1);
   if(T==='part') return [Math.max(0,ST.r[i]-x),ST.R0+1];

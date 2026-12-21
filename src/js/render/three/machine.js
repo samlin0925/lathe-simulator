@@ -7,9 +7,10 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {$} from '../../core/dom.js';
 import {PI} from '../../core/math.js';
-import {FEEDS,PITCHES,RT,SPEEDS} from '../../data/catalog.js';
+import {EMERY,FEEDS,PITCHES,RT,SPEEDS} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
-import {ST,barLen,toolType} from '../../sim/workpiece.js';
+import {ST,barLen,maxRin,toolType} from '../../sim/workpiece.js';
+import {polishTool} from './extras.js';
 import {compDir} from '../../sim/compound.js';
 import {boreBarD,geom} from '../../sim/geometry.js';
 import {isTailOp,tailTool} from '../../sim/tailstock.js';
@@ -285,7 +286,7 @@ export function rebuildJaws(){
   });
 }
 export function buildTool(){
-  const TT=isTailOp()?'turn':toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'')+(ACC.broken?'|x':'');
+  const TT=isTailOp()?'turn':toolType(),key=TT+'|'+S.toolMat+'|'+(TT==='bore'?barLen().toFixed(0)+boreBarD().toFixed(1):'')+(TT==='polish'?S.pol+Math.round(maxRin(S.tz-EMERY,S.tz+EMERY)||R3.polR||ST.R0):'')+(ACC.broken?'|x':'');
   if(key===R3.toolKey) return;R3.toolKey=key;
   const g=R3.toolG,M=R3.M;g.clear();
   const ins=S.toolMat==='carb'?M.insert:M.hss;
@@ -297,6 +298,7 @@ export function buildTool(){
   else if(TT==='radius'){const arc=[];for(let k=0;k<=16;k++){const t=k/16*PI;arc.push([RT*Math.cos(t),RT-RT*Math.sin(t)]);}   // 半圓刀刃，最低點是刀尖
     box(g,M.steelD,-RT-2,RT+2,-17,-5,12,95,1);addMesh(g,ext([...arc,[-RT,12],[RT,12]],5),ins,0,0,0);}
   else if(TT==='thread'){box(g,M.steelD,-6,10,-17,-5,12,95,1);addMesh(g,ext([[0,0],[3.2,5.5],[3.2,12],[-3.2,12],[-3.2,5.5]],5),ins,0,0,0);}
+  else if(TT==='polish'){R3.polR=Math.round(maxRin(S.tz-EMERY,S.tz+EMERY)||R3.polR||ST.R0);polishTool(g,R3.polR,S.pol==='hand',M);}
   else if(TT==='knurl'){const wg=new THREE.CylinderGeometry(10,10,10,40);wg.rotateZ(PI/2);const km=new THREE.MeshStandardMaterial({map:R3.knTex,bumpMap:R3.knTex,bumpScale:2,metalness:0.9,roughness:0.35});
     R3.knTex.repeat.set(1,8);addMesh(g,wg,km,0,0,10);cylX(g,M.steel,-8,8,3,0,10,12);box(g,M.steelD,-12,-6,-10,10,4,96,1);box(g,M.steelD,6,12,-10,10,4,96,1);box(g,M.steelD,-12,12,-10,10,60,96,1);}
   else if(TT==='bore'){const bd=boreBarD(),bl=barLen();cylX(g,M.steelD,0.5,bl+30,bd/2,0,-(0.6+bd/2),24);addMesh(g,ext([[0,0],[3.6,-0.5],[3.6,-4],[0.5,-4]],4),ins,0,2,0);}

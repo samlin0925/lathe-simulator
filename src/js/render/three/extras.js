@@ -1,16 +1,16 @@
 /**
- * Extra 3D parts that appear only in some situations: the bar sticking out behind the spindle and tangled long chips.
+ * Extra 3D parts that appear only in some situations: the bar sticking out behind the spindle and tangled long chips, emery cloth.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 import * as THREE from 'three';
-import {MAT} from '../../data/catalog.js';
+import {EMERY,MAT} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
 import {ST,endZ} from '../../sim/workpiece.js';
 import {WH} from '../../sim/whirl.js';
 import {NEST,nestOn} from '../../sim/nest.js';
 import {PI} from '../../core/math.js';
 import {GFX} from './quality.js';
-import {setIA,std} from './builders.js';
+import {addMesh,box,setIA,std} from './builders.js';
 import {R3} from './machine.js';
 /* ---------- 主軸後方伸出的棒料 ----------
    從掛輪箱外側（x = -352）往左伸出，跟著主軸轉。B = 彎曲角度（弧度）：靠近主軸的一小段折彎，後面是直的 */
@@ -56,6 +56,27 @@ export function chipCoil(R,x,len){
   for(let k=0;k<3;k++){const pts=[];for(let i=0;i<=36;i++){const a=i/36*2*PI*3+k*2;pts.push(new THREE.Vector3(x-len/2+((i*0.37+k*0.33)%1)*len,Math.cos(a)*(R+4+k*2),Math.sin(a)*(R+4+k*2)));}
     pts.push(new THREE.Vector3(x+10*k,R+30,20),new THREE.Vector3(x+16*k-10,R+52,50));G.add(new THREE.Mesh(curlGeo(pts,70),R3.chipMat));}
   return G;
+}
+/* ---------- 砂布 ----------
+   拋光用（buildTool 呼叫）：刀尖在原點、工件中心在 z = -R。砂布從上面繞過工件背面，兩端朝操作者；
+   夾具 = 上下兩支夾臂夾住砂布，後端用鉸鏈連在刀桿上 */
+export function polishTool(g,R,hand,M){
+  const cloth=clothMat(),W=EMERY,r=R+0.8,P=[];
+  for(let k=0;k<=24;k++){const a=PI/2+k/24*PI;P.push([Math.cos(a)*r-R,Math.sin(a)*r]);}
+  const end=hand?95:26,Z=[[end,hand?r+14:r],...P,[end,hand?-r-14:-r]],v=[],ix=[];
+  Z.forEach(([z,y],i)=>{v.push(-W,y,z,W,y,z);if(i){const b=i*2;ix.push(b-2,b-1,b,b-1,b+1,b);}});
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(v,3));q.setIndex(ix);q.computeVertexNormals();
+  addMesh(g,q,cloth);
+  if(hand)return;
+  for(const s of [1,-1]){const y0=s>0?r+1:-r-8;box(g,M.steelD,-8,8,y0,y0+7,-R-6,48,1.5);}
+  box(g,M.steelD,-8,8,-r-8,r+8,48,58,2);box(g,M.steelD,-8,8,-17,-5,58,95,1);
+}
+const clothMat=()=>std('#54291a',0,1,{side:THREE.DoubleSide});
+/* 事故用：砂布一圈圈纏在工件上，一端翹起來 */
+export function clothWrap(R,x){
+  const G=new THREE.Group();if(!R3)return null;const m=clothMat();
+  for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.CylinderGeometry(R+1.5+k,R+1.5+k,20,40,1,true),m);c.geometry.rotateZ(PI/2);c.position.x=x-8+k*8;c.rotation.z=(k-1)*0.05;G.add(c);}
+  const f=new THREE.Mesh(new THREE.BoxGeometry(20,46,1),m);f.position.set(x+8,R+20,-R*0.3);f.rotation.x=0.5;G.add(f);return G;
 }
 /* workpiece-mesh.js 的 sync3D 每次重畫前呼叫 */
 export function syncExtras(){
