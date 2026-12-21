@@ -37,7 +37,11 @@ export function calc(){
   const Ra=S.op==='ream'?reamOut(reamAllow()).ra:(S.op==='thread'||S.op==='knurl'||S.op==='part'||tl)?NaN:f*f/(32*(S.op==='chamfer'?0.4:S.nose))*1000*wearRaK();   // 車刀磨耗超過 60 % 時表面變粗
   const t=len/(f*N)*60*n;
   const vrec=S.op==='ream'?reamVc():tl?m.vc.hss*0.9:m.vc[S.toolMat]*({thread:0.35,knurl:0.25,part:0.6}[S.op]||1);   // 鑽頭是高速鋼
-  const turnT=['turn','profile','taper','face'].includes(S.op),load=turnT&&e>0?gripLoad(m.kc*f*a,D/2,S.op==='face'?e:e-Math.min(len,e)/4)*100:NaN;   // 夾持負載：外徑類車刀才算（%）
+  /* 夾持負載（%）：力 × 切削半徑與離夾頭的距離，同 motion.js 的 cutForce；鑽孔只有扭矩。車螺紋、壓花、中心鑽、鉸孔很小，不計 */
+  const pl=Math.min(0.3*ST.L0,25,e-8),F0=m.kc*f;
+  const g={turn:[F0*a,D/2,e-Math.min(len,e)/4],face:[F0*a,D/2,e],bore:[F0*a,D/2,e],part:[F0*3,D/2,e-pl-1.5],radius:[F0*2*RT,D/2,e-pl],
+    chamfer:[F0*1.41*a,D/2,e],drill:[F0*D*D/8,1,0]}[{profile:'turn',taper:'turn'}[S.op]||S.op];
+  const load=g&&e>0?gripLoad(...g)*100:NaN;
   return {Vc,f,a,mrr,P,Fc,Ra,t,vrec,D,len,n,grip:S.grip,load};
 }
 const RO=[

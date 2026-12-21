@@ -160,7 +160,7 @@ export function setHalfNut(v){
   clunk();
   if(S.running){msg('自動加工中。','warn');return;}
   if(v&&isTailOp()){msg('鑽孔時不使用半螺帽。','warn');return;}
-  if(v&&feedDead()){msg(feedDead(),'danger');return;}
+  if(v&&feedDead(true)){msg(feedDead(true),'danger');return;}
   if(v&&S.autoFeed&&spinning()&&accidentMode()){triggerAccident('apron','自動進給還接合就壓下半螺帽，兩個傳動互相拉扯，半螺帽被扯壞了！');return;}
   if(v&&S.autoFeed){msg('自動進給接合中，不可同時嚙合半螺帽（互鎖）。','danger');return;}
   if(!v){S.halfNut=S.hnWait=false;syncManualUI();return;}

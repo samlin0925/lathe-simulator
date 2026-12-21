@@ -10,6 +10,7 @@ import {ST,endZ,maxR,maxRiIn,maxRin,minRiIn,minRin,predrill,toolType} from './wo
 import {compDir} from './compound.js';
 import {autoNut,frac} from './thread-dial.js';
 import {moveTool} from './motion.js';
+import {postZ} from './cutting.js';
 import {log,msg} from '../ui/notify.js';
 import {syncManualUI,updStart} from '../ui/controls.js';
 import {demoNext,demoUI} from '../features/demo.js';
@@ -112,6 +113,7 @@ function buildProgram(){
       RP(R+3,e+8);RP(R+3,zp);F(Math.max(-0.3,minRiIn(zp-2,zp+2)-0.3),zp);RP(R+3,zp);RP(R+3,zp+12);
       info={D:2*R,a:3,len:R};break;}
   }
+  if(!isTailOp()&&T!=='bore'&&segs.some(s=>!s.act&&s.z<postZ(s.x))) return '離夾頭太近，刀座會先撞到夾頭。請把工件伸出長一點再重新裝夾。';
   return {segs,i:0,info};
 }
 export function runProgram(dt){

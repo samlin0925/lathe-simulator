@@ -20,9 +20,10 @@ export function hazReset(){Object.assign(HZ,{P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,
 /* 同一種提醒每 4 秒最多一次 */
 export function hazTip(k,t,lv='warn'){const n=performance.now();if(n-(HZ.tip[k]||-9e9)<4000)return;HZ.tip[k]=n;msg(t,lv);}
 /* 懸臂梁的撓度 δ = (F／E)·∫(z−s)²／I(s) ds（mm）：F 切削力 N、z 切削點離夾頭端面 mm；I 依每一段目前的內外徑計算。
-   尾座頂住時，中央的撓度約為懸臂的 1/36 */
+   尾座頂住時，中央的撓度約為懸臂的 1/36。
+   切斷時切槽裡的細頸不算：細頸很短，最後只會斷開、工件落下，不是細長工件被推彎 */
 export function deflect(F,z){
-  const q=4,d=ST.dz*q,n=Math.min(ST.n-1,Math.floor(z/ST.dz));let s=0;
+  const q=4,d=ST.dz*q,n=Math.min(ST.n-1,Math.floor((toolType()==='part'?z-2:z)/ST.dz));let s=0;
   for(let i=0;i<=n;i+=q){const r=ST.r[i],ri=ST.ri[i];if(r<=0)return 0;const a=z-i*ST.dz;s+=a*a/(PI/4*Math.max(0.01,r**4-ri**4))*d;}
   return F/(MAT[S.mat].E*1000)*s*(S.tail?1/36:1);
 }

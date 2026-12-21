@@ -11,6 +11,8 @@ import {crossMsg,psiDiff} from './thread-dial.js';
 import {REAM_LEAD,reamOut,tailTool} from './tailstock.js';
 import {wearRaK} from './toolwear.js';
 import {ACC} from './accident.js';
+import {POST_OFF} from './geometry.js';
+import {FJ} from './fourjaw.js';
 /* ---------- 刀具與材料交互 ---------- */
 export function applyTool(tx,tz,dry){
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null;
@@ -78,11 +80,19 @@ function raNow(T,tx){
   const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:T==='radius'?RT:S.nose;
   let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK()*(ACC.broken?4:1);
 }
+/* 刀座（寬 60 mm，前緣離中心線 tx + 42）會碰到夾頭的最小刀尖位置 z；碰不到時為 -Infinity。
+   夾頭本體半徑 82、端面在 z = -14；夾爪是階梯形，尺寸同 machine.js 的 rebuildJaws */
+export function postZ(tx){
+  const e=tx+42,off=30-POST_OFF,R=ST.R0,steps=[[82,-14],...(FJ.on?[[R+12,0],[R+22,-5],[R+30,-8]]:[[R+14,0],[R+26,-6]])];
+  return Math.max(...steps.map(([r,z])=>e<r?z+off:-Infinity));
+}
+export const TAIL_HIT='車刀撞到尾座活頂心！';
 export function obstacle(tx,tz){
   const T=toolType();
   if(tz<1.2 && (T==='bore' || tx<ST.R0+24)) return '車刀撞到夾爪！縱向移動已停止。';
+  if(T!=='bore'&&tz<postZ(tx)) return '刀座撞到夾頭！移動已停止。';
   if(S.tail && T!=='bore'){ const zr=tz+(T==='turn'?12:T==='chamfer'?6:T==='radius'?RT+1:2); const L0=ST.L0;
-    if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return '車刀撞到尾座活頂心！'; } }
+    if(zr>L0){ const z=Math.min(zr,L0+40); const cr=z<L0+10?(z-L0)*0.9:15; if(tx<cr) return TAIL_HIT; } }
   return null;
 }
 export function spinning(){return S.power&&!S.estop&&S.spindle!==0;}

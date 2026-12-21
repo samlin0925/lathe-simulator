@@ -31,6 +31,18 @@ All notable changes to this project are documented here. The format follows [Kee
 - **冒煙測試涵蓋更多功能**：`tests/smoke_test.py` 除了任務評分與 DEMO，也會開始並離開第 1 課、從 `tests/fixtures/sample.lathe.json` 匯入作品並在 3D 檢視重播、切換低畫質開關，並用手機尺寸（390×844、觸控）載入頁面，檢查 3D 畫面正常、沒有比螢幕寬的內容；等待時間放寬，減少在較慢機器上誤判失敗。
   **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
 
+### 修正 Fixed
+- **切斷不再被誤判成工件推彎**：進給 0.1 mm/rev 以上切斷，快切斷時會跳出「工件太細長」的事故。切槽裡的細頸現在不列入撓度計算，工件會正常落下。
+  **Parting off is no longer reported as bent work**: at 0.1 mm/rev and above, the last bit of the neck set off the "too slender" accident. The neck in the groove is now left out of the deflection, and the piece drops as it should.
+- **吃刀過深的後果依夾持負載決定**：夾持負載超過 100% 工件才會飛出；夾得住時改為車刀崩刃。訊息改為顯示實際的切削深度。
+  **Too deep a cut now follows the grip load**: the work flies out only when the load is over 100%; if the chuck holds, the tool breaks instead. The message now gives the real depth of cut.
+- **夾持力檢查涵蓋更多加工**：搪孔、切斷、圓弧成型、倒角、鑽孔、車螺紋也會檢查夾頭抓不抓得住，「數據」分頁的夾持負載也列入前五種。壓花、中心鑽、鉸孔的扭矩很小，不計。
+  **Clamping check covers more operations**: boring, parting, radius forming, chamfering, drilling and threading are now checked too, and the grip load on the Data tab includes the first five. Knurling, centre drilling and reaming need little torque and are left out.
+- **刀座會撞到夾頭**：原本只檢查刀尖，刀座會穿進夾頭。刀座的位置也往尾座側移，讓車刀夾在靠夾頭的一側。
+  **The tool post can hit the chuck**: only the tool tip was checked, so the post passed through the chuck. The post also moved toward the tailstock, so the tool sits on its chuck side.
+- **撞進夾頭的後果分級**：慢轉時崩刀；600 rpm 以上工件被撞飛（新事故）；自動進給先剪斷安全銷（新事故），換安全銷前自動進給不能用；半螺帽沒脫開最嚴重。600 rpm 是教學用的概略分界。事故共 19 種。
+  **Graded chuck crashes**: at low speed the tool breaks; from 600 rpm the work is knocked out (new accident); the power feed breaks its shear pin first (new accident) and stays dead until the pin is replaced; a half-nut left engaged is the worst. 600 rpm is a rough teaching threshold. There are now 19 kinds of accident.
+
 ## [1.3.0] - 2026-12-15
 
 ### 新增 Added

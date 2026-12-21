@@ -41,6 +41,7 @@ JS = """async () => {
     home() { $('#bHome').click(); }, auto() { $('#bStart').click(); }};
 }"""
 
+LOOSE = 'L.S.power = true; L.$("#bKey").click(); L.$("#bGuard").click(); '   # chuck only hand tight (30%)
 # name -> (report expected, [steps]); a step is JS, or a number of milliseconds to wait, or a JS condition to wait for ('?...')
 SPIN = '?L.S.rpm * L.S.spindle > 0.9 * L.S.N'
 CASES = {
@@ -48,19 +49,27 @@ CASES = {
     'key_spinning': ('key', ['L.ready(); L.run()', SPIN, 'L.$("#bKey").click()']),
     'grip_loose': ('grip', ['L.S.grip = 0; L.S.power = true; L.$("#bKey").click(); L.run()']),
     'grip_hand_tight': ('grip', ['L.S.power = true; L.$("#bKey").click(); L.$("#bGuard").click(); L.pick("#selF", 0.4); L.pick("#rgA", 5); L.run()', SPIN, 'L.auto()']),
-    'eject_deep': ('eject', ['L.ready(); L.run()', SPIN, 'L.to(10, L.S.L + 2); L.jz(-10)']),
+    'eject_deep': ('eject', ['L.ready(); L.pick("#selF", 0.4); L.run()', SPIN, 'L.to(10, L.S.L + 2); L.jz(-10)']),
+    'grip_bore': ('grip', [LOOSE + 'L.op("bore"); L.pick("#rgA", 5); L.pick("#selF", 0.4); L.run()', SPIN, 'L.auto()']),
+    'grip_drill': ('grip', ['L.stock(20, 60, "sus304"); ' + LOOSE + 'L.op("drill"); L.pick("#selDD", 18); L.pick("#selF", 0.4); L.run()', SPIN, 'L.auto()']),
+    'grip_part': ('grip', ['L.stock(20, 60); ' + LOOSE + 'L.op("part"); L.pick("#selF", 0.4); L.run()', SPIN, 'L.auto()']),
+    'grip_thread': ('grip', [LOOSE + 'L.op("thread"); L.pick("#selP", 3); L.run()', SPIN, 'L.to(22, L.S.L + 4); L.nut()']),
+    'chip_deep': ('chip', ['L.ready(); L.run()', SPIN, 'L.to(16, L.S.L + 2); L.jz(-10)']),
     'tool_jaw': ('tool', ['L.ready(); L.run()', SPIN, 'L.to(30, 3); L.jz(-10)']),
+    'tool_post': ('tool', ['L.stock(10, 40); L.ready(); L.run()', SPIN, 'L.to(35, 5); L.jz(-10)']),
+    'jaw_hand': ('jaw', ['L.ready(); L.pick("#selN", 1120); L.run()', SPIN, 'L.to(30, 3); L.jz(-10)']),
+    'jaw_feed': ('jaw', ['L.ready(); L.pick("#selN", 1120); L.run()', SPIN, 'L.to(24, 5); L.wp.ST.r.fill(20); L.feed(1)']),
     'tool_centre': ('tool', ['L.ready(); L.op("face"); L.$("#bTail").click(); L.run()', SPIN, 'L.auto()']),
     'tool_bore_solid': ('tool', ['L.ready(); L.op("bore"); L.run()', SPIN, 'L.wp.ST.ri.fill(0); L.to(5, L.S.L + 2); L.jz(-10)']),
     'chip_hot': ('chip', ['L.ready(); L.S.toolMat = "hss"; L.pick("#selN", 1800); L.pick("#selF", 0.1); L.pick("#rgA", 0.5); L.pick("#selSim", "1"); L.run()', SPIN, 'L.auto()']),
     'chip_offcentre': ('chip', ['L.stock(50, 100, "s45c", "4"); L.ready(); L.pick("#rgA", 1); L.pick("#selSim", "1"); L.run()', SPIN, 'L.auto()']),
     'chip_parting': ('chip', ['L.ready(); L.op("part"); L.pick("#selF", 0.3); L.run()', SPIN, 'L.auto()']),
-    'ram_feed': ('ram', ['L.ready(); L.run()', SPIN, 'L.to(24, 20); L.feed(1)']),
+    'pin_feed': ('pin', ['L.ready(); L.run()', SPIN, 'L.to(24, 20); L.feed(1)']),
     'ram_nut': ('ram', ['L.ready(); L.op("thread"); L.run()', SPIN, 'L.to(26, 20); L.nut()']),
     'rev': ('rev', ['L.ready(); L.run(-1)', SPIN, 'L.auto()']),
     'static': ('static', ['L.ready(); L.to(24, L.S.L + 1); L.jz(-1)', 'L.jz(-10)']),
     'rub': ('rub', ['L.ready(); L.run()', SPIN, 'L.ACC.broken = true; L.auto()']),
-    'drill_deep': ('drill', ['L.ready(); L.op("drill"); L.pick("#rgDp", 99); L.S.walk = true; L.run()', SPIN, 'L.auto()']),
+    'drill_deep': ('drill', ['L.ready(); L.op("drill"); L.pick("#rgDp", 99); L.S.walk = true; L.S.sim = 20; L.run()', SPIN, 'L.auto()']),
     'drill_jam': ('drill', ['L.ready(); L.op("drill"); L.run()', SPIN] + ['L.jz(-10)'] * 8),
     'drill_reverse': ('drill', ['L.ready(); L.op("drill"); L.run(-1)', SPIN, 'L.jz(-10)', 'L.jz(-10)']),
     'centre_deep': ('drill', ['L.ready(); L.op("center"); L.run()', SPIN, 'L.jz(-10)', 'L.jz(-10)', 'L.jz(-10)']),
@@ -74,9 +83,9 @@ CASES = {
     'wrap_chuck': ('wrap', ['L.ready(); L.$("#bGuard").click(); L.S.ppe = false; L.run()']),
     'wrap_insert': ('wrap', ['L.ready(); L.run()', SPIN, 'L.$("#bInsert").click()']),
 }
-DAMAGE = {'ram': 'apron', 'apron': 'apron', 'gear': 'gear', 'motor': 'motor'}
-EMPTY = {'eject', 'grip', 'ram', 'pinch'}
-TITLES = {'key': '扳手', 'grip': '沒鎖緊', 'eject': '工件從夾頭飛出', 'tool': '撞機', 'chip': '崩刃', 'ram': '撞進夾頭', 'rev': '反轉', 'static': '沒在轉',
+DAMAGE = {'ram': 'apron', 'pin': 'pin', 'apron': 'apron', 'gear': 'gear', 'motor': 'motor'}
+EMPTY = {'jaw', 'eject', 'grip', 'ram', 'pinch'}
+TITLES = {'key': '扳手', 'grip': '沒鎖緊', 'eject': '工件從夾頭飛出', 'tool': '撞機', 'chip': '崩刃', 'ram': '半螺帽沒脫開', 'pin': '安全銷', 'jaw': '高速旋轉的夾爪', 'rev': '反轉', 'static': '沒在轉',
           'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'caliper': '卡尺', 'wrap': '手套'}
 
 
@@ -130,6 +139,22 @@ def normal_cut(page):
     return [] if got == {'busy': False, 'broken': False, 'passes': 2, 'mot': 0, 'rep': False} else [f'normal cutting: {got}']
 
 
+def normal_part(page):
+    """Parting off at the recommended feeds must end with the piece dropping, not with a bent workpiece; nor may work near the chuck count as a crash."""
+    fails = []
+    for D, L, f in ((50, 100, 0.1), (50, 100, 0.2), (20, 60, 0.1)):
+        page.evaluate('() => L.restart()')
+        steps(page, [f'L.stock({D}, {L}); L.ready(); L.op("part"); L.pick("#selF", {f}); L.S.sim = 40; L.run()', SPIN, 'L.auto()', '?L.ACC.busy || !L.S.running'])
+        got = page.evaluate("() => [L.ACC.busy, L.S.passes, L.wp.endZ() < L.S.L - 5, L.$('#nbText').textContent]")
+        if got[:3] != [False, 1, True]: fails.append(f'parting D{D} L{L} f{f}: {got}')
+    page.evaluate('() => L.restart()')   # facing and turning a short piece close to the jaws
+    steps(page, ['L.stock(50, 20); L.ready(); L.pick("#rgA", 1); L.op("face"); L.S.sim = 40; L.run()', SPIN, 'L.auto()', '?L.ACC.busy || !L.S.running',
+                 'L.op("turn"); L.auto()', '?L.ACC.busy || !L.S.running'])
+    got = page.evaluate("() => [L.ACC.busy, L.S.passes, L.$('#nbText').textContent]")
+    if got[:2] != [False, 2]: fails.append(f'short work: {got}')
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -146,7 +171,7 @@ def main():
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES] or [*CASES, 'normal cutting', 'mode off']
+    jobs = [a for a in args if a in CASES] or [*CASES, 'normal cutting', 'normal parting', 'mode off']
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -163,7 +188,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()
