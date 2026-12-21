@@ -7,6 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+## [1.4.0] - 2026-12-21
+
 ### 新增 Added
 - **評分報告分開列出「操作失誤」與「加工錯誤」**：操作失誤是撞刀、扳手沒取下、旋轉中量測這類步驟與安全問題；加工錯誤是尺寸、粗糙度沒達到要求，或切削條件、裝夾不當。每一項都有發生時間與改進建議，可列印或存成 PDF。
   **The grading report separates handling errors from machining errors**: handling errors are procedure and safety mistakes such as crashes, a chuck key left in or measuring while turning; machining errors are sizes and finish out of specification, or unsuitable cutting conditions or support. Each is listed with its time and advice, and the report can be printed or saved as PDF.
@@ -245,7 +247,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - 學習內容：37 個零件的 3D 介紹、車床規格、車刀幾何、切削劑、安全守則、計算練習與隨堂測驗。
 - 繁體中文、簡體中文（大陸術語）、English 三種語言，依瀏覽器語系自動切換；`tools/build.py` 產生多語版本。
 
-[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.3.0...HEAD
+[未發布 Unreleased]: https://github.com/samlin0925/lathe-simulator/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/samlin0925/lathe-simulator/compare/v1.1.1...v1.1.2
