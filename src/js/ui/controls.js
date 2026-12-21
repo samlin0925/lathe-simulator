@@ -18,12 +18,12 @@ import {R3,applyPaint} from '../render/three/machine.js';
 import {setCam} from '../render/three/camera.js';
 import {HW,hidePop,setAutoFeed,setHalfNut,setHwFine} from '../input/pointer.js';
 import {moveRenderer} from './labels.js';
-import {MASTER,log,msg,resetLog,setMaster,updNext} from './notify.js';
+import {MASTER,log,masterOn,msg,resetLog,setMaster,updNext} from './notify.js';
 import {droKey} from './dro.js';
 import {AU,audioStart,clunk} from '../audio/audio.js';
 import {closeModal,confirmBox,openModal,openStock,restartAll} from './dialogs.js';
 import {DEMOS,demoStart,demoUI} from '../features/demo.js';
-import {TASK,taskClick,taskStart} from '../features/tasks.js';
+import {TASK,taskClick,taskSkip,taskStart} from '../features/tasks.js';
 import {setHdr} from './cockpit.js';
 import {PR,nextProb} from '../features/practice.js';
 import {QZ,newQuiz} from '../features/quiz.js';
@@ -36,6 +36,8 @@ import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ,fjRunout,fjTrue} from '../sim/fourjaw.js';
 import {nestClear,nestOn} from '../sim/nest.js';
+import {TH,coolMinutes,heatK,heatReset} from '../sim/thermal.js';
+import {TC,centreOn,centreReset,centreTurn} from '../sim/centre.js';
 import {BORE,rearRpm,spinRisk} from '../sim/whirl.js';
 export function updStart(){const b=$('#bStart');if(S.running){b.innerHTML='❚❚ 暫停進給 <kbd>Space</kbd>';b.classList.add('pause');}else{b.innerHTML=(S.prog?'▶ 繼續自動切削':'▶ 自動車一刀（示範）')+' <kbd>Space</kbd>';b.classList.remove('pause');}}
 export function updToolbar(){
@@ -48,6 +50,9 @@ export function updToolbar(){
   $('#bEstop').classList.toggle('on',S.estop);$('#bEstop').textContent=S.estop?'解除急停':'緊急停止';
   $('#bLabels').classList.toggle('on',S.labels);
   for(const id of ['#bHook','#bPull'])$(id).classList.toggle('hide',!nestOn());   // 有長切屑才出現
+  for(const id of ['#bTpUp','#bTpDn'])$(id).classList.toggle('hide',!centreOn());
+  $('#tTail').textContent=centreOn()&&!masterOn()?`尾座頂心：約 ${(TC.F/1000).toFixed(1)} kN`:'尾座頂心';$('#bTail').classList.toggle('warn',centreOn()&&!masterOn()&&(TC.heat>0.6||TC.rho>0.4));
+  $('#bCoolWk').classList.toggle('hide',!(TH.dT>3));
   $('#bCare').disabled=S.power||S.spindle!==0;   // 收工：主軸停止、電源關閉後才能按
   const items=[[S.power&&!S.estop,'開啟電源，急停未按下'],[S.grip>=100,'用夾頭扳手鎖緊工件'],[!S.keyIn,'取下夾頭扳手'],[S.guard,'關上夾頭護罩'],[spinning()&&S.spindle>0,'主軸操作桿扳至「正轉」'],[S.coolant||S.mat==='fc250','開啟切削液（鑄鐵乾切免）'],[S.passes>0||S.cutTime>0||ST.cut.some(v=>v)||ST.cutIn.some(v=>v),'切削工件（轉手輪或按自動車一刀）']];
   updNext();
@@ -134,7 +139,9 @@ export function bind(){
     if(isTailOp()){msg(`尾座目前裝著${OPS[S.op].tn}。要頂活頂心，請先換回刀座上的車刀。`,'info');return;}
     if(!S.tail&&S.op==='bore'&&accidentMode()&&!ACC.broken){triggerAccident('tool','尾座頂心撞上搪孔刀！');return;}
     if(!S.tail&&['face','part','bore'].includes(S.op)&&!accidentMode()){msg(`${OPS[S.op].name}時不能使用尾座頂心。`,'warn');return;}
-    S.tail=!S.tail;if(S.tail&&toolType()!=='bore'&&S.tx<30&&S.tz>ST.L0-14){S.tx=Math.max(S.tx,30);}log(S.tail?'尾座活頂心頂上工件':'退開尾座','info');updToolbar();updReadouts();};
+    S.tail=!S.tail;if(S.tail)centreReset();if(S.tail&&toolType()!=='bore'&&S.tx<30&&S.tz>ST.L0-14){S.tx=Math.max(S.tx,30);}log(S.tail?'尾座活頂心頂上工件':'退開尾座','info');updToolbar();updReadouts();};
+  $('#bTpUp').onclick=()=>{centreTurn(1);updToolbar();updReadouts();};$('#bTpDn').onclick=()=>{centreTurn(-1);updToolbar();updReadouts();};
+  $('#bCoolWk').onclick=coolWork;
   $('#bEstop').onclick=estop;
   $('#bStart').onclick=startPause;
   $('#bHome').onclick=()=>{if(S.running){msg('請先暫停。','warn');return;}abortProg();S.autoFeed=0;
@@ -283,14 +290,21 @@ export function gripLoosen(){
   msg('夾頭已放鬆（0%）：工件可以取下或調整伸出長度。開車前一定要再鎖緊！','warn');
   updToolbar();updReadouts();
 }
+/* 停車等工件放涼：直接跳過等待的時間（任務進行中會算進用時） */
+export function coolWork(){
+  if(spinning()||Math.abs(S.rpm)>1){msg('先停止主軸，再等工件放涼。','warn');return;}
+  const m=Math.max(1,Math.round(coolMinutes()));heatReset();taskSkip(m);log(`等工件放涼約 ${m} 分鐘`,'info');
+  msg(`已等約 ${m} 分鐘（直接跳過），工件回到室溫 20 °C，現在量到的才是最後的尺寸。`,'ok');updToolbar();updReadouts();
+}
 export function measure(){
   if(Math.abs(S.rpm)>20&&endZ()>0&&accidentMode()){triggerAccident('caliper','主軸還在轉就拿卡尺去量，卡尺被工件捲走甩飛了！');return;}
   if(spinning()||S.spindle!==0||Math.abs(S.rpm)>1){msg('量測前必須先停止主軸（等主軸完全停止）！旋轉中量測非常危險。','danger');return;}
   const e=endZ();if(e<=0){msg('夾頭上沒有工件。','info');return;}
-  const od=2*maxRin(e-3,e),odMin=2*minRin(0,e),odMax=2*maxR(),id=2*maxRiIn(e-3,e);
+  const hk=heatK(),od=2*maxRin(e-3,e)*hk,odMin=2*minRin(0,e)*hk,odMax=2*maxR()*hk,id=2*maxRiIn(e-3,e)*hk;   // 熱的工件量起來比較大
   let t=T(`游標卡尺量測：全長 ${e.toFixed(2)} mm，端部外徑 Ø${od.toFixed(2)}`);
   if(odMin<odMax-0.01) t+=T(`（最小 Ø${odMin.toFixed(2)}、最大 Ø${odMax.toFixed(2)}）`);
   if(id>0) t+=T(`，內徑 Ø${id.toFixed(2)}`);
   if(ST.th.some(v=>v>0)){let tr=0;for(let i=0;i<ST.n;i++) if(ST.th[i]>0&&ST.r[i]>tr) tr=ST.r[i]; t+=T(`，螺紋 M${(2*tr).toFixed(0)}×${ST.pitch}`);if(ST.thBad)t+=T('（已亂牙，不合格）');}
-  msg(t+' mm','ok');S.meas++;   // 教學課程用來判斷「已量測」
+  t+=' mm';const sh=od*(1-1/hk);if(sh>=0.005&&!masterOn())t+=T(`。工件還溫熱（約 ${Math.round(20+TH.dT)} °C），放涼後外徑會小約 ${sh.toFixed(3)} mm`);
+  msg(t,'ok');S.meas++;   // 教學課程用來判斷「已量測」
 }

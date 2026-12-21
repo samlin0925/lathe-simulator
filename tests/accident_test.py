@@ -22,13 +22,13 @@ import smoke_test as smoke
 
 JS = """async () => {
   const at = p => import('/src/js/' + p);
-  const [st, ac, wp, mo, pt, hz, r3, wh, ne, ch, tw, pa, nt, au] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
+  const [st, ac, wp, mo, pt, hz, r3, wh, ne, ch, tw, pa, nt, au, th, ce, ts, cu] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
       'input/pointer.js', 'sim/hazard.js', 'render/three/machine.js', 'sim/whirl.js', 'sim/nest.js',
-      'sim/chatter.js', 'sim/toolwear.js', 'sim/particles.js', 'ui/notify.js', 'audio/audio.js'].map(at));
+      'sim/chatter.js', 'sim/toolwear.js', 'sim/particles.js', 'ui/notify.js', 'audio/audio.js', 'sim/thermal.js', 'sim/centre.js', 'sim/tailstock.js', 'sim/cutting.js'].map(at));
   const $ = s => document.querySelector(s), S = st.S;
   const R = r3.R3.renderer, draw = R.render.bind(R);   // software rendering is slow: draw only while a picture is taken
   R.render = (...a) => { if (window.DRAW) draw(...a); };
-  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne, hz, ch, tw, pa, nt, au,
+  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne, hz, ch, tw, pa, nt, au, th, ce, ts, cu,
     restart() { $('#bRestart').click(); $('#mcOk').click(); $('#mAcc').classList.remove('on'); S.ppe = true; },
     pick(id, v) { const e = $(id); e.value = v; e.dispatchEvent(new Event('change')); if (e.oninput) e.oninput({target: e}); },
     stock(D, L_, mat = 's45c', chuck = '3', rear = 0) { $('#bNew').click(); $('#mRear').value = rear; $('#mMat').value = mat; $('#mD').value = D; $('#mL').value = L_; $('#mChuck').value = chuck; $('#mStockOk').click(); },
@@ -81,6 +81,8 @@ CASES = {
     'bend': ('bend', ['L.stock(12, 200); L.ready(); L.pick("#rgA", 1); L.run()', SPIN, 'L.auto()']),
     'whip_rear': ('whip', ['L.stock(12, 60, "s45c", "3", 900); L.ready(); L.pick("#selN", 1120); L.run()']),
     'whip_front': ('whip', ['L.stock(60, 250); L.ready(); L.pick("#selN", 1800); L.wp.ST.r.fill(4, 20, 480); L.wp.ST.dirty = true; L.run()']),
+    'centre_hot': ('centre', ['L.stock(50, 150); L.ready(); L.$("#bTail").click(); L.pick("#selN", 1120); L.S.sim = 20; L.run()', SPIN] + ['L.$("#bTpUp").click()'] * 6),
+    'centre_bow': ('bow', ['L.stock(10, 250, "al6061"); L.ready(); L.$("#bTail").click(); L.run()', SPIN] + ['L.$("#bTpUp").click()'] * 6),
     'unbalance': ('unbal', ['L.stock(100, 200, "s45c", "4r"); L.ready(); L.pick("#selN", 1800); L.run()']),
     'snarl_hand': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 45', 'L.$("#bPull").click()']),
     'snarl_hook': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 20', 'L.$("#bHook").click()']),
@@ -94,7 +96,7 @@ CASES = {
 DAMAGE = {'ram': 'apron', 'pin': 'pin', 'apron': 'apron', 'gear': 'gear', 'motor': 'motor'}
 EMPTY = {'unbal', 'jaw', 'eject', 'grip', 'ram', 'pinch'}
 TITLES = {'key': '扳手', 'grip': '沒鎖緊', 'eject': '工件從夾頭飛出', 'tool': '撞機', 'chip': '崩刃', 'ram': '半螺帽沒脫開', 'pin': '安全銷', 'jaw': '高速旋轉的夾爪', 'rev': '反轉', 'static': '沒在轉',
-          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'snarl': '拉長切屑', 'emery': '砂布', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
+          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'centre': '軸承燒壞', 'bow': '頂彎', 'snarl': '拉長切屑', 'emery': '砂布', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
 
 
 def steps(page, todo):
@@ -233,11 +235,11 @@ def slender_work(page):
     r = turn(50, 100, 2)
     if r[0] or max(abs(v - 46) for v in r[1:]) > 0.01: fails.append(f'stiff work should keep its size: {r}')
     r = turn(20, 150, 0.5); print('        free end   ', r)
-    if r[0] or not 18.99 + 0.05 < r[1] < 19.4 or not r[1] > r[2] > r[3] >= 19: fails.append(f'free end should be larger: {r}')
+    if r[0] or not 18.99 + 0.05 < r[1] < 19.4 or not r[1] > r[2] > r[3] >= 18.99: fails.append(f'free end should be larger: {r}')
     page.evaluate('() => { L.to(9.5, L.S.L + 1); L.S.f = 0.2; }')   # spring pass: same dial setting, no infeed
     for _ in range(3): page.evaluate('() => { L.mo.moveTool(9.5, 60); L.mo.moveTool(12, 60); L.mo.moveTool(12, L.S.L + 1); L.mo.moveTool(9.5, L.S.L + 1); }')
     s = page.evaluate(shape); print('        3 spring   ', s)
-    if s[0] or not 19 <= s[1] < 19 + (r[1] - 19) * 0.25: fails.append(f'spring passes should bring it to size: {r} -> {s}')
+    if s[0] or not 18.99 <= s[1] < 19 + (r[1] - 19) * 0.25: fails.append(f'spring passes should bring it to size: {r} -> {s}')
     t = turn(20, 150, 0.5, 'true'); print('        tailstock  ', t)
     if t[0] or not (t[2] > t[1] and t[1] - 19 < 0.02 and t[2] - 19 < (r[1] - 19)): fails.append(f'with the tailstock the middle should be larger: {t}')
     c = turn(12, 100, 0.5, 'true')   # small work: the slim centre leaves room for the tool
@@ -309,6 +311,84 @@ def senses(page):
     return fails
 
 
+def heat(page):
+    """Cutting warms the work: it measures larger than it will be when cool, the numbers follow from the heat put in, and waiting or coolant cures it."""
+    fails = []
+    cut = ['L.auto()', '?L.ACC.busy || !L.S.running']
+    dia = '() => { const s = L.wp.ST, r = s.r[Math.round((L.wp.endZ() - 5) / s.dz)]; return [2 * r, 2 * r * L.th.heatK(), L.th.TH.dT, L.S.tx]; }'
+    # energy balance on a D50 x 100 S45C bar: 10 kJ into 1.541 kg x 486 J/(kg K)
+    page.evaluate('() => { L.restart(); L.th.TH.E = 10000; L.th.stepHeat(0); }')
+    got, want = page.evaluate('() => L.th.TH.dT'), 10000 / (0.7854 * 0.05 ** 2 * 0.1 * 7850 * 486)
+    if abs(got / want - 1) > 0.02: fails.append(f'temperature rise {got:.2f} K, expected {want:.2f}')
+    res = {}
+    for cool in (False, True):
+        page.evaluate('() => L.restart()')
+        steps(page, ['L.stock(30, 80, "al6061"); L.ready(); L.pick("#selN", 1800); L.S.sim = 20; L.run()', SPIN] + (['L.$("#bCool").click()'] if cool else []) + cut * 3)
+        cold, hot, dT, _ = res[cool] = page.evaluate(dia)
+        print('        coolant' if cool else '        dry    ', [round(v, 4) for v in res[cool]])
+        if abs(hot / cold - 1 - 23.4e-6 * dT) > 1e-9: fails.append(f'expansion does not match: {res[cool]}')
+    if not (3 < res[False][2] < 60) or not res[True][2] < res[False][2] / 3: fails.append(f'temperatures: {res}')
+    # dry again: warm the work, turn to a dial setting, measure hot, let it cool, measure again
+    page.evaluate('() => L.restart()')
+    steps(page, ['L.ready(); L.run()', SPIN, 'L.th.TH.dT = 40; L.to(24, L.S.L + 1); L.S.f = 0.02; L.mo.moveTool(24, 70); L.to(40, 120)', 'L.run(0)', '?Math.abs(L.S.rpm) < 1', 'L.th.TH.dT = 40; L.$("#bMeasure").click()'])
+    warm, r, hid = page.evaluate("() => [L.$('#nbText').textContent, 2 * L.wp.ST.r[Math.round(80 / L.wp.ST.dz)], L.$('#bCoolWk').classList.contains('hide')]")
+    if '溫熱' not in warm or 'Ø48.00' not in warm: fails.append(f'hot measurement: {warm}')
+    if not 47.965 < r < 47.985: fails.append(f'cooled diameter {r}, expected about {48 / (1 + 11.7e-6 * 40):.3f}')
+    page.wait_for_timeout(400)
+    page.evaluate("() => { L.$('#bCoolWk').click(); L.$('#bMeasure').click(); }")
+    cool, dT = page.evaluate("() => [L.$('#nbText').textContent, L.th.TH.dT]")
+    if '溫熱' in cool or 'Ø47.98' not in cool or dT: fails.append(f'after cooling: {cool} {dT}')
+    page.evaluate('() => { L.th.TH.dT = 40; L.S.lesson = true; }')
+    if page.evaluate('() => L.th.heatK()') != 1: fails.append('lessons must not include expansion')
+    page.evaluate('() => { L.S.lesson = false; }')
+    return fails
+
+
+def centre(page):
+    """Centre pressure: buckling load matches Euler, too loose rattles, the default is quiet, heat raises the pressure, easing it helps; mode off stops the spindle."""
+    fails = []
+    import math
+    page.evaluate('() => L.restart()'); steps(page, ['L.stock(12, 200); L.ready(); L.$("#bTail").click()', 400])
+    want = 20.19 * 205000 * math.pi / 64 * 12 ** 4 / 200 ** 2
+    got = page.evaluate('() => [L.ce.TC.pcr, L.ce.TC.F, L.$("#bTpUp").classList.contains("hide"), L.$("#tTail").textContent]')
+    if abs(got[0] / want - 1) > 0.04 or got[1] != 1000 or got[2] or 'kN' not in got[3]: fails.append(f'buckling load {got}, Euler {want:.0f}')
+    cut = ['L.pk = 0; L.tm = setInterval(() => { L.pk = Math.max(L.pk, L.ch.CHT.amp); }, 10); L.auto()', '?L.ACC.busy || !L.S.running', 'clearInterval(L.tm)']
+    look = '() => { const s = L.wp.ST, i = Math.round((L.wp.endZ() - 5) / s.dz); return [L.ACC.busy, L.pk, s.ra[i]]; }'
+    def turn(n):
+        page.evaluate('() => L.restart()')
+        steps(page, ['L.stock(40, 120); L.ready(); L.$("#bTail").click(); ' + 'L.$("#bTpDn").click(); ' * n + 'L.pick("#rgA", 1.5); L.S.sim = 10; L.run()', SPIN, *cut])
+        return page.evaluate(look)
+    ok, loose = turn(0), turn(2)
+    print('        right', ok, ' loose', loose)
+    if ok[0] or ok[1]: fails.append(f'the default pressure should be quiet: {ok}')
+    if loose[0] or loose[1] < 0.3 or loose[2] < ok[2] + 1: fails.append(f'a loose centre should rattle: {loose}')
+    page.evaluate('() => L.restart()')   # growth of the work presses the centre harder; easing it brings the pressure down
+    steps(page, ['L.stock(20, 200); L.ready(); L.$("#bTail").click(); L.th.TH.dT = 60', 100])
+    a = page.evaluate('() => L.ce.TC.F'); steps(page, ['L.$("#bTpDn").click()', 100]); b = page.evaluate('() => L.ce.TC.F')
+    if not 3000 < a < 5500 or not b < a - 200: fails.append(f'thrust after heating {a:.0f} N, after easing {b:.0f} N')
+    page.evaluate("() => { L.restart(); L.$('#bAcc').click(); }")
+    steps(page, ['L.stock(50, 150); L.ready(); L.$("#bTail").click(); L.pick("#selN", 1120); L.S.sim = 20; L.run()', SPIN] + ['L.$("#bTpUp").click()'] * 6 + ['?!L.S.spindle'])
+    if page.evaluate('() => L.ACC.busy || !L.S.tail'): fails.append('mode off: the spindle should just stop')
+    page.evaluate("() => L.$('#bAcc').click()")
+    return fails
+
+
+def deep_hole(page):
+    """Deep holes: the safe peck gets shorter and the torque higher with depth; the automatic pecking gets through 9 diameters, hand feeding without clearing does not."""
+    fails = []
+    page.evaluate('() => L.restart()')
+    steps(page, ['L.stock(30, 120); L.ready(); L.op("drill"); L.pick("#selDD", 6)'])
+    safe = page.evaluate('() => [6, 18, 30, 60].map(d => L.ts.drillSafe(d) / 6)')
+    if safe[:2] != [3, 3] or not 3 > safe[2] > safe[3] >= 1: fails.append(f'safe peck in diameters: {safe}')
+    steps(page, ['L.pick("#selF", 0.08); L.pick("#rgDp", 54); L.S.sim = 40; L.q = []; L.run()', SPIN,
+                 'L.auto(); L.tm = setInterval(() => { if (L.S.dIn) L.q.push([L.wp.endZ() - L.S.tz, L.ts.drillLoad(L.S.tz)]); }, 5)', '?L.ACC.busy || !L.S.running', 'clearInterval(L.tm)'])
+    q, busy, dep = page.evaluate('() => [L.q, L.ACC.busy, L.ts.holeDepth()]')
+    top = lambda a, b: max((v for d, v in q if a <= d < b), default=0)
+    print('        load at 0-2D, 7-9D:', round(top(0, 12), 2), round(top(42, 56), 2), 'depth', dep)
+    if busy or dep < 54 or not top(42, 56) > top(0, 12) * 1.2 or top(0, 99) >= 1: fails.append(f'automatic deep drilling: busy {busy}, depth {dep}')
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -323,12 +403,16 @@ def mode_off(page):
     return fails
 
 
+CHECKS = {'normal cutting': normal_cut, 'normal parting': normal_part, 'normal spinning': normal_spin, 'long chips': long_chips, 'normal polishing': normal_polish,
+          'slender work': slender_work, 'chatter': chatter, 'senses': senses, 'heat': heat, 'centre': centre, 'deep hole': deep_hole, 'mode off': mode_off}
+
+
 def main():
     args = sys.argv[1:]
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing', 'slender work', 'chatter', 'senses')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'slender work', 'chatter', 'senses', 'mode off']
+    jobs = [a for a in args if a in CASES or a in CHECKS] or [*CASES, *CHECKS]
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -345,7 +429,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else slender_work(page) if name == 'slender work' else chatter(page) if name == 'chatter' else senses(page) if name == 'senses' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = CHECKS[name](page) if name in CHECKS else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()

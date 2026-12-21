@@ -10,6 +10,7 @@ import {spinning} from './cutting.js';
 import {ACC,accidentMode,triggerAccident} from './accident.js';
 import {fjRunout} from './fourjaw.js';
 import {WEAR} from './toolwear.js';
+import {TC} from './centre.js';
 import {fxPuff} from '../render/three/effects.js';
 import {cueTip,msg} from '../ui/notify.js';
 /* ---------- 危險判定（簡化模型）----------
@@ -26,14 +27,15 @@ export function hazTip(k,t,lv='warn'){const n=performance.now();if(n-(HZ.tip[k]|
    懸臂 δ = (F／E)·A，A = ∫₀ᶻ (z−s)²／I ds。
    尾座頂住（夾頭端固定、頂心端 L 簡支）δ = (F／E)·(A − B²／C)，B = ∫₀ᶻ (z−s)(L−s)／I ds，C = ∫₀ᴸ (L−s)²／I ds；
    等直徑時中央約為同一位置懸臂的 0.22 倍，靠近夾頭幫助很小，靠近頂心趨近 0。夾頭與頂心本身的彈性不計。
+   sup：頂心撐得住的比例（太鬆時小於 1，0 = 等於沒頂），amp：頂得太緊時撓度放大的倍數（centre.js）。
    切斷時切槽裡的細頸不算：細頸很短，最後只會斷開、工件落下，不是細長工件被推彎 */
-export function deflect(F,z){
+export function deflect(F,z,sup=TC.sup,amp=TC.amp){
   const q=4,d=ST.dz*q,cut=toolType()==='part'?z-2:z,L=S.tail?endZ():0,end=Math.max(cut,L);let A=0,B=0,C=0;
   for(let i=0;i<ST.n&&i*ST.dz<=end;i+=q){
     const s=i*ST.dz,r=ST.r[i],ri=ST.ri[i];if(r<=0){if(s<=cut)return 0;C=0;break;}   // 已切開：頂心幫不上忙
     const w=(i?d:d/2)/(PI/4*Math.max(0.01,r**4-ri**4)),a=z-s,b=L-s;
     if(s<=cut){A+=a*a*w;B+=a*b*w;}if(s<L)C+=b*b*w;}
-  return F/(MAT[S.mat].E*1000)*Math.max(0,C>0?A-B*B/C:A);
+  return F/(MAT[S.mat].E*1000)*Math.max(0,C>0?(A-sup*B*B/C)*amp:A);
 }
 /* motion.js 每一小步切削前呼叫（後果模式）：記下功率，並檢查工件會不會被推彎。回傳 true = 可以繼續 */
 export function hazardCut(x,z,engage){

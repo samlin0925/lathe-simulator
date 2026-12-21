@@ -5,10 +5,11 @@
 import {MAT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,endZ} from './workpiece.js';
+import {TC} from './centre.js';
 /* ---------- 夾持力（簡化模型）----------
    夾緊程度 S.grip 0～100 %：裝上新料只用手轉緊（30 %），用夾頭扳手每鎖一次 +35 %，100 % = 鎖緊。
    夾持扭矩容量 ∝ 夾緊程度 × 夾持長度 × 半徑；需求扭矩 = 切削力 Fc × (切削半徑 + 伸出力臂)。
-   伸出越長，切削力把工件從夾爪扳歪、拉出的力矩越大；尾座頂心頂住時力臂大幅減少。 */
+   伸出越長，切削力把工件從夾爪扳歪、拉出的力矩越大；尾座頂心頂住時力臂大幅減少（頂太鬆時減少得比較少）。 */
 export const JAW_LEN=25;          // 夾爪夾持長度（mm）
 const GRIP_K=480;                 // 校正係數：Ø50 鎖緊時約 300 N·m
 export const GRIP_HAND=30, GRIP_STEP=35;
@@ -27,7 +28,7 @@ export function workInertia(){
 export function gripCap(){return ST?S.grip/100*GRIP_K*JAW_LEN*ST.R0:0;}
 /* 夾持負載 = 需求 ／ 容量（1 = 剛好抓不住）。Fc 切削力 N、r 切削半徑 mm、z 切削點離夾頭端面 mm */
 export function gripLoad(Fc,r,z){
-  const need=Fc*(Math.max(r,0)+(S.tail?0.05:0.25)*Math.max(z,0)),cap=gripCap();
+  const need=Fc*(Math.max(r,0)+(S.tail?0.25-0.2*TC.sup:0.25)*Math.max(z,0)),cap=gripCap();
   return need<=0?0:cap>0?need/cap:Infinity;
 }
 /* 主軸起動時的慣性扭矩（主軸每秒加速約 1000 rpm）對夾持的負載 */

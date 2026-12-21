@@ -57,7 +57,7 @@ function buildProgram(){
       if(zt<2&&!acc) return `鑽孔深度 ${S.dp} mm（加鑽尖 ${tip.toFixed(1)} mm）超過工件伸出長度，鑽頭會撞到夾頭。`;
       if(S.dp+tip>t.len-2&&!acc) return `Ø${S.dd} 鑽頭的排屑槽長約 ${t.len.toFixed(0)} mm，鑽不到 ${S.dp} mm 深。`;
       if(S.qh-zt>QUILL) return `鑽孔深度超過尾座套筒行程（${QUILL} mm）。`;
-      peckPath(F,RP,e,zt,2*S.dd,S.qh);   // 每次鑽 2D 就退出孔外排屑
+      peckPath(F,RP,e,zt,S.qh);
       info={D:S.dd,a:S.dd/2,len:S.dp+tip};break;}
     case 'ream':{
       const zt=e-S.dp-REAM_LEAD,t=tailTool(),al=reamAllow();   // 鉸孔深度是全徑深度，前端導角再深 REAM_LEAD

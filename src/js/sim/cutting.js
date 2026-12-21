@@ -8,7 +8,7 @@ import {EMERY,EMERY_RA,MAT,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,toolType} from './workpiece.js';
 import {crossMsg,psiDiff} from './thread-dial.js';
-import {REAM_LEAD,reamOut,tailTool} from './tailstock.js';
+import {REAM_LEAD,drillPack,reamOut,tailTool} from './tailstock.js';
 import {wearRaK} from './toolwear.js';
 import {ACC} from './accident.js';
 import {nestRa} from './nest.js';
@@ -16,6 +16,7 @@ import {POST_OFF} from './geometry.js';
 import {FJ} from './fourjaw.js';
 import {deflect} from './hazard.js';
 import {chatMark,chatRa} from './chatter.js';
+import {heatK} from './thermal.js';
 /* ---------- 讓刀：工件被徑向切削力推開，車出來比刀尖位置大 ----------
    徑向力 = FR × 主切削力 = FR·kc·f·a（FR = 0.3 是外徑車刀的概略值），a 是實際切掉的深度 = 名目深度 − δ，
    所以 δ = 名目深度 × k／(1 + k)，k = 單位深度徑向力 × 工件柔度。再走一刀不進刀（空走刀），名目深度只剩上次的 δ，δ 就越來越小。
@@ -25,6 +26,7 @@ function springK(tz){return S.demo||Math.abs(tz-S.tz)<1e-9?0:FR*MAT[S.mat].kc*S.
 const springOf=(k,a)=>a>0&&a<=Math.max(6,ST.R0*0.35)?Math.round(a*k/(1+k)*500)/500:0;   // 更深時是刀刃貼著端面軸向切入，沒有徑向推力
 /* ---------- 刀具與材料交互 ---------- */
 export function applyTool(tx,tz,dry){
+  const X=tx,hk=1/heatK();tx*=hk;   // 工件是熱的：冷卻後的尺寸比刀尖位置小；X 是刀尖位置
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null,def=0;
   const rng=(a,b)=>[Math.max(0,Math.ceil(a/dz-1e-6)),Math.min(n-1,Math.floor(b/dz+1e-6))];
   const T=toolType(),ra=dry?0:raNow(T,tx),cm=dry?0:chatMark();   // cm：這一步留下的振紋深淺
@@ -33,13 +35,13 @@ export function applyTool(tx,tz,dry){
     const nr=Math.max(tx,0);let k=T==='turn'?-1:0;   // k：讓刀係數，要切到材料時才算
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=nr+1e-4) continue;
       const pass=i*dz<S.tz+0.01;   // 刀尖這一步剛走過這一格。走過之後留下的 δ 在刀尖後面，刀刃碰不到，等下一刀才切
-      if(T==='turn'&&!pass&&tx>=st.sx[i]-1e-4) continue;
+      if(T==='turn'&&!pass&&X>=st.sx[i]-1e-4) continue;
       if(k<0) k=springK(tz);
       const thr=nr<=ri[i]+0.05, q=thr?0:springOf(k,r[i]-nr), d=thr?r[i]-ri[i]:r[i]-nr-q; rem+=d*dz;def=Math.max(def,q);
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=nr+q; if(T==='turn')st.sx[i]=tx; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=nr+q; if(T==='turn')st.sx[i]=X; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='profile'){
     const [i0,i1]=rng(tz-0.3,tz+6),ia=Math.max(0,i0-1);   // ia：刀尖前方還沒切到的一格，用來算名目深度
-    const push=Math.abs(tz-S.tz)<1e-9?(tx>=S.tx?held:0):springOf(springK(tz),r[ia]-Math.max(tx,0));   // 橫向退刀：工件還貼著刀，不會多切
+    const push=Math.abs(tz-S.tz)<1e-9?(X>=S.tx?held:0):springOf(springK(tz),r[ia]-Math.max(tx,0));   // 橫向退刀：工件還貼著刀，不會多切
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=i*dz-tz, lim=Math.max(0,tx+(q<0?-q*20:q*1.28))+push;
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
       if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
@@ -56,12 +58,12 @@ export function applyTool(tx,tz,dry){
       if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='center'||T==='drill'){   // 尾座鑽孔：tz 是鑽尖，刀具外形由 tailTool().rad 決定
     const t=tailTool(),[i0,i1]=rng(tz,tz+t.len);
-    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz)*hk; if(rad<=ri[i]+1e-4)continue;
       if(rad>=r[i]-0.3){ rem+=(r[i]-ri[i])*dz; if(!dry){r[i]=0;ri[i]=0;} }
-      else { rem+=(rad-ri[i])*dz; if(!dry){ri[i]=rad;st.cutIn[i]=1;st.rai[i]=T==='center'?3.2:S.walk?12.5:6.3;} } }
+      else { rem+=(rad-ri[i])*dz; if(!dry){ri[i]=rad;st.cutIn[i]=1;st.rai[i]=T==='center'?3.2:S.walk||drillPack(tz)>0.75?12.5:6.3;} } }
   }else if(T==='ream'){   // 鉸刀：只有前端 45° 導角切削，切過後孔徑 = 鉸刀直徑 + over
-    const t=tailTool(),R=t.D/2,[i0,i1]=rng(tz,tz+t.len),q=dry?null:reamOut();
-    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
+    const t=tailTool(),R=t.D/2*hk,[i0,i1]=rng(tz,tz+t.len),q=dry?null:reamOut();
+    for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz)*hk; if(rad<=ri[i]+1e-4)continue;
       if(ri[i]<R-REAM_LEAD-1e-3){crash='鉸刀頂到孔底或實心材料！鉸刀只能切除很少的裕量（直徑 0.1～0.3 mm），不能當鑽頭用。';break;}
       rem+=(rad-ri[i])*dz;
       if(!dry){ const full=rad>=R-1e-6; ri[i]=full?R+q.over/2:rad; st.cutIn[i]=1; st.rai[i]=full?q.ra:6.3; } }

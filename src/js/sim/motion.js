@@ -24,7 +24,9 @@ import {MAT,RT} from '../data/catalog.js';
 import {HZ,eccCut,hazTip,hazardCut} from './hazard.js';
 import {chatterCut} from './chatter.js';
 import {fxPuff,fxSparks} from '../render/three/effects.js';
-import {isTailOp,tailBreak,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
+import {centreCut} from './centre.js';
+import {heatCut} from './thermal.js';
+import {drillK,drillLoad,drillPack,isTailOp,tailBreak,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
 export function blMove(ax,d){const B=blOf(ax),h=S.gap[ax]+d;return {h,mv:clamp(0,h-B,h)};}
 export function blSettle(ax,h,moved){S.gap[ax]=clamp(h-moved,0,blOf(ax));}
@@ -70,6 +72,8 @@ export function moveTool(nx,nz){
       if(S.spindle<0&&!pol)return acc&&!bad?(tail?triggerAccident('drill','反轉鑽孔，鑽頭刃口磨壞、卡死折斷了！'):triggerAccident('rev','主軸反轉還進刀，刀片被工件掀起來了！')):halt('主軸反轉中，右手車刀無法正常切削，已停止進給。','warn');
       if(tail){ if(!S.dIn){const w=tailEnter(); if(w)msg(w,'warn');}
         const c=tailCut(z); if(c){if(!acc||S.op==='ream')return halt(c[0],c[1]);if(tailBreak(z))return triggerAccident('drill',c[0]);hazTip('jam',c[0]);}
+        if(S.op==='drill'&&!S.demo){const q=drillLoad(z);S.cutLoad=Math.max(S.cutLoad,Math.min(1,q));
+          if(!c&&(q>0.8||drillPack(z)>0.8))hazTip('pack','鑽頭聲音變沉、扭矩變大：切屑快塞滿了。請把鑽頭整個退出孔外排屑。');}
         if(acc&&S.op==='drill'&&S.f>0.04*S.dd&&S.running)return triggerAccident('drill',`Ø${S.dd} 鑽頭用 ${S.f.toFixed(2)} mm/rev 進給太大，鑽頭扭斷了！`); }
       const [engage,lim,rad]=engagement(x,z);
       if(engage>lim&&!S.demo){
@@ -77,12 +81,14 @@ export function moveTool(nx,nz){
           return triggerAccident(ACC.broken?'rub':'chip',`一次吃刀約 ${dep.toFixed(1)} mm，太深了！夾頭還抓得住工件，但刀刃承受不住，崩裂了！`);}
         return halt(rad?`吃刀量過大（徑向 ${rad.toFixed(1)} mm、縱向已切入端面 ${engage.toFixed(1)} mm）！車外徑請分多刀車削；車端面時每刀縱向只進 0.5～2 mm，再橫向進給。`:`吃刀量過大（約 ${engage.toFixed(1)} mm）！可能崩刀或工件飛脫，請分多刀車削。`,'danger',Math.min(1,0.6+0.4*(engage/lim-1)));}
       if(!S.demo&&!tail&&lim>0)deepWarn(engage,lim);
+      if(S.tail&&!S.demo)centreCut(cutForce(x,z,engage));
       if(!S.demo){const g=gripCheck(x,z,engage);if(g!==true)return g;}
       if(acc&&!tail){if(S.op==='part'&&S.f>=0.25&&(S.autoFeed||S.running)&&!bad)return triggerAccident('chip',`切斷刀又薄又長，${S.f.toFixed(2)} mm/rev 進給太大，刀身折斷了！`);
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       chatterCut(x,z,engage);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
+      if(!pol&&toolType()!=='knurl')heatCut(res.rem,tail?tailTool().D/4:Math.max(x,0),tail?drillK(z):1);
       if(res.def>0.02&&Math.min(...['bend','chat'].map(k=>performance.now()-(HZ.tip[k]||-9e9)))>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
     }
@@ -135,7 +141,7 @@ function cutForce(x,z,engage){
     case 'bore':{const k=clamp(Math.ceil(z/ST.dz-1e-6),0,ST.n-1);return cut(ST.r[k]>0?x-ST.ri[k]:0,X);}
     case 'thread':{if(!S.halfNut)return cut(2.3*(ST.r[i]-X),X);
       const d=Math.min(ST.r[i]-X,0.6134*S.pitch),p=ST.th[i];return d>p?[m.kc*0.577*(d*d-p*p),X,z]:null;}   // 60° 牙形這一刀切掉的截面積
-    case 'drill':{const d0=2*ST.ri[clamp(Math.floor((z-0.5)/ST.dz),0,ST.n-1)],q=S.dd*S.dd-d0*d0;return q>0?[m.kc*f*q/8,1,0]:null;}
+    case 'drill':{const d0=2*ST.ri[clamp(Math.floor((z-0.5)/ST.dz),0,ST.n-1)],q=S.dd*S.dd-d0*d0;return q>0?[m.kc*f*q/8*drillK(z),1,0]:null;}
   }
   return null;
 }

@@ -7,6 +7,7 @@ import {MAT,RT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,endZ,maxRin,toolType} from './workpiece.js';
 import {HZ,deflect,hazTip} from './hazard.js';
+import {TC,centreRattle} from './centre.js';
 /* ---------- 顫振（簡化模型）----------
    再生顫振的穩定極限（切屑寬度，mm）：b = 2ζ(1 + ζ)／(Kf·G)。
    ζ：阻尼比；Kf：單位切屑面積的徑向力 = 徑向力比 × kc；G：柔度 mm/N = 機台與刀具 G0 + 工件在切削點的撓度（deflect）。
@@ -17,9 +18,9 @@ import {HZ,deflect,hazTip} from './hazard.js';
 export const CHT={q:0,amp:0,t:0};
 const CH_ZETA=0.05,CH_G0=1.5e-5;
 /* tool 刀具種類、z 切削點、Vc 切削速度 m/min；face：橫向車端面，力沿軸向，工件不會被推彎 */
-export function chatLimit(tool,z,Vc,face=false){
+export function chatLimit(tool,z,Vc,face=false,sup=TC.sup){
   const form=tool==='radius'||tool==='part',f=Math.max(S.f,0.02);
-  const G=CH_G0+(face?0:deflect(1,z)),K=(form?0.5:0.3)*MAT[S.mat].kc;   // 成型刀、切斷刀整段刀刃都往徑向推
+  const G=CH_G0+(face?0:deflect(1,z,sup)),K=(form?0.5:0.3)*MAT[S.mat].kc;   // 成型刀、切斷刀整段刀刃都往徑向推
   const kf=form?Math.sqrt(0.08/Math.max(f,0.08)):Math.pow(f/0.2,0.3);   // 成型刀進給太大反而容易振
   return 2*CH_ZETA*(1+CH_ZETA)/(K*G)*(1+20/Math.max(Vc,5))*kf;
 }
@@ -38,7 +39,9 @@ export function chatterCut(x,z,engage){
   const w=S.demo?0:chatWidth(tool,engage);
   if(!w){CHT.q=0;return;}
   CHT.q=w/chatLimit(tool,z,2*PI*Math.max(x,1)*Math.abs(S.rpm)/1000,face);CHT.t=0.15;
+  const loose=face?0:centreRattle();CHT.q=Math.max(CHT.q,loose);
   if(CHT.q<=1)return;
+  if(loose>1){hazTip('loose','頂心太鬆，頂不住切削力：工件在頂心上晃動，表面留下振紋。請把頂心頂緊一點，或減少吃刀量。');return;}
   const now=performance.now(),last=k=>now-(HZ.tip[k]||-9e9);
   if(last('chat')<8000||last('bend')<4000||last('spring')<4000)return;   // 不要一直蓋掉讓刀、推彎的訊息
   hazTip('chat',tool==='radius'||tool==='part'?'振刀（顫振）：刀刃接觸面太寬，發出尖銳聲，表面留下振紋。請降低轉速、縮短工件伸出長度，進給量用 0.05～0.08 mm/rev。'
@@ -54,8 +57,8 @@ export function stepChatter(dt){
   CHT.amp+=(to-CHT.amp)*Math.min(1,dt*(to?5:8));if(CHT.amp<0.005&&!to)CHT.amp=0;
 }
 /* 數據頁的提醒：照目前設定自動車一刀會不會振刀。回傳 [切屑寬度, 極限] */
-export function chatForecast(a,Vc){
+export function chatForecast(a,Vc,sup=1){
   const tool=toolType(),e=endZ();if(e<=0||!ST)return [0,Infinity];
   const pl=Math.min(0.3*ST.L0,25,e-8),z=tool==='radius'||tool==='part'?e-pl:S.tail?Math.max(e*0.6,e-0.6*ST.L0):e;
-  return [chatWidth(tool,tool==='radius'?RT:a),chatLimit(tool,z,Vc,S.op==='face')];
+  return [chatWidth(tool,tool==='radius'?RT:a),chatLimit(tool,z,Vc,S.op==='face',sup)];
 }

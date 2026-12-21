@@ -27,6 +27,8 @@ import {padPoll} from '../input/gamepad.js';
 import {ACC,accidentMode,stepAccident} from '../sim/accident.js';
 import {HZ,stepHazard} from '../sim/hazard.js';
 import {stepChatter} from '../sim/chatter.js';
+import {stepHeat} from '../sim/thermal.js';
+import {stepCentre} from '../sim/centre.js';
 import {stepWhirl} from '../sim/whirl.js';
 import {nestStep} from '../sim/nest.js';
 import {stepCam} from '../render/three/camera.js';
@@ -55,7 +57,7 @@ export function frame(now){
       if(dir<0&&nx<-0.5){moveTool(-0.5,S.tz);S.autoFeed=0;syncManualUI();msg('已到中心，橫向自動進給已脫開。','info');}else if(dir>0&&nx>ST.R0){S.autoFeed=0;syncManualUI();}else moveTool(nx,S.tz);}
   }
   {const ch=wearStep(dt,sdt);if(ch)toolChip(ch);}
-  stepHazard(dt);stepChatter(dt);stepWhirl(dt);nestStep(sdt);
+  stepHazard(dt);stepHeat(sdt);stepCentre(dt,sdt);stepChatter(dt);stepWhirl(dt);nestStep(sdt);
   if(S.hnWait&&!S.running) nutCheck();
   S.cutRate+=(S.remAcc/Math.max(dt,1e-3)-S.cutRate)*Math.min(1,dt*8);S.remAcc=0;S.cutLoad*=Math.exp(-dt*6);   // 吃刀負載：沒在切就很快歸零
   updAudio();

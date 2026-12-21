@@ -8,6 +8,7 @@ import {wake3D} from '../render/three/power.js';
 import {CHT} from '../sim/chatter.js';
 import {WH} from '../sim/whirl.js';
 import {wearRisk} from '../sim/toolwear.js';
+import {TC} from '../sim/centre.js';
 /* ---------- 音效（Web Audio 合成）---------- */
 export const AU={ctx:null,on:true,next:0,cracks:0};
 export function audioStart(){
@@ -46,7 +47,7 @@ export function updAudio(){
   set(AU.bp2.frequency,f0*(0.75+0.5*Math.min(1,r/900))*(1-0.3*ld));set(AU.lfo.frequency,Math.max(3,r/60*1.5));
   set(AU.cg.gain,on?cr*0.55*(1+0.5*ld):0,0.03);
   const c=calc(),hot=c.Vc>c.vrec*1.3||S.op==='part'&&S.f>0.12;
-  set(AU.o3.frequency,f0*1.3+r*0.4);set(AU.tg.gain,on&&cr>0.05&&hot?0.025:0,0.05);
+  set(AU.o3.frequency,f0*1.3+r*0.4);set(AU.tg.gain,on&&(cr>0.05&&hot||r>30&&TC.heat>0.6)?0.025:0,0.05);
   /* 顫振的音高接近工件的自然頻率：越細長越低沉，短而粗時尖銳 */
   const fc=Math.min(2200,Math.max(380,Number.isFinite(WH.front)?WH.front/60:900))*(0.98+0.04*Math.random()),ca=CHT.amp;
   set(AU.o4.frequency,fc,0.03);set(AU.o5.frequency,fc*2.03,0.03);set(AU.bp3.frequency,fc*1.6);set(AU.vg.gain,on&&ca>0.02?0.05+0.2*ca:0,0.05);

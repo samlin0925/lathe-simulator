@@ -2,6 +2,7 @@
  * Direct manipulation: picking, dragging handwheels, clicking levers.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
+import {centreOn} from '../sim/centre.js';
 import * as THREE from 'three';
 import {$} from '../core/dom.js';
 import {PI} from '../core/math.js';
@@ -133,6 +134,7 @@ function clickPart(id,e,uv){
     case 'elec':msg('電氣箱：點上面的旋鈕操作總電源、切削液與工作燈。','info');break;
     case 'tail':popMenu(e,'尾座',[
       {t:S.tail?'活頂心｜退開':'活頂心｜頂上工件',on:S.tail,f:()=>$('#bTail').click()},
+      ...(centreOn()?[{t:'頂心頂緊一點',f:()=>$('#bTpUp').click()},{t:'頂心放鬆一點',f:()=>$('#bTpDn').click()}]:[]),
       {t:'中心鑽｜鑽中心孔',on:S.op==='center',f:()=>setOp('center')},
       {t:'鑽頭｜鑽孔',on:S.op==='drill',f:()=>setOp('drill')},
       {t:'鉸刀｜鉸孔',on:S.op==='ream',f:()=>setOp('ream')}]);break;

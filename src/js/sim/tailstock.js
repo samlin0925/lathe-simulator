@@ -3,10 +3,11 @@
  * chip clearing (pecking), reaming allowance and the size and finish a reamer leaves.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
-import {PI} from '../core/math.js';
+import {PI,clamp} from '../core/math.js';
 import {MAT} from '../data/catalog.js';
 import {S} from './state.js';
 import {ST,endZ} from './workpiece.js';
+import {TH} from './thermal.js';
 /* ---------- 尾座鑽孔 ----------
    中心孔、鑽孔時，S.tz 是鑽尖位置（鑽頭在主軸中心線上，S.tx = 0），往復台停在 S.park。
    S.qh = 套筒縮回時的鑽尖位置；S.tsz = 尾座本體位置。 */
@@ -53,6 +54,7 @@ export function tailOut(){S.dIn=false;S.walk=false;S.dclr=holeDepth();}
 export function tailEnter(){
   S.dIn=true;
   if(S.op==='ream'){const a=2*(S.ralw=reamAllow());
+    if(TH.dT>8&&!S.demo&&!S.lesson)return `工件還溫熱（約 ${Math.round(20+TH.dT)} °C）就鉸孔：冷卻後孔會縮小約 ${(S.rd*MAT[S.mat].al*1e-6*TH.dT).toFixed(3)} mm，精密孔會不合格。請先放涼再鉸。`;
     if(a>0.4)return `鉸削裕量太大（直徑 ${a.toFixed(2)} mm）：鉸刀負荷大，孔會鉸大、孔壁粗糙。底孔應比鉸刀小 0.1～0.3 mm。`;
     if(a<0.08)return `鉸削裕量太小（直徑 ${a.toFixed(2)} mm）：鉸刀只在孔壁上摩擦擠壓，孔壁反而粗糙。`;
     return null;}
@@ -67,18 +69,29 @@ export function tailCut(z){
   if(S.op==='ream')return dep>tailTool().len-2?['鉸刀的刃部已全部進入孔內，不能再深。','warn']:null;
   if(S.op==='center')return dep>CTR_MAX+0.3?['中心鑽鑽太深！錐面已超過本體直徑，中心鑽很細，容易折斷。','danger']:null;
   if(dep>tailTool().len-2)return ['鑽頭的排屑槽已全部進入孔內，不能再鑽深。','warn'];
-  if(dep>S.dclr+3*S.dd)return ['切屑塞住鑽頭的排屑槽！每鑽約 2～3 倍直徑，就要把鑽頭整個退出孔外排屑（啄鑽）。','warn'];
+  if(drillPack(z)>1)return [`切屑塞住鑽頭的排屑槽！現在這個深度每鑽約 ${(0.7*drillSafe(dep)).toFixed(0)} mm，就要把鑽頭整個退出孔外排屑（啄鑽）；孔越深，要退得越勤。`,'warn'];
+  if(drillLoad(z)>=1)return ['鑽頭的扭矩已經到極限，快要扭斷了！請退出孔外排屑，並減少進給量。','danger'];
   return null;
 }
-/* 後果模式：不再只是提醒，刀具真的會斷的深度（中心鑽太深、排屑槽全部埋入、切屑塞滿 4.5 倍直徑） */
+/* 後果模式：不再只是提醒，刀具真的會斷的深度（中心鑽太深、排屑槽全部埋入、扭矩到極限） */
 export function tailBreak(z){
   const dep=endZ()-z;
-  return S.op==='center'?dep>CTR_MAX+0.3:dep>tailTool().len-2||dep>S.dclr+4.5*S.dd;
+  return S.op==='center'?dep>CTR_MAX+0.3:dep>tailTool().len-2||drillLoad(z)>=1;
 }
-/* 啄鑽路徑：每次鑽 step，退出孔外排屑，再快速回到孔底繼續 */
-export function peckPath(F,RP,e,zt,step,home){
+/* ---------- 深孔：排屑越來越難、扭矩越來越大 ----------
+   drillSafe：在深度 dep 時，一次最多鑽幾 mm 切屑就塞滿：3 倍直徑深以內是 3D，再深每多 1D 少 0.35D，最少 1D；切削液幫忙沖出切屑，脆性材料切屑碎、好排。
+   drillPack：排屑槽塞滿的程度（1 = 塞滿）。drillLoad：鑽頭扭矩／會扭斷的扭矩 = 進給量（0.04D 就會斷）× 孔壁摩擦 + 切屑塞住多出來的。都是教學用的概略值。
+   手搖進給沒有固定的進給量，當作 0.015D */
+export function drillSafe(dep,cool=S.coolant){return S.dd*clamp(3-0.35*(dep/S.dd-3),1,3)*(cool?1.2:1)*(MAT[S.mat].curl?1:1.3);}
+export function drillPack(z){if(S.op!=='drill')return 0;const dep=endZ()-z;return Math.max(0,dep-S.dclr)/drillSafe(dep);}
+const drillFr=()=>(S.running?S.f:0.015*S.dd)/(0.04*S.dd);
+export function drillLoad(z,p=drillPack(z),fr=drillFr()){return fr*(1+0.05*Math.max(0,endZ()-z)/S.dd)+0.6*Math.pow(p/1.5,3);}
+/* 扭矩是剛開始鑽時的幾倍 */
+export const drillK=z=>S.op==='drill'?drillLoad(z)/drillFr():1;
+/* 啄鑽路徑：每次鑽到排屑槽約七成滿（最多 2D，越深越短），退出孔外排屑，再快速回到孔底繼續 */
+export function peckPath(F,RP,e,zt,home){
   RP(0,e+3);let z=e;
-  for(;;){const zc=Math.max(zt,z-step);F(0,zc);RP(0,e+3);if(zc<=zt+1e-6)break;RP(0,zc+0.5);z=zc;}
+  for(;;){const zc=Math.max(zt,z-Math.min(2*S.dd,0.7*drillSafe(e-z+2*S.dd,false)));F(0,zc);RP(0,e+3);if(zc<=zt+1e-6)break;RP(0,zc+0.5);z=zc;}
   RP(0,home);
 }
 /* 鉸削裕量（半徑）：鉸刀半徑減去孔口內 1 mm 處的孔半徑；沒有孔時為 NaN */

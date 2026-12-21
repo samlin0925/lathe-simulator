@@ -22,6 +22,7 @@ import {updToolbar} from '../ui/controls.js';
 import {hazReset} from './hazard.js';
 import {WH} from './whirl.js';
 import {nestReset} from './nest.js';
+import {TC} from './centre.js';
 import {chipCoil,clothWrap} from '../render/three/extras.js';
 /* ---------- 後果模式（只呈現機器、工件、刀具的損壞，不做人員受傷畫面；對人的危險寫在事故報告）----------
    on：預設開啟；broken：車刀崩損、dBroken：尾座刀具折斷，換刀前不能切削；dam：機台損壞的部位（要維修才能再用）；
@@ -120,6 +121,16 @@ const REP={
     fix:'棒料鋸短到不伸出主軸後方；一定要伸出時，用支撐架或導料管托住，並用低轉速。夾頭前方的細長工件用尾座頂心頂住。',
     man:'甩彎的棒料會掃過機台後方和旁邊很大的範圍，國外有路過的人被打死的案例。開車前要確認主軸後方沒有人。',d:[2,3,0,3],stock:1,
     cost:'棒料報廢：NT$500；主軸軸承與掛輪箱檢查：約 NT$15,000',ok:'鋸短棒料並重新裝料'},
+  centre:{h:'事故：頂心壓太緊，軸承燒壞',what:'頂心一直用很大的力頂著旋轉的工件，活頂心的軸承過熱冒煙、卡死，頂心尖端和工件的中心孔也磨壞，主軸立即停止。',
+    why:'尾座手輪轉得太緊；或頂上時剛好，切削後工件受熱伸長，越頂越緊，又沒有再調整。轉速越高，發熱越快。',
+    fix:'頂到工件不會晃動就好，不要用力鎖死。粗車幾刀後停車檢查頂心：發燙就放鬆一點再輕輕頂上；用切削液降低工件溫度。用死頂心時要加潤滑油，並用更低的轉速。',
+    man:'頂心和工件端面很燙，不要用手摸。頂心一旦卡死、斷掉，細長的工件會失去支撐甩出來。',d:[2,2,0,2],
+    cost:'活頂心更換：NT$3,000；中心孔要重新修整',ok:'換頂心'},
+  bow:{h:'事故：頂心壓太緊，工件被頂彎',what:'頂心的推力太大，細長工件承受不住，中間往旁邊彎出去，跟著主軸甩動，主軸立即停止。',
+    why:'細長的桿件兩端受壓會突然彎曲（挫曲）。長度變成 2 倍，能承受的推力只剩 1/4；直徑減半，只剩 1/16。工件受熱伸長時，推力還會再增加。',
+    fix:'細長工件輕輕頂住就好，車細之後推力要再減小；車削中多檢查幾次。更細長的工件要用跟刀架或中心架。',
+    man:'彎掉的工件甩動範圍比原來大得多，還可能從頂心脫出，打到靠近的人。',d:[2,3,0,3],stock:1,
+    cost:'工件報廢：NT$500；頂心與主軸軸承檢查',ok:'重新裝料'},
   unbal:{h:'事故：偏心工件高速甩出',what:'工件的重心不在主軸中心，高速旋轉時離心力把夾爪扳鬆，工件從夾頭甩出去，主軸立即停止。',
     why:'離心力和轉速的平方成正比：轉速變成 2 倍，離心力是 4 倍。四爪夾頭沒有找正，或工件形狀不對稱又沒加配重，低速時看起來沒事，高速時就抓不住。',
     fix:'四爪夾頭先用百分表找正；形狀不對稱的工件要加配重，並從最低轉速開始試，機台一震動就停車。',
@@ -176,6 +187,8 @@ export function triggerAccident(type,t,o={}){
     case 'bend':ACC.broken=true;ST.bent=Math.min(0.4,38/endZ())/endZ();shards(tip);fxSparks(tip,25);keep=0.6;camTo([endZ()+330,260,560],[endZ()*0.6,0,0]);break;
     case 'whip':keep=0.6;if(o.rear){WH.bend=1.2;camTo([-1150,420,1450],[-640,-40,40]);}
       else{ST.bent=Math.min(0.5,60/endZ())/endZ();camTo([endZ()+330,260,560],[endZ()*0.6,0,0]);}break;
+    case 'centre':{const e=endZ();S.tail=false;TC.heat=0;fxEmit([e+12,8,2],'dark',2.5,14,0.8);fxSparks([e+8,3,3],30,700);camTo([e+220,220,420],[e+20,0,0]);break;}
+    case 'bow':ST.bent=Math.min(0.5,60/endZ())/endZ();keep=0.6;camTo([endZ()+330,260,560],[endZ()*0.6,0,0]);break;
     case 'unbal':work();chuck();break;
     case 'pinch':ACC.broken=true;shards(tip);fxSparks(tip,40,1000);work();chuck();break;
     case 'caliper':{const c=caliper();fly(c,{v:[160,850,900],w:[6,11,8],own:true});fxSparks([endZ()*0.6,maxR(),6],18,700);chuck();break;}

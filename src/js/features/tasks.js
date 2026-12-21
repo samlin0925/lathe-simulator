@@ -342,3 +342,5 @@ function taskGrade(){
   taskUI();
 }
 export function setTask(t){TASK=t;}
+/* 放涼跳過的時間算進任務用時 */
+export function taskSkip(min){if(TASK)TASK.t0-=min*60000;}

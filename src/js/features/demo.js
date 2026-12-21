@@ -62,8 +62,8 @@ function demoSteps(d){
   if(d.drill){const dr=d.drill,vh=MAT[d.mat].vc.hss*0.9;   // 尾座：中心孔 → 導孔 → 鑽孔（HSS 鑽頭，啄鑽排屑）
     st.push({t:'中心孔：尾座中心鑽在端面鑽出 60° 中心孔，讓鑽頭定心',op:'center',set:()=>({N:spdFor(vh,6.3),f:0.05}),b:k=>{
       const E=getE();k.RP(0,E+3);k.F(0,E-ctrDepth(5));k.RP(0,S.qh);}});
-    for(const D of [dr.pilot,dr.D])st.push({t:D===dr.D?`鑽孔：Ø${D} 鑽頭擴孔到深 ${dr.dep} mm`:`導孔：Ø${D} 鑽頭啄鑽深 ${dr.dep} mm，每鑽 2D 退出排屑`,op:'drill',
-      set:()=>({N:spdFor(vh,D),f:drillFeed(D),dd:D,dp:dr.dep}),b:k=>{const E=getE();peckPath(k.F,k.RP,E,E-dr.dep-drillTip(D),2*D,S.qh);}});}
+    for(const D of [dr.pilot,dr.D])st.push({t:D===dr.D?`鑽孔：Ø${D} 鑽頭擴孔到深 ${dr.dep} mm`:`導孔：Ø${D} 鑽頭啄鑽深 ${dr.dep} mm，分次退出排屑`,op:'drill',
+      set:()=>({N:spdFor(vh,D),f:drillFeed(D),dd:D,dp:dr.dep}),b:k=>{const E=getE();peckPath(k.F,k.RP,E,E-dr.dep-drillTip(D),S.qh);}});}
   if(d.bore){const bo=d.bore;st.push({t:`搪孔：搪孔刀分次擴孔至 Ø${bo.r*2}`,op:'bore',set:()=>({N:spdFor(vc),f:0.15}),b:k=>{
     const E=getE(),zE=E-bo.len,cri=maxRiIn(zE,E)||4;
     k.RP(Math.max(0.6,cri-1),E+12);

@@ -3,17 +3,20 @@
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
 import {$} from '../core/dom.js';
+import {T} from '../i18n/i18n.js';
 import {PI,fmt} from '../core/math.js';
 import {ETA,MAT,MOTOR_KW,OPS,RT,SPEEDS} from '../data/catalog.js';
 import {S} from '../sim/state.js';
 import {ST,endZ,maxR,maxRiIn,maxRin} from '../sim/workpiece.js';
 import {gripLoad,overhangLD,workMass} from '../sim/grip.js';
-import {ctrDepth,drillTip,isTailOp,reamAllow,reamFeed,reamOut,reamVc,tailTool} from '../sim/tailstock.js';
+import {ctrDepth,drillLoad,drillSafe,drillTip,isTailOp,reamAllow,reamFeed,reamOut,reamVc,tailTool} from '../sim/tailstock.js';
 import {WEAR,wearOn,wearRaK} from '../sim/toolwear.js';
 import {ACC} from '../sim/accident.js';
 import {rearRpm,spinRisk} from '../sim/whirl.js';
 import {NEST,nestOn} from '../sim/nest.js';
 import {chatForecast} from '../sim/chatter.js';
+import {TH,heatK} from '../sim/thermal.js';
+import {TC,centreNeed,centreOn,centreSup} from '../sim/centre.js';
 import {chipName,chipTemp,tempers} from '../sim/particles.js';
 import {masterOn} from './notify.js';
 /* ---------- 讀數 ---------- */
@@ -61,7 +64,7 @@ export function updReadouts(){
     if(k==='t'&&S.op==='thread')lab=`加工時間（${c.n} 刀）`;
     const hot=!mst&&((k==='P'&&c.P>MOTOR_KW)||(k==='Vc'&&c.Vc>c.vrec*1.3)||(k==='grip'&&S.grip<100)||(k==='load'&&c.load>80));
     return `<div class="ro${hot?' hot':''}"><div class="k">${lab}</div><div class="v">${fmt(c[k],d)}<span class="u">${u}</span></div></div>`;}).join('');
-  $('#roNote').textContent=`${OPS[S.op].name} · ${MAT[S.mat].name} · 已切削 ${S.cutTime.toFixed(1)} 秒 · 工件 ${workMass().toFixed(2)} kg`;
+  $('#roNote').textContent=T(`${OPS[S.op].name} · ${MAT[S.mat].name} · 已切削 ${S.cutTime.toFixed(1)} 秒 · 工件 ${workMass().toFixed(2)} kg`)+(TH.dT>2&&!mst?T(` · 工件約 ${Math.round(20+TH.dT)} °C`):'');
   // 提醒
   const W=[];
   if(S.op==='polish') W.push(S.pol==='hand'?['d','徒手拿砂布拋光旋轉的工件，手會被捲進去！請把砂布改成裝在夾具上。']:['g','砂布裝在夾具上，手離工件遠遠的。拋光只磨平刀痕，直徑幾乎不變。']);
@@ -73,7 +76,8 @@ export function updReadouts(){
   const ld=overhangLD();
   if(ld>4&&tailNeeded&&!S.tail) W.push(['d',`伸出過長：伸出 ${e.toFixed(0)} mm，約直徑的 ${ld.toFixed(1)} 倍，請用尾座活頂心頂住。`]);
   else if(ld>3&&tailNeeded&&!S.tail) W.push(['w',`伸出長度 ${e.toFixed(0)} mm 超過直徑 3 倍，建議使用尾座活頂心支撐。`]);
-  if(e>0){const [w,lim]=chatForecast(c.a,c.Vc);
+  const cz=e-Math.min(c.len,e)/4,side=['turn','profile','taper'].includes(S.op);
+  if(e>0){const [w,lim]=chatForecast(c.a,c.Vc,side?centreSup(c.Fc,cz):1);
     if(w>lim) W.push(['w',['radius','part'].includes(S.op)?'預估會振刀（顫振）：刀刃接觸面太寬、工件不夠穩。請降低轉速、縮短伸出長度，進給量用 0.05～0.08 mm/rev。':`預估會振刀（顫振）：這個條件下切削深度約 ${lim.toFixed(2)} mm 以下才穩定。請減少切削深度、降低轉速、加大進給量${S.tail?'':'，伸出長時用尾座頂住'}。`]);}
   if(tempers()&&!tl&&!['thread','knurl','polish'].includes(S.op)){const t=chipTemp(c.Vc),n=chipName(t),pale=n==='銀白色';
     W.push(S.toolMat==='hss'&&!pale?['w',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。高速鋼刀切出有顏色的切屑，代表刀尖太熱：請降低轉速或開切削液。`]:n==='灰藍色'?['w',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。溫度太高，刀片磨耗會很快：請降低轉速或開切削液。`]:['g',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。顏色越深代表越熱，切削時可以對照。`]);}
@@ -85,10 +89,19 @@ export function updReadouts(){
   if(c.load>100) W.push(['d',`夾持負載約 ${c.load.toFixed(0)}%：夾爪抓不住這一刀的切削力，工件會鬆脫！請鎖緊夾頭，或減少切削深度、進給量${S.tail?'':'，伸出長時用尾座頂住'}。`]);
   else if(c.load>80) W.push(['w',`夾持負載約 ${c.load.toFixed(0)}%，接近夾持力上限：${S.grip<100?'請鎖緊夾頭，或':''}減少切削深度、進給量。`]);
   if(S.tail&&['face','part','bore'].includes(S.op)) W.push(['d',`${OPS[S.op].name}須先退開尾座。`]);
+  if(centreOn()){const need=side?centreNeed(c.Fc,cz):0,F=(TC.F/1000).toFixed(1);
+    if(TC.heat>0.6) W.push(['d',`頂心發燙（推力約 ${F} kN）：請放鬆頂心，或降低轉速，否則軸承會燒壞。`]);
+    else if(TC.rho>0.4) W.push(['d',`頂心推力約 ${F} kN，細長工件快被頂彎了：請放鬆頂心。`]);
+    else if(TC.F<0.9*need) W.push(['w',`頂心推力約 ${F} kN，這一刀約需要 ${(need/1000).toFixed(1)} kN 才頂得住：請頂緊一點，或減少切削深度。`]);
+    else if(TC.F/5000*S.N/1000>0.6) W.push(['w',`頂心推力約 ${F} kN，用 ${S.N} rpm 轉久了頂心會發燙：請放鬆一點，或降低轉速。`]);
+    else W.push(['g',`頂心推力約 ${F} kN，適中。工件受熱會伸長，粗車幾刀後要再檢查。`]);}
+  {const sh=c.D*(heatK()-1);if(sh>=0.005&&S.op!=='polish') W.push(['w',`工件溫熱，約 ${Math.round(20+TH.dT)} °C：現在量 Ø${c.D.toFixed(0)} 會大約 ${sh.toFixed(3)} mm。精車前先放涼或開切削液。`]);}
   if(S.op==='thread'&&S.N>180) W.push(['w','車螺紋宜用低轉速（約 180 rpm 以下），初學者更應放慢，以免來不及脫開半螺帽。']);
   if(S.op==='radius'&&S.f>0.08) W.push(['w','成型刀整段刀刃同時切削，接觸面寬：進給量建議 0.03～0.08 mm/rev，太大會振刀、表面出現波紋。']);
   if(S.op==='part'&&S.f>0.12) W.push(['w','切斷進給量偏大，建議 0.05～0.12 mm/rev，以免切斷刀斷裂。']);
-  if(S.op==='drill'){const b=Math.round(e/ST.dz);
+  if(S.op==='drill'){const b=Math.round(e/ST.dz),q=S.dp/S.dd,ld2=drillLoad(e-S.dp,0.7,S.f/(0.04*S.dd));
+    if(q>4) W.push(['w',`深孔（直徑的 ${q.toFixed(1)} 倍）：切屑越來越難排出、扭矩越來越大。接近孔底時每鑽約 ${(0.7*drillSafe(S.dp)).toFixed(0)} mm 就要退出排屑，並開切削液。`]);
+    if(ld2>0.9) W.push(['d',`鑽到 ${S.dp} mm 深時，扭矩約是 Ø${S.dd} 鑽頭極限的 ${Math.round(ld2*100)}%：請減少進給量。`]);
     if(S.dd>=14&&!(ST.r[b]>0&&ST.ri[b]>=0.2*S.dd)) W.push(['w',`Ø${S.dd} 鑽頭較大，橫刃阻力大、容易偏擺：建議先用小鑽頭（約 Ø${Math.round(S.dd*0.5)}）鑽導孔再擴孔。`]);
     if(S.f>1.6*0.015*S.dd) W.push(['w',`進給量偏大：Ø${S.dd} 鑽頭建議約 ${(0.015*S.dd).toFixed(2)} mm/rev，太大容易折斷鑽頭。`]);}
   if(S.op==='ream'){const al=reamAllow(),fr=reamFeed(S.rd);
