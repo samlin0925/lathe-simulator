@@ -39,7 +39,7 @@ function buildProgram(){
     case 'profile':
     case 'turn':{
       const len=Math.min(0.6*ST.L0,e-4); if(len<2) return '剩餘長度不足，無法再車外徑。';
-      const zS=e+1,zE=e-len,cr=maxRin(zE,e),tx=cr-S.a;
+      const zS=e+1,zE=e-len,cr=maxRin(zE+ST.dz+1e-3,e),tx=cr-S.a;   // 不含 zE 那一格：它是上一刀留下的肩部，算進去會整刀走在空中
       if(tx<Math.max(1.5,minRiIn(zE,e)+1.5)) return '直徑已太小（或壁厚不足），請減少切削深度或重新裝夾。';
       RP(cr+3,zS);F(tx,zS,fast,false);F(tx,zE);RP(cr+3,zE);RP(cr+3,zS);
       info={D:2*cr,a:S.a,len};break;}

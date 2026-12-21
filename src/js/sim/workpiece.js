@@ -23,10 +23,10 @@ export function newStock(silent){
   const dz=0.25,L=S.L,R=S.D/2,n=Math.round(L/dz)+1;
   ST={dz,n,L0:L,R0:R,r:new Float32Array(n).fill(R),ri:new Float32Array(n),th:new Float32Array(n),
       kn:new Uint8Array(n),cut:new Uint8Array(n),cutIn:new Uint8Array(n),pitch:S.pitch,
-      th2:new Float32Array(n),ph2:0,thPsi:null,thBad:false,ra:new Float32Array(n),rai:new Float32Array(n),sx:new Float32Array(n).fill(1e9)};   // sx：這一格最後一次車削時的刀尖半徑（cutting.js 的讓刀用）；ra／rai：外徑／內孔最後一刀留下的粗糙度（µm），ra 0 = 未車削的黑皮
+      th2:new Float32Array(n),ph2:0,thPsi:null,thBad:false,ra:new Float32Array(n),rai:new Float32Array(n),cm:new Float32Array(n),sx:new Float32Array(n).fill(1e9)};   // cm：振紋深淺 0～1（chatter.js，畫面用）；sx：這一格最後一次車削時的刀尖半徑（cutting.js 的讓刀用）；ra／rai：外徑／內孔最後一刀留下的粗糙度（µm），ra 0 = 未車削的黑皮
   if(TASK) TASK.piece=null;
   if(S.op==='bore') predrill(true);
-  abortProg();S.autoFeed=0;S.halfNut=S.hnWait=false;S.cutTime=0;S.passes=0;S.falling=null;S.chips=[];
+  abortProg();S.autoFeed=0;S.halfNut=S.hnWait=false;S.cutTime=0;S.passes=0;S.falling=null;S.chips=[];S.chipT=20;
   S.grip=(S.demo||TASK)?100:GRIP_HAND;
   if(S.demo||TASK){FJ.on=false;S.rear=0;}whirlReset();nestReset();if(FJ.on)fjLoad();   // 四爪夾頭：新料偏心，要用百分表找正（DEMO 與任務用三爪）   // 新料只用手轉緊，要用扳手鎖緊；DEMO 與任務視為已鎖緊
   homeTool();syncManualUI();ST.dirty=true;recReset();S.dro.x0=0;S.dro.z0=ST.L0;S.dro.inc=false;

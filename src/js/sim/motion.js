@@ -11,7 +11,7 @@ import {stopFeeds} from './programs.js';
 import {spawnChips} from './particles.js';
 import {R3} from '../render/three/machine.js';
 import {dropPiece3D} from '../render/three/workpiece-mesh.js';
-import {log,msg} from '../ui/notify.js';
+import {cueTip,log,msg} from '../ui/notify.js';
 import {playCrash} from '../audio/audio.js';
 import {TASK,taskUI} from '../features/tasks.js';
 import {recCut,recPartOff} from '../features/gallery.js';
@@ -22,6 +22,7 @@ import {wearMark} from './toolwear.js';
 import {fjRunout,fjTrue} from './fourjaw.js';
 import {MAT,RT} from '../data/catalog.js';
 import {HZ,eccCut,hazTip,hazardCut} from './hazard.js';
+import {chatterCut} from './chatter.js';
 import {fxPuff,fxSparks} from '../render/three/effects.js';
 import {isTailOp,tailBreak,tailCut,tailEnter,tailLimit,tailOut,tailTool} from './tailstock.js';
 /* ---------- 背隙：手輪轉動 d（滑台座標）後滑台實際要移動多少 ---------- */
@@ -80,8 +81,9 @@ export function moveTool(nx,nz){
       if(acc&&!tail){if(S.op==='part'&&S.f>=0.25&&(S.autoFeed||S.running)&&!bad)return triggerAccident('chip',`切斷刀又薄又長，${S.f.toFixed(2)} mm/rev 進給太大，刀身折斷了！`);
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
+      chatterCut(x,z,engage);
       const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
-      if(res.def>0.02&&performance.now()-(HZ.tip.bend||-9e9)>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
+      if(res.def>0.02&&Math.min(...['bend','chat'].map(k=>performance.now()-(HZ.tip[k]||-9e9)))>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
     }
     S.tx=x;S.tz=z;
@@ -97,7 +99,7 @@ function deepWarn(engage,lim){
   const q=engage/lim;if(q>S.cutLoad)S.cutLoad=q;
   if(q<=0.75)return;
   const now=performance.now();if(now-deepTip<4000)return;deepTip=now;
-  msg(`吃刀量約 ${engage.toFixed(1)} mm，已到上限的 ${Math.round(q*100)}%：再深就可能崩刀或工件飛脫，剩下的分下一刀車。`,'warn');
+  cueTip('deep',`吃刀量約 ${engage.toFixed(1)} mm，已到上限的 ${Math.round(q*100)}%：再深就可能崩刀或工件飛脫，剩下的分下一刀車。`,'warn');
   rumble(0.2+0.4*q,0.5,140);
 }
 /* 車刀崩刃（toolwear.js 的 wearStep 判定）：一般模式停止進給並標記車刀損壞，後果模式演出崩刀 */
@@ -142,7 +144,7 @@ function cutForce(x,z,engage){
 let gripTip=0;
 function gripCheck(x,z,engage){
   const T=toolType();
-  if((T==='turn'||T==='profile')&&!ST.ldTip&&!S.tail&&S.op!=='face'&&overhangLD()>4){ST.ldTip=true;msg(`伸出過長（伸出 ${endZ().toFixed(0)} mm，約直徑的 ${overhangLD().toFixed(1)} 倍）：請用尾座活頂心頂住工件，否則切削時工件會彎曲、振動，甚至從夾頭被扳出來。`,'warn');}
+  if((T==='turn'||T==='profile')&&!ST.ldTip&&!S.tail&&S.op!=='face'&&overhangLD()>4){ST.ldTip=true;cueTip('ld',`伸出過長（伸出 ${endZ().toFixed(0)} mm，約直徑的 ${overhangLD().toFixed(1)} 倍）：請用尾座活頂心頂住工件，否則切削時工件會彎曲、振動，甚至從夾頭被扳出來。`,'warn');}
   const c=cutForce(x,z,engage);if(!c)return true;
   const ld=gripLoad(...c);
   if(ld>1){
@@ -150,7 +152,7 @@ function gripCheck(x,z,engage){
     if(accidentMode())return triggerAccident(S.grip>=100?'eject':'grip',t);
     return halt(t,'danger',0.8);
   }
-  if(ld>0.8){const now=performance.now();if(now-gripTip>5000){gripTip=now;msg(`夾持負載 ${Math.round(ld*100)}%，快要抓不住工件了：${S.grip<100?'請停車把夾頭鎖緊，':''}或減少吃刀量、進給量。`,'warn');}}
+  if(ld>0.8){const now=performance.now();if(now-gripTip>5000){gripTip=now;cueTip('grip',`夾持負載 ${Math.round(ld*100)}%，快要抓不住工件了：${S.grip<100?'請停車把夾頭鎖緊，':''}或減少吃刀量、進給量。`,'warn');}}
   return true;
 }
 /* 本步的吃刀量與上限 [mm, mm]。外徑車刀分三種情形：
@@ -184,7 +186,7 @@ function detachCheck(){
   let s=gap;while(s<ST.n&&r[s]<=0)s++;
   const piece={z0:s*ST.dz,r:Array.from(r.slice(s)),ri:Array.from(ST.ri.slice(s)),th:Array.from(ST.th.slice(s)),th2:Array.from(ST.th2.slice(s)),cutIn:Array.from(ST.cutIn.slice(s)),kn:Array.from(ST.kn.slice(s)),cut:Array.from(ST.cut.slice(s)),
     ra:Array.from(ST.ra.slice(s)),rai:Array.from(ST.rai.slice(s)),pitch:ST.pitch,thBad:ST.thBad,t:0};
-  for(let i=s;i<ST.n;i++){r[i]=0;ST.ri[i]=0;ST.th[i]=0;ST.th2[i]=0;ST.kn[i]=0;ST.ra[i]=0;ST.rai[i]=0;}
+  for(let i=s;i<ST.n;i++){r[i]=0;ST.ri[i]=0;ST.th[i]=0;ST.th2[i]=0;ST.kn[i]=0;ST.ra[i]=0;ST.rai[i]=0;ST.cm[i]=0;}
   S.falling=piece;if(R3)dropPiece3D(piece);recPartOff(piece);
   if(TASK){TASK.piece=piece;taskUI();}
   let e=0;for(let i=0;i<piece.r.length;i++) if(piece.r[i]>0) e=i;

@@ -125,6 +125,10 @@ export function drawWork(ctx,T){
     const o=(S.angle*R0*0.5)%2.4;ctx.beginPath();
     for(let z=a*dz-2*R0;z<b*dz+2*R0;z+=2.4){ctx.moveTo(z+o,-R0);ctx.lineTo(z+o+2*R0,R0);ctx.moveTo(z-o,R0);ctx.lineTo(z-o+2*R0,-R0);}
     ctx.stroke();ctx.restore();}
+  // 振紋：斜斜的深淺條紋
+  for(const [a,b] of runs(st.cm,i=>st.cm[i]>0.05&&st.r[i]>0)){
+    ctx.strokeStyle=`rgba(30,35,40,${(0.45*st.cm[a]).toFixed(2)})`;ctx.lineWidth=px(1.3);ctx.save();ctx.beginPath();ctx.rect(a*dz,-R0,(b-a+1)*dz,2*R0);ctx.clip();
+    const o=((ph*3%1)+1)%1*3;ctx.beginPath();for(let z=a*dz-R0-o;z<b*dz+3;z+=3){ctx.moveTo(z,-R0);ctx.lineTo(z+R0*0.6,R0);}ctx.stroke();ctx.restore();}
   // 螺紋陰影
   ctx.strokeStyle='rgba(30,35,40,.35)';ctx.lineWidth=px(.9);
   for(const [a,b] of runs(st.th,i=>st.th[i]>0.05&&st.r[i]>0)){
@@ -152,7 +156,7 @@ export function drawFalling(ctx,T){
 export function drawChips(ctx,T){
   const px=T.px;
   for(const c of S.chips){const a=1-c.life/c.max;ctx.globalAlpha=Math.max(0,a);
-    const col=c.hot?'#5b5fa8':MAT[S.mat].chip;
+    const col=c.col;
     if(c.curl){ctx.strokeStyle=col;ctx.lineWidth=px(1.6);ctx.beginPath();ctx.arc(c.z,c.y,c.s,c.rot,c.rot+4.2);ctx.stroke();}
     else{ctx.fillStyle=col;ctx.fillRect(c.z,c.y,c.s*0.6,c.s*0.6);} }
   ctx.globalAlpha=1;

@@ -15,6 +15,7 @@ import {nestRa} from './nest.js';
 import {POST_OFF} from './geometry.js';
 import {FJ} from './fourjaw.js';
 import {deflect} from './hazard.js';
+import {chatMark,chatRa} from './chatter.js';
 /* ---------- 讓刀：工件被徑向切削力推開，車出來比刀尖位置大 ----------
    徑向力 = FR × 主切削力 = FR·kc·f·a（FR = 0.3 是外徑車刀的概略值），a 是實際切掉的深度 = 名目深度 − δ，
    所以 δ = 名目深度 × k／(1 + k)，k = 單位深度徑向力 × 工件柔度。再走一刀不進刀（空走刀），名目深度只剩上次的 δ，δ 就越來越小。
@@ -26,7 +27,7 @@ const springOf=(k,a)=>a>0&&a<=Math.max(6,ST.R0*0.35)?Math.round(a*k/(1+k)*500)/5
 export function applyTool(tx,tz,dry){
   const st=ST,dz=st.dz,n=st.n,r=st.r,ri=st.ri;let rem=0,crash=null,def=0;
   const rng=(a,b)=>[Math.max(0,Math.ceil(a/dz-1e-6)),Math.min(n-1,Math.floor(b/dz+1e-6))];
-  const T=toolType(),ra=dry?0:raNow(T,tx);
+  const T=toolType(),ra=dry?0:raNow(T,tx),cm=dry?0:chatMark();   // cm：這一步留下的振紋深淺
   if(T==='turn'||T==='part'){
     const [i0,i1]=T==='turn'?rng(tz+0.01,tz+12):rng(tz-1.5,tz+1.5);
     const nr=Math.max(tx,0);let k=T==='turn'?-1:0;   // k：讓刀係數，要切到材料時才算
@@ -35,24 +36,24 @@ export function applyTool(tx,tz,dry){
       if(T==='turn'&&!pass&&tx>=st.sx[i]-1e-4) continue;
       if(k<0) k=springK(tz);
       const thr=nr<=ri[i]+0.05, q=thr?0:springOf(k,r[i]-nr), d=thr?r[i]-ri[i]:r[i]-nr-q; rem+=d*dz;def=Math.max(def,q);
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=nr+q; if(T==='turn')st.sx[i]=tx; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=nr+q; if(T==='turn')st.sx[i]=tx; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='profile'){
     const [i0,i1]=rng(tz-0.3,tz+6),ia=Math.max(0,i0-1);   // ia：刀尖前方還沒切到的一格，用來算名目深度
     const push=Math.abs(tz-S.tz)<1e-9?(tx>=S.tx?held:0):springOf(springK(tz),r[ia]-Math.max(tx,0));   // 橫向退刀：工件還貼著刀，不會多切
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=i*dz-tz, lim=Math.max(0,tx+(q<0?-q*20:q*1.28))+push;
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
     if(!dry)held=push;def=rem>0?push:0;
   }else if(T==='radius'){   // R 成型刀：刀刃是半徑 RT 的半圓，圓心在 (tz, tx + RT)，刀寬以外不切
     const [i0,i1]=rng(tz-RT,tz+RT);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const q=Math.min(RT,Math.abs(i*dz-tz)),lim=Math.max(0,tx+RT-Math.sqrt(RT*RT-q*q));
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='chamfer'){   // 90° V 刀：刀尖兩側各 45°
     const [i0,i1]=rng(tz-6,tz+6);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const lim=Math.max(0,tx+Math.abs(i*dz-tz));
       if(r[i]<=lim+1e-4) continue; const thr=lim<=ri[i]+0.05, d=thr?r[i]-ri[i]:r[i]-lim; rem+=d*dz;
-      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
+      if(!dry){ if(thr){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=Math.max(0,st.th[i]-d); st.th2[i]=Math.max(0,st.th2[i]-d); st.kn[i]=0; } }
   }else if(T==='center'||T==='drill'){   // 尾座鑽孔：tz 是鑽尖，刀具外形由 tailTool().rad 決定
     const t=tailTool(),[i0,i1]=rng(tz,tz+t.len);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const rad=t.rad(i*dz-tz); if(rad<=ri[i]+1e-4)continue;
@@ -80,12 +81,12 @@ export function applyTool(tx,tz,dry){
           if(!st.thBad){st.thBad=true;crossMsg();}} } }
     }else{ const [i0,i1]=rng(tz-4,tz+4);
       for(let i=i0;i<=i1;i++){ if(r[i]<=0)continue; const lim=Math.max(0,tx+1.732*Math.abs(i*dz-tz));
-        if(r[i]>lim+1e-4){ rem+=(r[i]-lim)*dz; if(!dry){ if(lim<=ri[i]+0.05){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra; st.th[i]=0; st.th2[i]=0;} } } }
+        if(r[i]>lim+1e-4){ rem+=(r[i]-lim)*dz; if(!dry){ if(lim<=ri[i]+0.05){r[i]=0;ri[i]=0;} else r[i]=lim; st.cut[i]=1; st.ra[i]=ra;st.cm[i]=cm; st.th[i]=0; st.th2[i]=0;} } } }
   }else if(T==='polish'){   // 砂布：刀痕逐漸磨平，走過一次約剩三成；直徑只磨掉不到 0.01 mm
     const [i0,i1]=rng(tz-EMERY,tz+EMERY);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=tx+1e-4)continue;
       if(r[i]-tx>1){crash='砂布頂到肩部或壓得太緊！請退開一點。';break;}
-      rem+=1e-3*dz; if(!dry){ r[i]=Math.max(tx,r[i]-1e-5); st.ra[i]=Math.max(EMERY_RA,(st.ra[i]||6.3)*0.997); st.cut[i]=1; } }
+      rem+=1e-3*dz; if(!dry){ r[i]=Math.max(tx,r[i]-1e-5); st.ra[i]=Math.max(EMERY_RA,(st.ra[i]||6.3)*0.997); st.cm[i]*=0.997; st.cut[i]=1; } }
   }else if(T==='knurl'){
     const [i0,i1]=rng(tz-5,tz+5);
     for(let i=i0;i<=i1;i++){ if(r[i]<=0||r[i]<=tx+1e-4)continue; const d=r[i]-tx;
@@ -94,10 +95,10 @@ export function applyTool(tx,tz,dry){
   }
   return {rem,crash,def};
 }
-/* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍（純銅較黏，1.8 倍）；車刀磨耗超過 60 % 時再乘上 wearRaK() */
+/* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍（純銅較黏，1.8 倍）；車刀磨耗超過 60 % 時再乘上 wearRaK()；振刀時再加上 chatRa() */
 function raNow(T,tx){
   const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:T==='radius'?RT:S.nose;
-  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK()*nestRa()*(ACC.broken?4:1);
+  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return (ra*wearRaK()+chatRa())*nestRa()*(ACC.broken?4:1);
 }
 /* 刀座（寬 60 mm，前緣離中心線 tx + 42）會碰到夾頭的最小刀尖位置 z；碰不到時為 -Infinity。
    夾頭本體半徑 82、端面在 z = -14；夾爪是階梯形，尺寸同 machine.js 的 rebuildJaws */

@@ -7,6 +7,7 @@ import {EMERY,MAT} from '../../data/catalog.js';
 import {S} from '../../sim/state.js';
 import {ST,endZ} from '../../sim/workpiece.js';
 import {WH} from '../../sim/whirl.js';
+import {CHT} from '../../sim/chatter.js';
 import {NEST,nestOn} from '../../sim/nest.js';
 import {PI} from '../../core/math.js';
 import {GFX} from './quality.js';
@@ -81,5 +82,5 @@ export function clothWrap(R,x){
 /* workpiece-mesh.js 的 sync3D 每次重畫前呼叫 */
 export function syncExtras(){
   syncBar();syncNest();
-  R3.G.position.y=WH.vib>0.05?(Math.random()-0.5)*4*WH.vib:0;   // 機台震動
+  const vib=Math.max(WH.vib,CHT.amp*0.2);R3.G.position.y=vib>0.05?(Math.random()-0.5)*4*vib:0;   // 機台震動（甩動、偏心、顫振）
 }

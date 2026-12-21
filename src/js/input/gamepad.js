@@ -5,6 +5,7 @@
 import {S} from '../sim/state.js';
 import {toolType} from '../sim/workpiece.js';
 import {isTailOp} from '../sim/tailstock.js';
+import {CHT} from '../sim/chatter.js';
 import {startPause} from '../sim/programs.js';
 import {log,msg} from '../ui/notify.js';
 import {estop,jog,jogC,measure,updToolbar} from '../ui/controls.js';
@@ -85,7 +86,7 @@ export function padPoll(dt){
   /* 切削中依切削量輕震（weak 0.05～0.4） */
   const now=performance.now();
   if(HAP.on&&S.cutRate>0.3&&now>=PAD.cutAt&&now>HAP.busy){PAD.cutAt=now+100;
-    const cr=Math.min(1,Math.sqrt(S.cutRate/25));rumble(0,0.05+0.35*cr,120);}
+    const cr=Math.min(1,Math.sqrt(S.cutRate/25));rumble(0.6*CHT.amp,Math.max(0.05+0.35*cr,0.9*CHT.amp),120);}   // 顫振：兩顆馬達一起震
 }
 addEventListener('gamepadconnected',e=>{if(PAD.idx==null)padUse(e.gamepad);});
 addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===PAD.idx){PAD.idx=HAP.pad=null;msg('遊戲手把已中斷連線。','info');}});

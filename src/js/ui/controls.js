@@ -18,7 +18,7 @@ import {R3,applyPaint} from '../render/three/machine.js';
 import {setCam} from '../render/three/camera.js';
 import {HW,hidePop,setAutoFeed,setHalfNut,setHwFine} from '../input/pointer.js';
 import {moveRenderer} from './labels.js';
-import {log,msg,resetLog,updNext} from './notify.js';
+import {MASTER,log,msg,resetLog,setMaster,updNext} from './notify.js';
 import {droKey} from './dro.js';
 import {AU,audioStart,clunk} from '../audio/audio.js';
 import {closeModal,confirmBox,openModal,openStock,restartAll} from './dialogs.js';
@@ -181,6 +181,8 @@ export function bind(){
     repairTool(true);updReadouts();msg('已換上新刀片，刀況歸零。','ok');};
   $('#bAcc').classList.toggle('on',ACC.on);$('#bAcc').onclick=()=>{setAccident(!ACC.on);$('#bAcc').classList.toggle('on',ACC.on);
     msg(ACC.on?'後果模式已開啟：危險操作不會被擋下，會用 3D 演出機台、工件或刀具的損壞（教學課程中不會發生）。':'後果模式已關閉：安全連鎖會擋下錯誤操作。',ACC.on?'warn':'info');};
+  $('#bMaster').classList.toggle('on',MASTER.on);$('#bMaster').onclick=()=>{setMaster(!MASTER.on);$('#bMaster').classList.toggle('on',MASTER.on);updReadouts();
+    msg(MASTER.on?(AU.on?'師傅模式已開啟：切削中不再提醒，溫度與磨耗也不顯示，請靠眼睛和耳朵判斷。':'師傅模式已開啟，但音效關著：顫振和崩刃前兆主要靠聽，請打開「音效」。'):'師傅模式已關閉：恢復溫度、磨耗與切削中的提醒。',MASTER.on&&!AU.on?'warn':'info');};
   $('#bHap').classList.toggle('on',HAP.on);$('#bHap').onclick=()=>{setHaptics(!HAP.on);$('#bHap').classList.toggle('on',HAP.on);if(HAP.on)rumble(0.3,0.3,120);};
   $('#bLowGfx').classList.toggle('on',GFX.low);$('#bLowGfx').onclick=()=>{setLowGfx(!GFX.low);$('#bLowGfx').classList.toggle('on',GFX.low);
     msg(GFX.low?'低畫質（省電）已開啟：降低解析度、關閉陰影、每秒最多 30 格。邊緣鋸齒要重新整理頁面後才會改變。':'低畫質已關閉，恢復標準畫質。邊緣平滑（反鋸齒）要重新整理頁面後才會恢復。','info');};

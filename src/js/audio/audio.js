@@ -5,8 +5,11 @@
 import {S} from '../sim/state.js';
 import {calc} from '../ui/readouts.js';
 import {wake3D} from '../render/three/power.js';
+import {CHT} from '../sim/chatter.js';
+import {WH} from '../sim/whirl.js';
+import {wearRisk} from '../sim/toolwear.js';
 /* ---------- 音效（Web Audio 合成）---------- */
-export const AU={ctx:null,on:true};
+export const AU={ctx:null,on:true,next:0,cracks:0};
 export function audioStart(){
   if(AU.ctx||!AU.on)return;
   try{
@@ -23,7 +26,11 @@ export function audioStart(){
     const lfo=C.createOscillator();lfo.frequency.value=8;const lg=C.createGain();lg.gain.value=0.35;lfo.connect(lg);lg.connect(am.gain);lfo.start();
     const o3=C.createOscillator();o3.type='triangle';o3.frequency.value=3100;const tg=gain();o3.connect(tg);o3.start();
     const hp=flt('highpass',3500),hg=gain();noise().connect(hp);hp.connect(hg);
-    Object.assign(AU,{o1,o2,lp,mg,bp1,wg,bp2,cg,lfo,o3,tg,hg});
+    /* 顫振的尖銳聲：鋸齒波加一個略微走音的方波，經過帶通，再用快速的起伏讓它刺耳 */
+    const o4=C.createOscillator();o4.type='sawtooth';const o5=C.createOscillator();o5.type='square';const bp3=flt('bandpass',900,2.5),am2=C.createGain(),vg=gain();
+    o4.connect(bp3);o5.connect(bp3);bp3.connect(am2);am2.connect(vg);o4.start();o5.start();
+    const lfo2=C.createOscillator();lfo2.frequency.value=31;const lg2=C.createGain();lg2.gain.value=0.45;lfo2.connect(lg2);lg2.connect(am2.gain);lfo2.start();
+    Object.assign(AU,{o4,o5,bp3,vg,o1,o2,lp,mg,bp1,wg,bp2,cg,lfo,o3,tg,hg});
   }catch(e){AU.ctx=null;}
 }
 document.addEventListener('visibilitychange',()=>{if(AU.ctx){if(document.hidden)AU.ctx.suspend();else AU.ctx.resume();}wake3D();});
@@ -40,7 +47,17 @@ export function updAudio(){
   set(AU.cg.gain,on?cr*0.55*(1+0.5*ld):0,0.03);
   const c=calc(),hot=c.Vc>c.vrec*1.3||S.op==='part'&&S.f>0.12;
   set(AU.o3.frequency,f0*1.3+r*0.4);set(AU.tg.gain,on&&cr>0.05&&hot?0.025:0,0.05);
+  /* 顫振的音高接近工件的自然頻率：越細長越低沉，短而粗時尖銳 */
+  const fc=Math.min(2200,Math.max(380,Number.isFinite(WH.front)?WH.front/60:900))*(0.98+0.04*Math.random()),ca=CHT.amp;
+  set(AU.o4.frequency,fc,0.03);set(AU.o5.frequency,fc*2.03,0.03);set(AU.bp3.frequency,fc*1.6);set(AU.vg.gain,on&&ca>0.02?0.05+0.2*ca:0,0.05);
+  const rk=on?wearRisk():0;if(rk>0&&t>AU.next){AU.next=t+(0.5-0.4*rk)*(0.4+1.2*Math.random());crackle(rk);}
   set(AU.hg.gain,on&&S.coolant&&S.power&&!S.estop?0.02:0,0.25);
+}
+/* 崩刃前的爆裂聲：很短的「啪」，越接近崩刃越密、越大聲 */
+function crackle(k){
+  const C=AU.ctx,t=C.currentTime,s=C.createBufferSource(),b=C.createBiquadFilter(),g=C.createGain(),d=0.02+0.03*Math.random();AU.cracks++;
+  s.buffer=AU.nb;s.playbackRate.value=1+Math.random();b.type='bandpass';b.frequency.value=2200+2600*Math.random();b.Q.value=1.2;
+  g.gain.setValueAtTime(0.35+0.55*k,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(b);b.connect(g);g.connect(AU.master);s.start(t,Math.random());s.stop(t+d+0.01);
 }
 export function clunk(){if(!AU.ctx||!AU.on)return;const C=AU.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.type='square';o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+0.1);g.gain.setValueAtTime(0.12,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.14);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.15);}
 export function beep(){if(!AU.ctx||!AU.on)return;const C=AU.ctx,t=C.currentTime,o=C.createOscillator(),g=C.createGain();o.frequency.value=2600;g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.07);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+0.08);}

@@ -13,6 +13,9 @@ import {WEAR,wearOn,wearRaK} from '../sim/toolwear.js';
 import {ACC} from '../sim/accident.js';
 import {rearRpm,spinRisk} from '../sim/whirl.js';
 import {NEST,nestOn} from '../sim/nest.js';
+import {chatForecast} from '../sim/chatter.js';
+import {chipName,chipTemp,tempers} from '../sim/particles.js';
+import {masterOn} from './notify.js';
 /* ---------- 讀數 ---------- */
 export function calc(){
   const m=MAT[S.mat],N=S.N,e=endZ();let R=maxR()||S.D/2,D=2*R,a=S.a,f=S.f,len,n=1;
@@ -51,12 +54,12 @@ const RO=[
   ['Vc','切削速度 V','m/min',1],['f','進給量 f','mm/rev',2],['a','切削深度 a','mm',2],['mrr','材料移除率','cm³/min',1],
   ['P','所需馬達功率','kW',2],['Fc','主切削力 Fc','N',0],['Ra','理論粗糙度 Ra','µm',2],['t','預估加工時間','秒',1],['grip','夾緊程度','%',0],['load','夾持負載','%',0]];
 export function updReadouts(){
-  const c=calc(),tl=isTailOp(),e=endZ();
+  const c=calc(),tl=isTailOp(),e=endZ(),mst=masterOn();
   $('#readouts').innerHTML=RO.map(([k,n,u,d])=>{
     let lab=n;if(k==='f'&&S.op==='thread')lab='螺距 P';if(k==='a'&&S.op==='thread')lab='螺紋深度 h';if(k==='a'&&S.op==='part')lab='切斷刀寬';
     if(k==='a'&&tl)lab=S.op==='ream'?'鉸削裕量（半徑）':'切削深度 D/2';if(k==='a'&&S.op==='chamfer')lab='倒角 C';if(k==='a'&&S.op==='radius')lab='圓弧半徑 R';
     if(k==='t'&&S.op==='thread')lab=`加工時間（${c.n} 刀）`;
-    const hot=(k==='P'&&c.P>MOTOR_KW)||(k==='Vc'&&c.Vc>c.vrec*1.3)||(k==='grip'&&S.grip<100)||(k==='load'&&c.load>80);
+    const hot=!mst&&((k==='P'&&c.P>MOTOR_KW)||(k==='Vc'&&c.Vc>c.vrec*1.3)||(k==='grip'&&S.grip<100)||(k==='load'&&c.load>80));
     return `<div class="ro${hot?' hot':''}"><div class="k">${lab}</div><div class="v">${fmt(c[k],d)}<span class="u">${u}</span></div></div>`;}).join('');
   $('#roNote').textContent=`${OPS[S.op].name} · ${MAT[S.mat].name} · 已切削 ${S.cutTime.toFixed(1)} 秒 · 工件 ${workMass().toFixed(2)} kg`;
   // 提醒
@@ -70,6 +73,10 @@ export function updReadouts(){
   const ld=overhangLD();
   if(ld>4&&tailNeeded&&!S.tail) W.push(['d',`伸出過長：伸出 ${e.toFixed(0)} mm，約直徑的 ${ld.toFixed(1)} 倍，請用尾座活頂心頂住。`]);
   else if(ld>3&&tailNeeded&&!S.tail) W.push(['w',`伸出長度 ${e.toFixed(0)} mm 超過直徑 3 倍，建議使用尾座活頂心支撐。`]);
+  if(e>0){const [w,lim]=chatForecast(c.a,c.Vc);
+    if(w>lim) W.push(['w',['radius','part'].includes(S.op)?'預估會振刀（顫振）：刀刃接觸面太寬、工件不夠穩。請降低轉速、縮短伸出長度，進給量用 0.05～0.08 mm/rev。':`預估會振刀（顫振）：這個條件下切削深度約 ${lim.toFixed(2)} mm 以下才穩定。請減少切削深度、降低轉速、加大進給量${S.tail?'':'，伸出長時用尾座頂住'}。`]);}
+  if(tempers()&&!tl&&!['thread','knurl','polish'].includes(S.op)){const t=chipTemp(c.Vc),n=chipName(t),pale=n==='銀白色';
+    W.push(S.toolMat==='hss'&&!pale?['w',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。高速鋼刀切出有顏色的切屑，代表刀尖太熱：請降低轉速或開切削液。`]:n==='灰藍色'?['w',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。溫度太高，刀片磨耗會很快：請降低轉速或開切削液。`]:['g',`預估切屑：${n}，約 ${Math.round(t/10)*10} °C。顏色越深代表越熱，切削時可以對照。`]);}
   if(nestOn()) W.push(['d',`長切屑纏在刀座旁，約 ${Math.round(NEST.len)} m：退刀、停主軸，再用鉤子清掉（機台頁「用鉤子清長切屑」，或點 3D 畫面上的切屑）。`]);
   {const risk=spinRisk(S.N);
     if(risk) W.push(['d',risk]);
@@ -103,6 +110,7 @@ export function updReadouts(){
   if(MAT[S.mat].bue&&c.Vc<c.vrec*0.6&&!tl) W.push(['w','純銅很黏，轉速偏低時積屑刃特別嚴重、表面拉毛：轉速依建議值選，並加切削油。']);
   if(S.mat==='fc250'&&S.coolant) W.push(['w','鑄鐵一般採乾切削，切削液會與鑄鐵粉混成泥狀。']);
   updWear();
+  if(mst){W.length=0;W.push(['g','師傅模式：提醒已隱藏。看切屑顏色、刀尖和工件表面，聽切削聲來判斷；主軸停下來後，操作紀錄會列出剛才的徵兆。']);}
   $('#warns').innerHTML=W.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
   // 轉速提示
   const m=MAT[S.mat],vr=c.vrec,Nr=1000*vr/(PI*c.D);let best=SPEEDS[0];for(const s of SPEEDS) if(s<=Nr*1.05) best=s;
@@ -110,9 +118,9 @@ export function updReadouts(){
 }
 /* 刀況條：溫度、磨耗（0～100 %）；尾座刀具與壓花輪不計 */
 function updWear(){
-  const on=wearOn(),bar=(id,v,w,d)=>{const el=$(id);el.style.width=Math.min(100,v*100).toFixed(0)+'%';el.className=v>=d?'d':v>=w?'w':'';};
+  const mst=masterOn(),on=wearOn()&&!mst,bar=(id,v,w,d)=>{const el=$(id);el.style.width=Math.min(100,v*100).toFixed(0)+'%';el.className=v>=d?'d':v>=w?'w':'';};
   $('#tcond').classList.toggle('off',!on);
   bar('#wHeat',on?WEAR.heat:0,0.7,0.85);bar('#wWear',on?WEAR.wear:0,0.4,0.6);
-  $('#wHeatV').textContent=on?Math.round(WEAR.heat*100)+'%':'—';$('#wWearV').textContent=on?(ACC.broken?'崩刃':Math.round(WEAR.wear*100)+'%'):'—';
-  $('#wNote').textContent=!on?'尾座的鑽頭、鉸刀、壓花輪與砂布不計刀況。':S.demo?'DEMO 不累積磨耗。':`${S.toolMat==='carb'?'碳化物刀片耐熱，':'高速鋼刀怕熱，'}轉速過高、沒開切削液、吃刀太重會讓刀尖過熱崩刃；磨耗超過 60% 表面變粗，換刀片後歸零。`;
+  $('#wHeatV').textContent=on?Math.round(WEAR.heat*100)+'%':'—';$('#wWearV').textContent=ACC.broken&&wearOn()?'崩刃':on?Math.round(WEAR.wear*100)+'%':'—';
+  $('#wNote').textContent=mst?'師傅模式：溫度與磨耗不顯示。切屑變成灰藍色（高速鋼刀只要切屑有顏色就太熱）、刀尖發紅、表面變粗，或聽到斷續的爆裂聲，就是該退刀檢查的時候。':!on?'尾座的鑽頭、鉸刀、壓花輪與砂布不計刀況。':S.demo?'DEMO 不累積磨耗。':`${S.toolMat==='carb'?'碳化物刀片耐熱，':'高速鋼刀怕熱，'}轉速過高、沒開切削液、吃刀太重會讓刀尖過熱崩刃；磨耗超過 60% 表面變粗，換刀片後歸零。`;
 }

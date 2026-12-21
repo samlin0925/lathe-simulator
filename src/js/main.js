@@ -22,6 +22,7 @@ import './sim/grip.js';
 import './sim/motion.js';
 import './sim/accident.js';
 import './sim/hazard.js';
+import './sim/chatter.js';
 import './sim/whirl.js';
 import './sim/nest.js';
 import './sim/programs.js';

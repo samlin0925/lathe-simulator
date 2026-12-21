@@ -247,9 +247,10 @@ export function init3D(){
   setIA(hoseG,'nozzle','切削液噴嘴','點一下 開／關 切削液');
   /* 切屑、切削液粒子 */
   const curlG=new THREE.TorusGeometry(2.4,0.45,4,12,4.4),bitG=new THREE.BoxGeometry(1.4,0.7,1.4);
-  const chipMat=std('#9aa0a6',0.9,0.35);
-  const chipsC=new THREE.InstancedMesh(curlG,chipMat,900);chipsC.count=0;chipsC.castShadow=true;scene.add(chipsC);
-  const chipsB=new THREE.InstancedMesh(bitG,chipMat,900);chipsB.count=0;scene.add(chipsB);
+  const chipMat=std('#9aa0a6',0.9,0.35),chipIM=std('#ffffff',0.35,0.45);   // chipIM：飛出的切屑，每一片有自己的顏色
+  const chipsC=new THREE.InstancedMesh(curlG,chipIM,900);chipsC.count=0;chipsC.castShadow=true;scene.add(chipsC);
+  const chipsB=new THREE.InstancedMesh(bitG,chipIM,900);chipsB.count=0;scene.add(chipsB);
+  chipsC.frustumCulled=chipsB.frustumCulled=false;   // three.js 只在第一次（還沒有切屑時）算可見範圍，之後會一直不畫
   const coolGeo=new THREE.BufferGeometry();coolGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(500*3),3));
   const coolPts=new THREE.Points(coolGeo,new THREE.PointsMaterial({color:'#4c9be8',size:3.2,transparent:true,opacity:0.75,depthWrite:false}));coolPts.frustumCulled=false;scene.add(coolPts);
   const knTex=canvasTex(64,64,(g)=>{g.fillStyle='#777';g.fillRect(0,0,64,64);const gr=g.createLinearGradient(0,0,64,64);g.fillStyle='#d6d6d6';g.beginPath();g.moveTo(32,4);g.lineTo(60,32);g.lineTo(32,60);g.lineTo(4,32);g.closePath();g.fill();});

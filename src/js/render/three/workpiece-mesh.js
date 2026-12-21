@@ -20,6 +20,7 @@ import {GFX} from './quality.js';
 import {syncExtras} from './extras.js';
 import {ACC} from '../../sim/accident.js';
 import {WEAR,wearOn} from '../../sim/toolwear.js';
+import {chipCol} from '../../sim/particles.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
   const m=MAT[S.mat],geo=workGeo(ST,m,true,GFX.low);
@@ -45,15 +46,18 @@ export function workGeo(st,m,held,low=false){
     if(pts.length<2)return;
     // 簡化：去除無變化的中間點
     const q=[pts[0]];for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1];
-      if(b.th>0||a.th>0||c.th>0||b.th2>0||a.th2>0||c.th2>0||b.raw!==a.raw||b.raw!==c.raw||b.c!==a.c||b.c!==c.c||Math.abs((b.r-a.r)-(c.r-b.r))>1e-4||Math.abs(b.x-a.x-(c.x-b.x))>1e-4) q.push(b);
+      if(b.cm>0&&(b.cm!==a.cm||b.cm!==c.cm||i%4===0)) q.push(b);   // 振紋：每 1 mm 留一點，才畫得出波紋
+      else if(b.th>0||a.th>0||c.th>0||b.th2>0||a.th2>0||c.th2>0||b.raw!==a.raw||b.raw!==c.raw||b.c!==a.c||b.c!==c.c||Math.abs((b.r-a.r)-(c.r-b.r))>1e-4||Math.abs(b.x-a.x-(c.x-b.x))>1e-4) q.push(b);
       else if(b.raw&&Math.floor(b.x/4)!==Math.floor(a.x/4)) q.push(b);}
     q.push(pts[pts.length-1]);
     const base=np/3;
     PB=grow(PB,np+q.length*SEG*3);CB=grow(CB,np+q.length*SEG*3);IB=grow(IB,ni+(q.length-1)*SEG*6);
-    for(const p of q){for(let j=0;j<SEG;j++){let r=p.r;
+    for(const p of q){const cm=p.cm||0,nw=cm?Math.max(8,Math.min(SEG>>2,Math.round(p.r*0.9))):0;
+      for(let j=0;j<SEG;j++){let r=p.r;
         if(p.th>0||p.th2>0){const u0=p.x/st.pitch-j/SEG,u=frac(u0);let g=(p.th||0)*(1-Math.abs(2*u-1));
           if(p.th2>0){const v=frac(u0+st.ph2);g=Math.max(g,p.th2*(1-Math.abs(2*v-1)));}r-=g;}
-        const k=p.raw?0.8+0.25*hash(j>>2,Math.floor(p.x/4)):1;
+        let k=p.raw?0.8+0.25*hash(j>>2,Math.floor(p.x/4)):1;
+        if(cm){const w=Math.sin(2*PI*(nw*j/SEG-p.x/9));r+=0.05*cm*w;k*=1-0.22*cm*(1+w);}   // 振紋：沿圓周的小波浪，斜斜地排列（起伏放大過，只供辨認）
         PB[np]=p.x;PB[np+1]=r*cs[j];PB[np+2]=r*sn[j];CB[np]=p.c.r*k;CB[np+1]=p.c.g*k;CB[np+2]=p.c.b*k;np+=3;}}
     for(let k=0;k<q.length-1;k++)for(let j=0;j<SEG;j++){const a=base+k*SEG+j,b=base+k*SEG+(j+1)%SEG,c=a+SEG,d=b+SEG;
       IB[ni]=a;IB[ni+1]=b;IB[ni+2]=c;IB[ni+3]=b;IB[ni+4]=d;IB[ni+5]=c;ni+=6;}
@@ -64,7 +68,7 @@ export function workGeo(st,m,held,low=false){
     strip([{x:x0,r:riL,c:cRaw,raw:true},{x:x0,r:rL,c:cRaw,raw:true}]);
     // 外徑
     const O=[];if(held&&a===0)O.push({x:-40,r:st.R0,c:cRaw,raw:true,th:0});
-    for(let i=a;i<=b;i++){const cut=st.cut[i];O.push({x:i*dz,r:st.r[i],c:cut?cCut:cRaw,raw:!cut,th:st.th[i],th2:st.th2[i]});}
+    for(let i=a;i<=b;i++){const cut=st.cut[i];O.push({x:i*dz,r:st.r[i],c:cut?cCut:cRaw,raw:!cut,th:st.th[i],th2:st.th2[i],cm:st.cm?st.cm[i]:0});}
     let cur=[O[0]];
     for(let i=1;i<O.length;i++){const p=O[i-1],q=O[i];
       if(Math.abs(q.r-p.r)>0.09&&q.x-p.x<=dz+1e-6){const xm=(p.x+q.x)/2;cur.push({x:xm,r:p.r,c:p.c,raw:p.raw,th:p.th,th2:p.th2});strip(cur);
@@ -114,13 +118,15 @@ export function dropPiece3D(piece){
   R3.pieces.push({mesh,v:new THREE.Vector3(40,60,620),w:3,R,rest:false});
   while(R3.pieces.length>4){const p=R3.pieces.shift();R3.pieceGroup.remove(p.mesh);}
 }
+const CHIPC=new Map();   // 切屑顏色 → THREE.Color
 export function spawn3D(n,x,z){
   const inside=toolType()==='bore'||isTailOp(),curl=MAT[S.mat].curl;
+  const css=chipCol(S.chipT);let col=CHIPC.get(css);if(!col){if(CHIPC.size>200)CHIPC.clear();CHIPC.set(css,col=new THREE.Color(css));}
   for(let k=0;k<n;k++){
     if(R3.chips.length>=900) R3.chips.shift();
     R3.chips.push({p:new THREE.Vector3(z+(inside?2:1),inside?0:3,x+(inside?0:1)),
       v:inside?new THREE.Vector3(250+Math.random()*250,(Math.random()-.3)*80,(Math.random()-.5)*60):new THREE.Vector3((Math.random()-.4)*160,120+Math.random()*260,180+Math.random()*320),
-      r:new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6),w:new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20),rest:false,curl,s:0.7+Math.random()*0.9});
+      r:new THREE.Euler(Math.random()*6,Math.random()*6,Math.random()*6),w:new THREE.Vector3(Math.random()*20,Math.random()*20,Math.random()*20),rest:false,curl,col,s:0.7+Math.random()*0.9});
   }
 }
 const _tip=new THREE.Vector3(),_hit=new THREE.Vector3(),_dir=new THREE.Vector3(),_nz=new THREE.Vector3(),COOLPOOL=[];
@@ -140,8 +146,9 @@ export function step3D(dt){
       (c.m||(c.m=new THREE.Matrix4())).copy(D.matrix);moved=true;}
   }
   if(moved){
-    for(const c of CH){if(c.curl){if(nc<900)R3.chipsC.setMatrixAt(nc++,c.m);}else{if(nb<900)R3.chipsB.setMatrixAt(nb++,c.m);}}
-    R3.chipsC.count=nc;R3.chipsB.count=nb;R3.chipsC.instanceMatrix.needsUpdate=true;R3.chipsB.instanceMatrix.needsUpdate=true;}
+    for(const c of CH){if(c.curl){if(nc<900){R3.chipsC.setColorAt(nc,c.col);R3.chipsC.setMatrixAt(nc++,c.m);}}else{if(nb<900){R3.chipsB.setColorAt(nb,c.col);R3.chipsB.setMatrixAt(nb++,c.m);}}}
+    R3.chipsC.count=nc;R3.chipsB.count=nb;R3.chipsC.instanceMatrix.needsUpdate=true;R3.chipsB.instanceMatrix.needsUpdate=true;
+    for(const o of [R3.chipsC,R3.chipsB])if(o.instanceColor)o.instanceColor.needsUpdate=true;}
   // 切削液：粒子物件重複使用（避免每格產生大量暫時物件，手機上會造成卡頓）
   const C=R3.cool;
   if(S.coolant&&S.power&&!S.estop&&R3.nozzleLocal){
@@ -206,6 +213,6 @@ export function sync3D(){
   R3.scene.background.set(S.light?'#cdd5db':'#9aa3aa');
   drawDRO();
   {const m=S.toolMat==='carb'?M.insert:M.hss;m.emissive.set('#ff3c00');m.emissiveIntensity=wearOn()&&!ACC.broken?Math.max(0,WEAR.heat-0.65)*3:0;}   // 刀尖過熱：燒紅
-  R3.chipMat.color.set(MAT[S.mat].chip);
+  R3.chipMat.color.set(chipCol(S.chipT));   // 纏在一起的長切屑：顏色跟著最近一次切削的溫度
   if(R3.follow){const d=new THREE.Vector3(S.tz,0,S.tx).sub(R3.ctl.target).multiplyScalar(0.15);R3.ctl.target.add(d);R3.cam.position.add(d);}
 }

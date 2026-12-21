@@ -11,7 +11,7 @@ import {ACC,accidentMode,triggerAccident} from './accident.js';
 import {fjRunout} from './fourjaw.js';
 import {WEAR} from './toolwear.js';
 import {fxPuff} from '../render/three/effects.js';
-import {msg} from '../ui/notify.js';
+import {cueTip,msg} from '../ui/notify.js';
 /* ---------- 危險判定（簡化模型）----------
    P：這一瞬間切削需要的馬達功率 kW（t 秒內沒再切到就歸零）；mot：馬達線圈溫度 0～1，1 = 燒毀；droop：過載時主軸被拖慢的比例；
    ecc：偏心工件斷續敲擊車刀的累計秒數（eccT > 0：正在切偏心工件）；wrap：沒做防護檢查又開著護罩旋轉的秒數；puff：下一團煙的倒數；
@@ -21,7 +21,7 @@ export function hazReset(){Object.assign(HZ,{P:0,t:0,mot:0,droop:0,ecc:0,eccT:0,
 /* 砂布正貼在工件上 */
 export const clothOn=()=>S.op==='polish'&&S.tx<maxRin(S.tz-EMERY,S.tz+EMERY);
 /* 同一種提醒每 4 秒最多一次 */
-export function hazTip(k,t,lv='warn'){const n=performance.now();if(n-(HZ.tip[k]||-9e9)<4000)return;HZ.tip[k]=n;msg(t,lv);}
+export function hazTip(k,t,lv='warn'){const n=performance.now();if(n-(HZ.tip[k]||-9e9)<4000)return;HZ.tip[k]=n;cueTip(k,t,lv);}
 /* 工件在 z 處受力 F 的撓度（mm）；F 切削力 N、z 切削點離夾頭端面 mm。彎矩面積法，I 依每一段目前的內外徑計算：
    懸臂 δ = (F／E)·A，A = ∫₀ᶻ (z−s)²／I ds。
    尾座頂住（夾頭端固定、頂心端 L 簡支）δ = (F／E)·(A − B²／C)，B = ∫₀ᶻ (z−s)(L−s)／I ds，C = ∫₀ᴸ (L−s)²／I ds；

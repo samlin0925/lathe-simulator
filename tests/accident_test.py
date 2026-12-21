@@ -22,12 +22,13 @@ import smoke_test as smoke
 
 JS = """async () => {
   const at = p => import('/src/js/' + p);
-  const [st, ac, wp, mo, pt, hz, r3, wh, ne] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
-      'input/pointer.js', 'sim/hazard.js', 'render/three/machine.js', 'sim/whirl.js', 'sim/nest.js'].map(at));
+  const [st, ac, wp, mo, pt, hz, r3, wh, ne, ch, tw, pa, nt, au] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
+      'input/pointer.js', 'sim/hazard.js', 'render/three/machine.js', 'sim/whirl.js', 'sim/nest.js',
+      'sim/chatter.js', 'sim/toolwear.js', 'sim/particles.js', 'ui/notify.js', 'audio/audio.js'].map(at));
   const $ = s => document.querySelector(s), S = st.S;
   const R = r3.R3.renderer, draw = R.render.bind(R);   // software rendering is slow: draw only while a picture is taken
   R.render = (...a) => { if (window.DRAW) draw(...a); };
-  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne, hz,
+  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne, hz, ch, tw, pa, nt, au,
     restart() { $('#bRestart').click(); $('#mcOk').click(); $('#mAcc').classList.remove('on'); S.ppe = true; },
     pick(id, v) { const e = $(id); e.value = v; e.dispatchEvent(new Event('change')); if (e.oninput) e.oninput({target: e}); },
     stock(D, L_, mat = 's45c', chuck = '3', rear = 0) { $('#bNew').click(); $('#mRear').value = rear; $('#mMat').value = mat; $('#mD').value = D; $('#mL').value = L_; $('#mChuck').value = chuck; $('#mStockOk').click(); },
@@ -140,10 +141,12 @@ def normal_cut(page):
     """Sensible settings: two automatic passes and a retreat must not cause any accident or leave heat in the motor."""
     page.evaluate('() => L.restart()')
     steps(page, ['L.ready(); L.pick("#rgA", 2); L.run()', SPIN])
+    sizes = []
     for _ in range(2):
         steps(page, ['L.auto()', '?L.S.running', '?!L.S.running'])
+        sizes.append(page.evaluate('() => 2 * L.wp.ST.r[Math.round((L.wp.endZ() - 5) / L.wp.ST.dz)]'))
     got = page.evaluate("() => ({busy: L.ACC.busy, broken: L.ACC.broken, passes: L.S.passes, mot: L.HZ.mot, rep: L.$('#mAcc').classList.contains('on')})")
-    return [] if got == {'busy': False, 'broken': False, 'passes': 2, 'mot': 0, 'rep': False} else [f'normal cutting: {got}']
+    return [] if got == {'busy': False, 'broken': False, 'passes': 2, 'mot': 0, 'rep': False} and [round(v, 1) for v in sizes] == [46, 42] else [f'normal cutting: {got}, diameters {sizes}, expected 46 and 42']
 
 
 def normal_part(page):
@@ -247,6 +250,65 @@ def slender_work(page):
     return fails
 
 
+def chatter(page):
+    """Chatter: slender work squeals and gets marks and a rough surface; the tailstock or a lighter cut cures it; stout work, DEMO parts and the tasks' own stock stay quiet."""
+    fails = []
+    cut = ['L.pk = 0; L.tm = setInterval(() => { L.pk = Math.max(L.pk, L.ch.CHT.amp); }, 10); L.auto()', '?L.ACC.busy || !L.S.running', 'clearInterval(L.tm)']
+    look = '() => { const s = L.wp.ST, i = Math.round((L.wp.endZ() - 5) / s.dz), m = Math.round((L.wp.endZ() - 0.4 * s.L0) / s.dz); return [L.ACC.busy, L.pk, s.ra[i], s.cm[i], s.ra[m], s.cm[m]]; }'
+    def turn(D, Lz, a, extra='', mat='s45c'):
+        page.evaluate('() => L.restart()')
+        steps(page, [f'L.stock({D}, {Lz}, "{mat}"); L.ready(); {extra} L.pick("#rgA", {a}); L.S.sim = 5; L.run()', SPIN, *cut])
+        return page.evaluate(look)
+    quiet = turn(50, 100, 2)
+    if quiet[0] or quiet[1] or quiet[3] or quiet[5]: fails.append(f'stout work must not chatter: {quiet}')
+    r = turn(20, 150, 0.5); print('        free end   ', r)
+    if r[0] or r[1] < 0.4 or r[3] < 0.5 or r[2] < quiet[2] + 2: fails.append(f'slender work should chatter: {r}')
+    steps(page, ['L.pick("#rgA", 0.1)', *cut])   # a light pass takes the marks off again
+    s = page.evaluate(look); print('        light pass ', s)
+    if s[0] or s[1] or s[3] or abs(s[2] - r[4]) > 0.1:
+        fails.append(f'a light pass should clean it up: {s}')
+    t = turn(20, 150, 0.5, 'L.$("#bTail").click();')
+    if t[0] or t[1] or t[5]: fails.append(f'the tailstock should stop the chatter: {t}')
+    # stock and roughing cut of each turning task, at the speed nearest the recommended one, tool at the free end
+    for mat, D, Lz, a, N in (('al6061', 30, 70, 2, 1800), ('s45c', 40, 100, 2, 710), ('al6061', 35, 80, 2, 1800), ('s45c', 30, 70, 1.5, 1120), ('al6061', 30, 80, 2, 1800), ('al6061', 25, 70, 2, 1800), ('s45c', 25, 90, 1.5, 1120), ('al6061', 40, 60, 2, 1800), ('al6061', 30, 90, 2, 1800)):
+        page.evaluate('() => L.restart()'); steps(page, [f'L.stock({D}, {Lz}, "{mat}")'])
+        w, lim = page.evaluate(f'() => L.ch.chatForecast({a}, Math.PI * {D} * {N} / 1000)')
+        if w > lim: fails.append(f'task stock {mat} D{D} L{Lz} a{a}: chatters above {lim:.2f}')
+    return fails
+
+
+def senses(page):
+    """Chip colour follows the temperature, the crackle comes before the tool breaks, and master mode hides numbers and warnings until the spindle stops."""
+    fails = []
+    page.evaluate('() => L.restart()')
+    got = page.evaluate("""() => { const o = {}, S = L.S, P = L.pa; S.f = 0.2;
+        for (const [k, mat, v, cool] of [['hss', 's45c', 25, 0], ['dry', 's45c', 120, 0], ['wet', 's45c', 120, 1], ['fast', 's45c', 280, 0], ['al', 'al6061', 400, 0]]) {
+            S.mat = mat; S.coolant = !!cool; const t = P.chipTemp(v); o[k] = [P.tempers() ? P.chipName(t) : '', P.chipCol(t)]; }
+        S.mat = 's45c'; S.coolant = false; return o; }""")
+    if [got[k][0] for k in ('hss', 'dry', 'wet', 'fast', 'al')] != ['銀白色', '藍色', '草黃色', '灰藍色', '']: fails.append(f'chip colours: {got}')
+    if got['al'][1] != '#c9d0d6': fails.append(f'aluminium chips must not change colour: {got["al"]}')
+    if page.evaluate('() => [L.r3.R3.chipsC, L.r3.R3.chipsB].some(m => m.frustumCulled)'): fails.append('3D chips would be culled and never drawn')
+    # crackle: heard for a while before the tool chips, even at 20x; master mode on
+    page.mouse.click(480, 5)   # a real click starts the sound
+    page.evaluate("() => { L.restart(); L.$('#bMaster').click(); L.$('#log').innerHTML = ''; }")
+    steps(page, ['L.ready(); L.S.toolMat = "hss"; L.pick("#selN", 1800); L.pick("#selF", 0.1); L.pick("#rgA", 0.5); L.S.sim = 20; L.run()', SPIN,
+                 'L.t0 = 0; L.au.AU.cracks = 0; L.tm = setInterval(() => { if (!L.t0 && L.tw.wearRisk() > 0) L.t0 = performance.now(); if (L.ACC.busy) { L.t1 = performance.now(); clearInterval(L.tm); } }, 5); L.auto()',
+                 300, 'L.seen = [L.$("#wHeatV").textContent, L.$("#warns").children.length, L.$("#nbText").textContent]', '?L.ACC.busy'])
+    page.wait_for_timeout(50)
+    g = page.evaluate('() => ({lead: L.t1 - L.t0, cracks: L.au.AU.cracks, ctx: L.au.AU.ctx && L.au.AU.ctx.state, seen: L.seen, col: L.S.chipT, held: L.nt.MASTER.held.size})')
+    print('        ', g)
+    if g['lead'] < 700: fails.append(f'only {g["lead"]:.0f} ms of warning before the tool chipped')
+    if g['ctx'] == 'running' and not g['cracks']: fails.append('no crackle before the tool chipped')
+    if g['seen'][0] != '—' or g['seen'][1] != 1 or not g['held']: fails.append(f'master mode should hide the numbers and warnings: {g}')
+    page.wait_for_selector('#mAcc.on', timeout=20000); page.evaluate("() => L.$('#accOk').click()")
+    steps(page, ['?!L.nt.MASTER.held.size'])
+    if '徵兆：' not in page.evaluate("() => L.$('#log').textContent"): fails.append('the signs were not listed after the spindle stopped')
+    if page.evaluate("() => localStorage.getItem('lathe-master')") != '1': fails.append('master mode is not remembered')
+    page.evaluate("() => { L.$('#bMaster').click(); L.restart(); }")
+    if page.evaluate("() => L.nt.masterOn() || L.$('#wHeatV').textContent === '—' || localStorage.getItem('lathe-master') !== '0'"): fails.append('switching master mode off did not bring the numbers back')
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -266,7 +328,7 @@ def main():
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing', 'slender work')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'slender work', 'mode off']
+    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing', 'slender work', 'chatter', 'senses')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'normal polishing', 'slender work', 'chatter', 'senses', 'mode off']
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -283,7 +345,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else slender_work(page) if name == 'slender work' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else normal_polish(page) if name == 'normal polishing' else slender_work(page) if name == 'slender work' else chatter(page) if name == 'chatter' else senses(page) if name == 'senses' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()
