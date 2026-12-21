@@ -175,11 +175,11 @@ lathe-simulator/
 ├── src/                      ← sources
 │   ├── index.html            ← page markup; used in development, loads the CSS and ES modules below
 │   ├── styles/               ← style sheets, in cascade order
-│   ├── vendor/               ← three.js and the fonts, with their licenses; embedded by the build
 │   │   ├── base.css          ← color/font variables and resets
 │   │   ├── layout.css · components.css · stage.css · dialogs.css · tasks.css · lessons.css
 │   │   ├── touch.css · controls.css · learn.css · cockpit.css · gallery.css
 │   │   └── responsive.css    ← tablet and phone (portrait/landscape) layouts
+│   ├── vendor/               ← three.js and the fonts, with their licenses; embedded by the build
 │   ├── js/
 │   │   ├── main.js           ← entry point: loads every module in order and starts the app
 │   │   ├── core/             ← DOM and math helpers
@@ -203,8 +203,11 @@ lathe-simulator/
 │   ├── build.py              ← build: generates the dictionaries and bundles src/ into index.html
 │   ├── serve.py              ← local development server
 │   ├── make_icons.py         ← generates the PWA icons
-│   └── optimize_gif.py       ← shrinks the README animations
-├── tests/smoke_test.py       ← browser smoke test (Playwright), also run by CI
+│   ├── optimize_gif.py       ← shrinks the README animations
+│   └── subset_fonts.py       ← rebuilds the embedded font subsets
+├── tests/
+│   ├── smoke_test.py         ← browser smoke test (Playwright), also run by CI
+│   └── accident_test.py      ← consequence mode, cutting and keyboard tests; run locally, not by CI
 ├── .github/                  ← CI workflow, issue and pull request templates
 ├── docs/                     ← screenshots and README animations
 ├── CHANGELOG.md · ROADMAP.md ← version history · planned features

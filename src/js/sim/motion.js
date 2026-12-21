@@ -41,9 +41,15 @@ function halt(t,lv,k){
   if(lv==='danger'&&!demo){playCrash(k??0.7);crashBuzz(k??0.7);}
   return false;
 }
+/* 移動刀具；中途被擋下或出事時，前面已經切掉的部分照樣更新畫面、記進作品紀錄。回傳 true = 走完全程 */
 export function moveTool(nx,nz){
+  const cut={n:0},ok=moveSteps(nx,nz,cut);
+  if(cut.n>0&&(ok||endZ()>0)){ST.dirty=true;recCut();detachCheck();}
+  return ok;
+}
+function moveSteps(nx,nz,cut){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
-  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();let removed=0;
+  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();
   const pol=toolType()==='polish',bare=pol&&S.pol==='hand';   // bare：徒手拿砂布
   const bad=tail?ACC.dBroken:ACC.broken;   // 刀已經壞了：不再重複演出撞刀
   for(let k=1;k<=steps;k++){
@@ -87,7 +93,7 @@ export function moveTool(nx,nz){
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       chatterCut(x,z,engage);
-      const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
+      const res=applyTool(x,z,false);cut.n+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
       if(!pol&&toolType()!=='knurl')heatCut(res.rem,tail?tailTool().D/4:Math.max(x,0),tail?drillK(z):1);
       if(res.def>0.02&&Math.min(...['bend','chat'].map(k=>performance.now()-(HZ.tip[k]||-9e9)))>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
@@ -95,7 +101,6 @@ export function moveTool(nx,nz){
     S.tx=x;S.tz=z;
   }
   if(dist>1e-9)ACC.push=0;
-  if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
 }
 /* 吃刀量接近上限的預警：S.cutLoad（吃刀量／上限，loop.js 逐格衰減）讓切削聲變沉；超過 75 % 時黃色提醒（4 秒一次）並讓手把輕震，

@@ -426,8 +426,87 @@ def task_faults(page):
     return fails
 
 
+def leftover_bar(page):
+    """A bar sticking out behind the spindle must not stay when a task or a DEMO loads its own stock."""
+    fails = []
+    for what, go in (('task', "L.$('[data-task=t1]').click()"), ('DEMO', "L.$('[data-demo=pawn]').click()")):
+        page.evaluate("() => { L.restart(); L.stock(12, 60, 's45c', '3', 900); " + go + "; L.$('#mcOk').click(); }")
+        got = page.evaluate('() => [L.S.rear, L.S.D]')
+        if got != [0, 30]: fails.append(f'{what}: rear length and diameter are {got}')
+        page.evaluate("() => L.$('#bRestart').click()"); page.evaluate("() => L.$('#mcOk').click()")
+    return fails
+
+
+def dro_zero(page):
+    """Zeroing one axis keeps the zero of the other; from ABS the other axis stays absolute."""
+    got = page.evaluate("""() => { const o = [], d = L.S.dro, key = k => { L.$(`#droBtns [data-d=${k}]`).click(); o.push([d.inc, d.x0, d.z0]); };
+        L.restart(); L.to(20, 90); key('x0'); key('z0'); L.to(15, 80); key('x0'); key('abs'); key('z0'); return o; }""")
+    want = [[True, 40, 100], [True, 40, 90], [True, 30, 90], [False, 30, 90], [True, 0, 80]]
+    return [] if got == want else [f'zeros are {got}, expected {want}']
+
+
+def interlock_faults(page):
+    """Mode off: a chipped tool and a cut the chuck cannot hold cost points, once each, as machining errors."""
+    fails = []
+    page.evaluate("() => { L.restart(); L.$('#bAcc').click(); }")
+    try:
+        page.evaluate("() => { L.$('[data-task=t2]').click(); L.$('#mcOk').click(); L.S.power = true; L.$('#bKey').click(); L.$('#bGuard').click(); }")
+        page.evaluate("() => L.mo.toolChip('test')")
+        if '加工錯誤 1 次' not in page.text_content('#tkState'): fails.append('chipped tool: ' + page.text_content('#tkState'))
+        page.evaluate('() => { L.ac.repairTool(); L.run(); }'); steps(page, [SPIN])
+        page.evaluate('() => { L.S.f = 3; L.to(14.5, 102); L.jz(-10); L.to(15, 102); L.jz(-10); L.S.f = 0.2; }')
+        if '操作失誤 0 次、加工錯誤 2 次' not in page.text_content('#tkState'): fails.append('weak grip: ' + page.text_content('#tkState'))
+    finally:
+        page.evaluate("() => { L.S.f = 0.2; L.$('#bAcc').click(); L.restart(); }")
+    return fails
+
+
+def cut_then_stop(page):
+    """A move that cuts and is then stopped still updates the picture and the cutting record."""
+    page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.ready(); L.run(); }"); steps(page, [SPIN])
+    got = page.evaluate("""() => { const ST = L.wp.ST; ST.r.fill(24.5); ST.dirty = false; L.to(24, 1.6); L.jz(-10);
+        return [ST.cut.some(v => v), ST.dirty, L.S.tz > 1]; }""")
+    page.wait_for_timeout(1200)
+    rec = page.text_content('#galRec')
+    page.evaluate("() => { L.$('#bAcc').click(); L.restart(); }")
+    return [] if got == [True, True, True] and '1 刀' in rec else [f'{got} {rec}']
+
+
+def keyboard(page):
+    """Keys do not reach the machine behind a window; Space presses a button reached with Tab; browser shortcuts are left alone."""
+    fails, kb = [], page.keyboard
+    st = lambda: page.evaluate("() => [L.S.tz, L.S.estop, document.querySelectorAll('.modal.on').length, L.S.labels]")
+    page.evaluate("() => { L.restart(); document.activeElement.blur(); }"); z = st()[0]
+    page.click('#bAbout'); kb.press('ArrowLeft'); kb.press('Space')
+    if st() != [z, False, 1, False]: fails.append(f'keys behind a window: {st()}')
+    kb.press('Escape')
+    if st() != [z, False, 0, False]: fails.append(f'Esc should only close the window: {st()}')
+    kb.press('Escape')
+    if not st()[1]: fails.append('Esc is not the emergency stop')
+    kb.press('Escape'); kb.press('Control+l')
+    if st()[3]: fails.append('Ctrl+L switched the labels')
+    kb.press('ArrowLeft')
+    if not st()[0] < z: fails.append('arrow key does not move the tool')
+    light = lambda: page.evaluate('() => L.S.light')
+    page.evaluate("() => { L.$('#dtabs [data-tab=mach]').click(); L.$('#bLight').scrollIntoView(); }")
+    a = light(); page.click('#bLight'); b = light(); kb.press('Space'); c = light()
+    if [b, c] != [not a, not a]: fails.append(f'Space after a mouse click pressed the button again: {[a, b, c]}')
+    kb.press('Tab'); page.focus('#bLight'); kb.press('Space')
+    if light() != a: fails.append('Space does not press a button reached with Tab')
+    page.evaluate('() => L.restart()')
+    return fails
+
+
+def empty_chuck(page):
+    """No work in the chuck: no speed advice instead of "Infinity rpm"."""
+    t = page.evaluate("() => { L.restart(); L.wp.ST.r.fill(0); L.pick('#selF', 0.2); return L.$('#nHint').textContent + L.$('#warns').textContent; }")
+    page.evaluate('() => L.restart()')
+    return [] if '沒有工件' in t and 'Infinity' not in t and 'NaN' not in t else [t]
+
+
 CHECKS = {'normal cutting': normal_cut, 'normal parting': normal_part, 'normal spinning': normal_spin, 'long chips': long_chips, 'normal polishing': normal_polish,
-          'slender work': slender_work, 'chatter': chatter, 'senses': senses, 'heat': heat, 'centre': centre, 'deep hole': deep_hole, 'task faults': task_faults, 'mode off': mode_off}
+          'slender work': slender_work, 'chatter': chatter, 'senses': senses, 'heat': heat, 'centre': centre, 'deep hole': deep_hole, 'task faults': task_faults, 'mode off': mode_off,
+          'leftover bar': leftover_bar, 'dro zero': dro_zero, 'interlock faults': interlock_faults, 'cut then stop': cut_then_stop, 'keyboard': keyboard, 'empty chuck': empty_chuck}
 
 
 def main():

@@ -224,15 +224,22 @@ export function bind(){
   $('#selBL').onchange=e=>{S.blk=+e.target.value;for(const ax of ['z','x','c'])S.gap[ax]=clamp(S.gap[ax],0,blOf(ax));log(`背隙設定：${e.target.selectedOptions[0].text}`,'info');};
   $('#segFeed').onclick=e=>{const b=e.target.closest('button');if(b)setAutoFeed(+b.dataset.af);};
   $('#segNut').onclick=e=>{const b=e.target.closest('button');if(b)setHalfNut(+b.dataset.hn===1);};
+  let tabbed=false;   // 用 Tab 移動焦點時，空白鍵是按下那個按鈕；用滑鼠點過按鈕後，空白鍵仍是自動車一刀
+  document.addEventListener('pointerdown',()=>{tabbed=false;},true);
   document.addEventListener('keydown',e=>{
+    const k=e.key,dlg=[...$$('.modal.on')].pop();if(k==='Tab')tabbed=true;
+    if(dlg){   // 視窗開著：Esc 關閉視窗，其他按鍵不會動到後面的機台
+      if(k==='Escape'){if(!e.repeat&&!e.isComposing)dlg.classList.remove('on');}
+      else if((k===' '||k==='Enter')&&!dlg.contains(e.target))e.preventDefault();
+      return;}
     if(S.view!=='sim')return; if(e.target.matches('input,select,textarea'))return;
-    const k=e.key;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;   // 瀏覽器的組合鍵（重新整理、網址列、切換分頁等）
+    if(k===' '&&tabbed&&e.target.closest('button,a'))return;
     if(k===' '){e.preventDefault();startPause();}
     else if(k==='r'||k==='R'){$('#bNew').click();}
     else if(k==='l'||k==='L'){S.labels=!S.labels;updToolbar();}
     else if(k==='m'||k==='M'){measure();}
-    else if(k==='Escape'){estop();}
-    else if(e.ctrlKey||e.metaKey||e.altKey){}   // 瀏覽器的分頁切換等組合鍵
+    else if(k==='Escape'){if(!e.repeat)estop();}
     else if((k==='v'||k==='V')&&!e.repeat){nextCam(e.shiftKey?-1:1);}
     else if(k>='1'&&k<='6'&&k.length===1&&R3){setCam(CAMORDER[k-1]);}
     else if(k==='ArrowLeft'){e.preventDefault();jog(0,e.shiftKey?-0.1:-1);}

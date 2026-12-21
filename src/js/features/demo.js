@@ -96,7 +96,7 @@ export function demoStart(id){
   if(TASK){setTask(null);taskUI();log('已結束加工任務（開始 DEMO）','info');}
   S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:d.mat,D:d.D,L:d.L,toolMat:'carb',tail:false,estop:false,autoFeed:0,halfNut:false,hnWait:false,op:'turn',sim:20});
-  $('#selTool').value='carb';FJ.on=false;newStock(true);
+  $('#selTool').value='carb';FJ.on=false;S.rear=0;newStock(true);
   Object.assign(S,{power:true,keyIn:false,grip:100,guard:true,coolant:d.mat!=='fc250',spindle:1});
   syncCondUI();opgrid();updToolbar();syncManualUI();
   S.demo={d,steps:demoSteps(d),i:0,E:null};

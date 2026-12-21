@@ -74,6 +74,18 @@ All notable changes to this project are documented here. The format follows [Kee
   **Smoke test covers more features**: besides task grading and a DEMO, `tests/smoke_test.py` now starts and leaves lesson 1, imports a part from `tests/fixtures/sample.lathe.json` and replays it in the 3D viewer, toggles the low graphics switch, and loads the page on a phone-sized touch screen (390×844), checking that the 3D view starts and nothing is wider than the screen; waits are longer so slower machines do not fail by mistake.
 
 ### 修正 Fixed
+- 裝過「主軸後方伸出」的棒料後開始任務或 DEMO，新料不再跟著伸出（原本高速時會甩彎出事故）。
+  Starting a task or DEMO after loading a bar that sticks out behind the spindle no longer keeps the overhang (it could whip at speed).
+- DRO 先按 X0 再按 Z0（或相反）時，前一軸的歸零會保留。
+  Zeroing one DRO axis no longer clears the zero of the other.
+- 後果模式關閉時，任務中的車刀崩刃、切削力超過夾持力、刀座撞到夾頭、鑽頭扭矩到極限、頂心壓太緊、徒手拿砂布與旋轉中清切屑也會扣分；3 秒內只有數字不同的同一種訊息只扣一次。
+  With consequence mode off, tasks now also deduct points for a chipped tool, a cut the chuck cannot hold, the tool post hitting the chuck, a drill at its torque limit, an over-tightened center, hand-held emery cloth and clearing chips while turning. Repeats within 3 s that differ only in their numbers count once.
+- 同一次移動先切到料再被擋下時，切掉的部分會立刻顯示並記進作品紀錄。
+  When a move cuts and is then stopped, the cut now shows at once and is recorded for the gallery.
+- 鍵盤：視窗開著時按鍵不再動到機台，Esc 改為關閉視窗（沒有視窗時仍是緊急停止）；用 Tab 移到按鈕後可用空白鍵按下；Ctrl+L 等瀏覽器組合鍵不再觸發功能。
+  Keyboard: keys no longer reach the machine behind an open window, where Esc closes the window (otherwise it is still the E-stop); Space presses a button reached with Tab; browser shortcuts such as Ctrl+L no longer trigger actions.
+- 夾頭上沒有工件時，建議轉速不再顯示「Infinity rpm」。
+  The speed hint no longer shows "Infinity rpm" when the chuck is empty.
 - **尾座頂住時的撓度算得太小**：原本一律當成懸臂的 1/36，中央低估約 8 倍，靠近夾頭更多；改用一端固定、一端頂住的梁計算。
   **Deflection with the tailstock was too small**: it was always 1/36 of the cantilever value, about 8 times too low at mid-span and more near the chuck; it now uses a beam fixed at the chuck and supported at the centre.
 - **損壞的作品不再被覆蓋**：作品集裡讀不出來的作品，原本會在下次存檔時永久消失；現在保留原始資料，並可下載。

@@ -175,11 +175,11 @@ lathe-simulator/
 ├── src/                      ← 原始碼
 │   ├── index.html            ← 頁面結構；開發時用它，直接載入下面的 CSS 與 ES 模組
 │   ├── styles/               ← 樣式表（依層疊順序）
-│   ├── vendor/               ← three.js 與字型（附授權文字），建置時內嵌
 │   │   ├── base.css          ← 色彩、字型變數與重設
 │   │   ├── layout.css · components.css · stage.css · dialogs.css · tasks.css · lessons.css
 │   │   ├── touch.css · controls.css · learn.css · cockpit.css · gallery.css
 │   │   └── responsive.css    ← 平板、手機（直立／橫向）版面
+│   ├── vendor/               ← three.js 與字型（附授權文字），建置時內嵌
 │   ├── js/
 │   │   ├── main.js           ← 進入點：依序載入所有模組並啟動
 │   │   ├── core/             ← DOM 與數學小工具
@@ -201,8 +201,11 @@ lathe-simulator/
 │   ├── build.py              ← 建置：產生三語字典，把 src/ 打包成 index.html
 │   ├── serve.py              ← 本機開發伺服器
 │   ├── make_icons.py         ← 產生 PWA 圖示
-│   └── optimize_gif.py       ← 壓縮 README 動畫
-├── tests/smoke_test.py       ← 瀏覽器冒煙測試（Playwright），CI 也會執行
+│   ├── optimize_gif.py       ← 壓縮 README 動畫
+│   └── subset_fonts.py       ← 重做內嵌字型
+├── tests/
+│   ├── smoke_test.py         ← 瀏覽器冒煙測試（Playwright），CI 也會執行
+│   └── accident_test.py      ← 後果模式、切削與鍵盤測試；在自己電腦上跑，CI 不執行
 ├── .github/                  ← CI 工作流程、Issue 與 PR 範本
 ├── docs/                     ← 截圖與 README 動畫
 ├── CHANGELOG.md · ROADMAP.md ← 版本更新紀錄 · 待辦功能

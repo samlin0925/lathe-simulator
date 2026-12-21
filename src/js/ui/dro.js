@@ -20,14 +20,14 @@ export function droVals(){
 /* DRO 光學尺讀的是往復台上的刀尖：鑽孔時往復台停在 S.park */
 const carPos=()=>isTailOp()?S.park:{z:S.tz,x:S.tx};
 export function droKey(k){
-  const d=S.dro,p=carPos();beep();
-  if(k==='x0'){d.inc=true;d.x0=2*p.x;if(!d.zset){d.z0=ST.L0;}msg('DRO：X 已歸零（增量座標）。','info');}
-  else if(k==='z0'){d.inc=true;d.z0=p.z;d.zset=true;if(!d.xset)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
+  const d=S.dro,p=carPos(),abs=!d.inc;beep();   // 從 ABS 開始歸零時，另一軸維持絕對座標；已經在 INC 時，另一軸的歸零要保留
+  if(k==='x0'){d.inc=true;d.x0=2*p.x;d.xset=true;if(abs)d.z0=ST.L0;msg('DRO：X 已歸零（增量座標）。','info');}
+  else if(k==='z0'){d.inc=true;d.z0=p.z;d.zset=true;if(abs)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
   else if(k==='abs'){d.inc=!d.inc;if(!d.inc){d.zset=false;}msg(d.inc?'DRO：增量座標（INC）':'DRO：絕對座標（ABS），X 為刀尖直徑，Z 以原端面為 0。','info');}
   else if(k==='rd'){d.diam=!d.diam;}
   else if(k==='unit'){d.inch=!d.inch;}
   else if(k==='xset'){const v=parseFloat($('#droIn').value);if(!Number.isFinite(v)){msg('請先輸入量得的直徑值。','warn');return;}
-    d.inc=true;d.xset=true;if(!d.zset)d.z0=ST.L0;d.x0=2*p.x-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
+    d.inc=true;d.xset=true;if(abs)d.z0=ST.L0;d.x0=2*p.x-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
   R3&&(R3.droKey='');
 }
 export function drawDRO(){

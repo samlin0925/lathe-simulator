@@ -1656,9 +1656,15 @@ function halt(t,lv,k){
   if(lv==='danger'&&!demo){playCrash(k??0.7);crashBuzz(k??0.7);}
   return false;
 }
+/* 移動刀具；中途被擋下或出事時，前面已經切掉的部分照樣更新畫面、記進作品紀錄。回傳 true = 走完全程 */
 function moveTool(nx,nz){
+  const cut={n:0},ok=moveSteps(nx,nz,cut);
+  if(cut.n>0&&(ok||endZ()>0)){ST.dirty=true;recCut();detachCheck();}
+  return ok;
+}
+function moveSteps(nx,nz,cut){
   const x0=S.tx,z0=S.tz,dx=nx-x0,dz=nz-z0,dist=Math.hypot(dx,dz);
-  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();let removed=0;
+  const steps=Math.max(1,Math.ceil(dist/0.05)),tail=isTailOp(),e=tail?endZ():0,acc=accidentMode();
   const pol=toolType()==='polish',bare=pol&&S.pol==='hand';   // bare：徒手拿砂布
   const bad=tail?ACC.dBroken:ACC.broken;   // 刀已經壞了：不再重複演出撞刀
   for(let k=1;k<=steps;k++){
@@ -1702,7 +1708,7 @@ function moveTool(nx,nz){
         if(!hazardCut(x,z,engage))return false;}
       if(!tail&&!ACC.broken)wearMark(x,lim>0?engage/lim:0);
       chatterCut(x,z,engage);
-      const res=applyTool(x,z,false);removed+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
+      const res=applyTool(x,z,false);cut.n+=res.rem;S.remAcc+=res.rem;S.lastCut=performance.now();
       if(!pol&&toolType()!=='knurl')heatCut(res.rem,tail?tailTool().D/4:Math.max(x,0),tail?drillK(z):1);
       if(res.def>0.02&&Math.min(...['bend','chat'].map(k=>performance.now()-(HZ.tip[k]||-9e9)))>4000)hazTip('spring',`讓刀：工件被切削力推開約 ${res.def.toFixed(2)} mm，直徑會比刻度大約 ${(2*res.def).toFixed(2)} mm。請用尾座頂住、減少吃刀量或進給量，最後不進刀再走一兩刀，停車量測。`);
       if(tail)spawnChips(res.rem,tailTool().D/2,e); else if(!pol)spawnChips(res.rem,x,z);
@@ -1710,7 +1716,6 @@ function moveTool(nx,nz){
     S.tx=x;S.tz=z;
   }
   if(dist>1e-9)ACC.push=0;
-  if(removed>0){ST.dirty=true;recCut();detachCheck();}
   return true;
 }
 /* 吃刀量接近上限的預警：S.cutLoad（吃刀量／上限，loop.js 逐格衰減）讓切削聲變沉；超過 75 % 時黃色提醒（4 秒一次）並讓手把輕震，
@@ -2895,6 +2900,7 @@ function updReadouts(){
   // 提醒
   const W=[];
   if(S.op==='polish') W.push(S.pol==='hand'?['d','徒手拿砂布拋光旋轉的工件，手會被捲進去！請把砂布改成裝在夾具上。']:['g','砂布裝在夾具上，手離工件遠遠的。拋光只磨平刀痕，直徑幾乎不變。']);
+  else if(e<=0) W.push(['w','夾頭上沒有工件：先裝夾新料。']);
   else if(c.Vc>c.vrec*1.3) W.push(['w',`切削速度 ${c.Vc.toFixed(0)} m/min 高於建議值 ${c.vrec.toFixed(0)} m/min，刀具會快速磨耗或燒刀。`]);
   else if(c.Vc<c.vrec*0.45&&S.op!=='thread'&&S.op!=='knurl') W.push(['w',`切削速度偏低（建議約 ${c.vrec.toFixed(0)} m/min），容易產生積屑刃、表面粗糙。`]);
   else W.push(['g',`切削速度在建議範圍內（建議約 ${c.vrec.toFixed(0)} m/min）。`]);
@@ -2954,7 +2960,7 @@ function updReadouts(){
   $('#warns').innerHTML=W.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
   // 轉速提示
   const m=MAT[S.mat],vr=c.vrec,Nr=1000*vr/(PI*c.D);let best=SPEEDS[0];for(const s of SPEEDS) if(s<=Nr*1.05) best=s;
-  $('#nHint').innerHTML=`V = πDN／1000 = π×${c.D.toFixed(1)}×${S.N}／1000 = <b>${c.Vc.toFixed(1)}</b> m/min<br>建議 V ≈ ${vr.toFixed(0)} m/min → N ≈ ${Nr.toFixed(0)} rpm，選用檔位 <b>${best}</b> rpm`;
+  $('#nHint').innerHTML=e<=0?'夾頭上沒有工件：先裝夾新料。':!(c.D>0)?'—':`V = πDN／1000 = π×${c.D.toFixed(1)}×${S.N}／1000 = <b>${c.Vc.toFixed(1)}</b> m/min<br>建議 V ≈ ${vr.toFixed(0)} m/min → N ≈ ${Nr.toFixed(0)} rpm，選用檔位 <b>${best}</b> rpm`;
 }
 /* 刀況條：溫度、磨耗（0～100 %）；尾座刀具與壓花輪不計 */
 function updWear(){
@@ -4326,15 +4332,22 @@ function bind(){
   $('#selBL').onchange=e=>{S.blk=+e.target.value;for(const ax of ['z','x','c'])S.gap[ax]=clamp(S.gap[ax],0,blOf(ax));log(`背隙設定：${e.target.selectedOptions[0].text}`,'info');};
   $('#segFeed').onclick=e=>{const b=e.target.closest('button');if(b)setAutoFeed(+b.dataset.af);};
   $('#segNut').onclick=e=>{const b=e.target.closest('button');if(b)setHalfNut(+b.dataset.hn===1);};
+  let tabbed=false;   // 用 Tab 移動焦點時，空白鍵是按下那個按鈕；用滑鼠點過按鈕後，空白鍵仍是自動車一刀
+  document.addEventListener('pointerdown',()=>{tabbed=false;},true);
   document.addEventListener('keydown',e=>{
+    const k=e.key,dlg=[...$$('.modal.on')].pop();if(k==='Tab')tabbed=true;
+    if(dlg){   // 視窗開著：Esc 關閉視窗，其他按鍵不會動到後面的機台
+      if(k==='Escape'){if(!e.repeat&&!e.isComposing)dlg.classList.remove('on');}
+      else if((k===' '||k==='Enter')&&!dlg.contains(e.target))e.preventDefault();
+      return;}
     if(S.view!=='sim')return; if(e.target.matches('input,select,textarea'))return;
-    const k=e.key;
+    if(e.ctrlKey||e.metaKey||e.altKey)return;   // 瀏覽器的組合鍵（重新整理、網址列、切換分頁等）
+    if(k===' '&&tabbed&&e.target.closest('button,a'))return;
     if(k===' '){e.preventDefault();startPause();}
     else if(k==='r'||k==='R'){$('#bNew').click();}
     else if(k==='l'||k==='L'){S.labels=!S.labels;updToolbar();}
     else if(k==='m'||k==='M'){measure();}
-    else if(k==='Escape'){estop();}
-    else if(e.ctrlKey||e.metaKey||e.altKey){}   // 瀏覽器的分頁切換等組合鍵
+    else if(k==='Escape'){if(!e.repeat)estop();}
     else if((k==='v'||k==='V')&&!e.repeat){nextCam(e.shiftKey?-1:1);}
     else if(k>='1'&&k<='6'&&k.length===1&&R3){setCam(CAMORDER[k-1]);}
     else if(k==='ArrowLeft'){e.preventDefault();jog(0,e.shiftKey?-0.1:-1);}
@@ -4429,14 +4442,14 @@ function droVals(){
 /* DRO 光學尺讀的是往復台上的刀尖：鑽孔時往復台停在 S.park */
 const carPos=()=>isTailOp()?S.park:{z:S.tz,x:S.tx};
 function droKey(k){
-  const d=S.dro,p=carPos();beep();
-  if(k==='x0'){d.inc=true;d.x0=2*p.x;if(!d.zset){d.z0=ST.L0;}msg('DRO：X 已歸零（增量座標）。','info');}
-  else if(k==='z0'){d.inc=true;d.z0=p.z;d.zset=true;if(!d.xset)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
+  const d=S.dro,p=carPos(),abs=!d.inc;beep();   // 從 ABS 開始歸零時，另一軸維持絕對座標；已經在 INC 時，另一軸的歸零要保留
+  if(k==='x0'){d.inc=true;d.x0=2*p.x;d.xset=true;if(abs)d.z0=ST.L0;msg('DRO：X 已歸零（增量座標）。','info');}
+  else if(k==='z0'){d.inc=true;d.z0=p.z;d.zset=true;if(abs)d.x0=0;msg('DRO：Z 已歸零（增量座標）。','info');}
   else if(k==='abs'){d.inc=!d.inc;if(!d.inc){d.zset=false;}msg(d.inc?'DRO：增量座標（INC）':'DRO：絕對座標（ABS），X 為刀尖直徑，Z 以原端面為 0。','info');}
   else if(k==='rd'){d.diam=!d.diam;}
   else if(k==='unit'){d.inch=!d.inch;}
   else if(k==='xset'){const v=parseFloat($('#droIn').value);if(!Number.isFinite(v)){msg('請先輸入量得的直徑值。','warn');return;}
-    d.inc=true;d.xset=true;if(!d.zset)d.z0=ST.L0;d.x0=2*p.x-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
+    d.inc=true;d.xset=true;if(abs)d.z0=ST.L0;d.x0=2*p.x-(d.diam?v:2*v)*(d.inch?25.4:1);msg(`DRO：已將目前刀尖位置設為 X ${v}（對刀完成）。`,'ok');}
   R3&&(R3.droKey='');
 }
 function drawDRO(){
@@ -4657,7 +4670,7 @@ function demoStart(id){
   if(TASK){setTask(null);taskUI();log('已結束加工任務（開始 DEMO）','info');}
   S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:d.mat,D:d.D,L:d.L,toolMat:'carb',tail:false,estop:false,autoFeed:0,halfNut:false,hnWait:false,op:'turn',sim:20});
-  $('#selTool').value='carb';FJ.on=false;newStock(true);
+  $('#selTool').value='carb';FJ.on=false;S.rear=0;newStock(true);
   Object.assign(S,{power:true,keyIn:false,grip:100,guard:true,coolant:d.mat!=='fc250',spindle:1});
   syncCondUI();opgrid();updToolbar();syncManualUI();
   S.demo={d,steps:demoSteps(d),i:0,E:null};
@@ -4832,12 +4845,13 @@ const TASKADV={arc:'圓弧：成型刀要對準位置、慢慢切入，切到底
    操作失誤 op：操作機台的步驟、位置或安全沒做好（撞刀、扳手沒取下、旋轉中量測…）。
    加工錯誤 mc：切削條件或裝夾支撐不當（吃刀太深、過載、細長工件沒頂住…），和尺寸、粗糙度沒達到要求放在一起。
    安全連鎖擋下的危險訊息用 TASK_FAULT 辨認（緊急停止本身不算）；後果模式的事故一律計入，種類由 accident.js 傳來。 */
-const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊)/;
-const FAULT_MC=/^(吃刀量過大|中心鑽鑽太深|壓花刀壓入過深|鉸刀頂到)/,ACC_MC=['eject','chip','rub','drill','motor','bend','whip','centre','bow','unbal'];
+const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊|刀座撞到夾頭|砂布碰到夾爪|不可以徒手拿砂布|主軸還在轉，不可以清切屑|車刀崩刃|切削力超過夾頭|鑽頭的扭矩已經到極限|頂心壓得太緊，已停止主軸)/;
+const FAULT_MC=/^(吃刀量過大|中心鑽鑽太深|壓花刀壓入過深|鉸刀頂到|車刀崩刃|切削力超過夾頭|鑽頭的扭矩已經到極限|頂心壓得太緊)/,ACC_MC=['eject','chip','rub','drill','motor','bend','whip','centre','bow','unbal'];
+const sameFault=(a,b)=>a.replace(/[\d.]+/g,'')===b.replace(/[\d.]+/g,'');   // 只有數字不同（例如負載 %）算同一種
 function taskFault(t,acc){
   if(!TASK||!(acc||TASK_FAULT.test(t)))return;
   const now=performance.now(),L=TASK.faults[TASK.faults.length-1];
-  if(L&&L.t===t&&now-L.at<3000)return;
+  if(L&&sameFault(L.t,t)&&now-L.at<3000)return;
   TASK.faults.push({t,at:now,acc,s:Math.round((now-TASK.t0)/1000),k:(acc?ACC_MC.includes(acc):FAULT_MC.test(t))?'mc':'op'});taskState();
 }
 function taskBest(){try{return JSON.parse(localStorage.getItem('lathe-task-best'))||{};}catch(e){return {};}}
@@ -5036,7 +5050,7 @@ function taskStart(id){
   if(spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能換料開始任務。','warn');return;}
   S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:t.mat,D:t.D,L:t.L,spindle:0,autoFeed:0,halfNut:false,hnWait:false,keyIn:true});
-  FJ.on=false;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
+  FJ.on=false;S.rear=0;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
   TASK={t,t0:performance.now(),faults:[],piece:null};WEAR.peak=WEAR.wear;   // 任務期間的最高刀具磨耗
   syncCondUI();opgrid();updToolbar();syncManualUI();updStart();updReadouts();demoUI();taskUI();
   if(R3&&R3.camMode==='pan')setCam('op');

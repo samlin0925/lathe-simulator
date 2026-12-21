@@ -68,6 +68,7 @@ export function updReadouts(){
   // 提醒
   const W=[];
   if(S.op==='polish') W.push(S.pol==='hand'?['d','徒手拿砂布拋光旋轉的工件，手會被捲進去！請把砂布改成裝在夾具上。']:['g','砂布裝在夾具上，手離工件遠遠的。拋光只磨平刀痕，直徑幾乎不變。']);
+  else if(e<=0) W.push(['w','夾頭上沒有工件：先裝夾新料。']);
   else if(c.Vc>c.vrec*1.3) W.push(['w',`切削速度 ${c.Vc.toFixed(0)} m/min 高於建議值 ${c.vrec.toFixed(0)} m/min，刀具會快速磨耗或燒刀。`]);
   else if(c.Vc<c.vrec*0.45&&S.op!=='thread'&&S.op!=='knurl') W.push(['w',`切削速度偏低（建議約 ${c.vrec.toFixed(0)} m/min），容易產生積屑刃、表面粗糙。`]);
   else W.push(['g',`切削速度在建議範圍內（建議約 ${c.vrec.toFixed(0)} m/min）。`]);
@@ -127,7 +128,7 @@ export function updReadouts(){
   $('#warns').innerHTML=W.map(([k,t])=>`<li class="${k}">${t}</li>`).join('');
   // 轉速提示
   const m=MAT[S.mat],vr=c.vrec,Nr=1000*vr/(PI*c.D);let best=SPEEDS[0];for(const s of SPEEDS) if(s<=Nr*1.05) best=s;
-  $('#nHint').innerHTML=`V = πDN／1000 = π×${c.D.toFixed(1)}×${S.N}／1000 = <b>${c.Vc.toFixed(1)}</b> m/min<br>建議 V ≈ ${vr.toFixed(0)} m/min → N ≈ ${Nr.toFixed(0)} rpm，選用檔位 <b>${best}</b> rpm`;
+  $('#nHint').innerHTML=e<=0?'夾頭上沒有工件：先裝夾新料。':!(c.D>0)?'—':`V = πDN／1000 = π×${c.D.toFixed(1)}×${S.N}／1000 = <b>${c.Vc.toFixed(1)}</b> m/min<br>建議 V ≈ ${vr.toFixed(0)} m/min → N ≈ ${Nr.toFixed(0)} rpm，選用檔位 <b>${best}</b> rpm`;
 }
 /* 刀況條：溫度、磨耗（0～100 %）；尾座刀具與壓花輪不計 */
 function updWear(){

@@ -106,12 +106,13 @@ const TASKADV={arc:'圓弧：成型刀要對準位置、慢慢切入，切到底
    操作失誤 op：操作機台的步驟、位置或安全沒做好（撞刀、扳手沒取下、旋轉中量測…）。
    加工錯誤 mc：切削條件或裝夾支撐不當（吃刀太深、過載、細長工件沒頂住…），和尺寸、粗糙度沒達到要求放在一起。
    安全連鎖擋下的危險訊息用 TASK_FAULT 辨認（緊急停止本身不算）；後果模式的事故一律計入，種類由 accident.js 傳來。 */
-const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊)/;
-const FAULT_MC=/^(吃刀量過大|中心鑽鑽太深|壓花刀壓入過深|鉸刀頂到)/,ACC_MC=['eject','chip','rub','drill','motor','bend','whip','centre','bow','unbal'];
+const TASK_FAULT=/^(車刀撞到|搪孔刀撞到|鑽頭撞到|鉸刀撞到|鉸刀頂到|鉸刀在孔內不可反轉|中心鑽鑽太深|壓花刀壓入過深|未開電源、主軸沒有轉動|主軸停止中，車刀碰到|吃刀量過大|亂牙！|危險！夾頭扳手|夾頭扳手還插在|主軸旋轉中不可|量測前必須先停止|接近夾爪|未完成開機前個人防護檢查|夾持力不足|夾頭沒有鎖緊|刀座撞到夾頭|砂布碰到夾爪|不可以徒手拿砂布|主軸還在轉，不可以清切屑|車刀崩刃|切削力超過夾頭|鑽頭的扭矩已經到極限|頂心壓得太緊，已停止主軸)/;
+const FAULT_MC=/^(吃刀量過大|中心鑽鑽太深|壓花刀壓入過深|鉸刀頂到|車刀崩刃|切削力超過夾頭|鑽頭的扭矩已經到極限|頂心壓得太緊)/,ACC_MC=['eject','chip','rub','drill','motor','bend','whip','centre','bow','unbal'];
+const sameFault=(a,b)=>a.replace(/[\d.]+/g,'')===b.replace(/[\d.]+/g,'');   // 只有數字不同（例如負載 %）算同一種
 export function taskFault(t,acc){
   if(!TASK||!(acc||TASK_FAULT.test(t)))return;
   const now=performance.now(),L=TASK.faults[TASK.faults.length-1];
-  if(L&&L.t===t&&now-L.at<3000)return;
+  if(L&&sameFault(L.t,t)&&now-L.at<3000)return;
   TASK.faults.push({t,at:now,acc,s:Math.round((now-TASK.t0)/1000),k:(acc?ACC_MC.includes(acc):FAULT_MC.test(t))?'mc':'op'});taskState();
 }
 function taskBest(){try{return JSON.parse(localStorage.getItem('lathe-task-best'))||{};}catch(e){return {};}}
@@ -310,7 +311,7 @@ export function taskStart(id){
   if(spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能換料開始任務。','warn');return;}
   S.demo=null;abortProg();accReset();
   Object.assign(S,{mat:t.mat,D:t.D,L:t.L,spindle:0,autoFeed:0,halfNut:false,hnWait:false,keyIn:true});
-  FJ.on=false;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
+  FJ.on=false;S.rear=0;newStock(true);S.grip=100;   // 任務用三爪夾頭；領到的料已經鎖緊（扳手還插著）
   TASK={t,t0:performance.now(),faults:[],piece:null};WEAR.peak=WEAR.wear;   // 任務期間的最高刀具磨耗
   syncCondUI();opgrid();updToolbar();syncManualUI();updStart();updReadouts();demoUI();taskUI();
   if(R3&&R3.camMode==='pan')setCam('op');

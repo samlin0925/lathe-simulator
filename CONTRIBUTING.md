@@ -35,7 +35,7 @@ Edit the files in `src/`, reload `http://localhost:8000/src/` and you see the ch
 1. Run `python tools/build.py --check`: it rebuilds `index.html` and fails if any UI string has no English.
 2. Run `python tests/smoke_test.py`: it loads the app in five browser languages, runs a task grading, a DEMO, lesson 1, a gallery import with replay and the low graphics switch, and loads the page on a phone-sized screen.
    If you touched cutting, clamping or consequence mode, also run `python tests/accident_test.py` (add `--gpu` to make it faster): it performs every unsafe operation and checks the accident that follows.
-   CI runs both again on your pull request.
+   CI repeats the build check and the smoke test on your pull request, but not the accident test, so please run that one yourself.
 3. Commit the rebuilt `index.html` together with your source changes.
 4. For a user-visible change, add a line to the `Unreleased` section of [CHANGELOG.md](CHANGELOG.md)
    (create the section if there is none) and update both READMEs (`README.md` and `README.zh-TW.md`) if a feature or control changed.
@@ -85,5 +85,5 @@ Contributions are released under the project's [MIT License](LICENSE).
 
 - **師傅、老師**：哪裡和現場不一樣（轉速進給、操作流程、術語、安全習慣），請開 [現場回饋 issue](https://github.com/samlin0925/lathe-simulator/issues/new?template=feature_request.yml)；教學心得、教案歡迎分享到 [Discussions](https://github.com/samlin0925/lathe-simulator/discussions)。
 - **翻譯**：想新增語言或修正翻譯，請先開 [翻譯 issue](https://github.com/samlin0925/lathe-simulator/issues/new?template=translation.yml)，程式接線由我們處理，你只需要翻譯。
-- **開發者**：開發環境與送 PR 前的檢查步驟同上方英文說明（`python tools/build.py --check` 與 `python tests/smoke_test.py`），介面文字以繁體中文為原文。
+- **開發者**：開發環境與送 PR 前的檢查步驟同上方英文說明（`python tools/build.py --check` 與 `python tests/smoke_test.py`；改到切削、夾持或後果模式時，再跑 `python tests/accident_test.py`，CI 不會跑這一項），介面文字以繁體中文為原文。
 - **使用者**：[回報錯誤](https://github.com/samlin0925/lathe-simulator/issues/new?template=bug_report.yml)，或幫忙按個 ⭐。
