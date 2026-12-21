@@ -17,6 +17,7 @@ import {TW,isTailOp,tailTool} from '../../sim/tailstock.js';
 import {drawDRO} from '../../ui/dro.js';
 import {FJ} from '../../sim/fourjaw.js';
 import {GFX} from './quality.js';
+import {syncExtras} from './extras.js';
 import {ACC} from '../../sim/accident.js';
 import {WEAR,wearOn} from '../../sim/toolwear.js';
 /* ---------- 工件幾何（旋轉體）---------- */
@@ -169,6 +170,7 @@ export function sync3D(){
   buildTool();
   R3.chuckG.rotation.x=-S.angle;
   if(FJ.on)R3.workG.position.set(0,FJ.e[0],FJ.e[1]);else R3.workG.position.set(0,0,0);   // 四爪夾頭沒找正時工件偏心（跟著夾頭轉，看得到偏擺）
+  syncExtras();
   R3.keyG.visible=S.keyIn;R3.keyG.children[0].rotation.y=S.grip/100*PI*1.5;   // 鎖得越緊，T 形把手轉得越多
   R3.guardG.rotation.x=S.guard?0:-1.9;
   R3.carG.position.x=g.az;

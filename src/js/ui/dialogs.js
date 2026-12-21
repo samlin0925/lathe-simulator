@@ -25,7 +25,7 @@ export function openStock(){
   if(accidentMode()&&Math.abs(S.rpm)>20&&!S.running){triggerAccident('key','主軸還在轉就想用扳手鬆開夾頭，扳手被夾頭甩飛了！');return;}
   if(S.running||spinning()||Math.abs(S.rpm)>1){msg('請先停止主軸（等主軸完全停止），才能拆裝工件。','warn');return;}
   $('#mMat').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}">${m.name}</option>`).join('');
-  $('#mMat').value=S.mat;$('#mD').value=S.D;$('#mL').value=S.L;$('#mChuck').value=FJ.on?'4':'3';openModal('#mStock');
+  $('#mMat').value=S.mat;$('#mD').value=S.D;$('#mL').value=S.L;$('#mChuck').value=FJ.on?(FJ.rough?'4r':'4'):'3';$('#mRear').value=S.rear;openModal('#mStock');
 }
 /* 開機前個人防護檢查：4 項都勾選才能完成；同一次瀏覽只要做一次（S.ppe） */
 export function openPPE(){
@@ -39,7 +39,7 @@ export function syncCondUI(){$('#selN').value=S.N;$('#selF').value=S.f;$('#selP'
 export function restartAll(){
   S.demo=null;abortProg();setTask(null);taskUI();
   Object.assign(S,{power:false,keyIn:true,guard:false,coolant:false,spindle:0,rpm:0,estop:false,tail:false,autoFeed:0,halfNut:false,op:'turn',mat:'s45c',toolMat:'carb',
-    N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,dd:10,dp:20,ch:1,cutTime:0,passes:0,labels:false,chips:[],cool:[],falling:null});
+    N:450,f:0.2,a:2,D:50,L:100,nose:0.8,pitch:1.5,taper:5,sim:5,dd:10,dp:20,ch:1,rear:0,cutTime:0,passes:0,labels:false,chips:[],cool:[],falling:null});
   $('#selTool').value='carb';accReset();FJ.on=false;syncCondUI();newStock(true);
   $('#log').innerHTML='';resetLog();
   if(R3){R3.chips=[];R3.cool=[];setCam('op');}

@@ -20,6 +20,7 @@ import {wearReset} from './toolwear.js';
 import {geom} from './geometry.js';
 import {updToolbar} from '../ui/controls.js';
 import {hazReset} from './hazard.js';
+import {WH} from './whirl.js';
 /* ---------- 後果模式（只呈現機器、工件、刀具的損壞，不做人員受傷畫面；對人的危險寫在事故報告）----------
    on：預設開啟；broken：車刀崩損、dBroken：尾座刀具折斷，換刀前不能切削；dam：機台損壞的部位（要維修才能再用）；
    fx：飛出的物件；props：事故期間的道具；busy：事故正在演出（報告出現前不再觸發下一件）；open：報告開著；slow：慢動作剩餘秒數；
@@ -112,6 +113,16 @@ const REP={
     fix:'伸出長度超過直徑 3 倍就用尾座頂心頂住，更細長的要用跟刀架；細工件用小吃刀量、小進給量。',
     man:'彎掉的棒料會甩動，範圍比原來的工件大得多，會打到靠近的人。',d:[2,3,2,3],stock:1,tool:1,
     cost:'工件報廢、換刀片：NT$1,500；主軸軸承檢查',ok:'重新裝料'},
+  whip:{h:'事故：細長棒料高速甩彎',what:'轉速太接近棒料的臨界轉速，棒料越甩越彎，一瞬間折成彎角，像鞭子一樣繞著主軸打轉，主軸立即停止。',
+    why:'棒料稍微有一點彎，旋轉時的離心力就會把它甩得更彎。伸出長度變成 2 倍，臨界轉速只剩 1/4；直徑減半，臨界轉速也減半。棒料從主軸後方伸出又沒有支撐時最容易發生，而且操作者常常沒注意後面。',
+    fix:'棒料鋸短到不伸出主軸後方；一定要伸出時，用支撐架或導料管托住，並用低轉速。夾頭前方的細長工件用尾座頂心頂住。',
+    man:'甩彎的棒料會掃過機台後方和旁邊很大的範圍，國外有路過的人被打死的案例。開車前要確認主軸後方沒有人。',d:[2,3,0,3],stock:1,
+    cost:'棒料報廢：NT$500；主軸軸承與掛輪箱檢查：約 NT$15,000',ok:'鋸短棒料並重新裝料'},
+  unbal:{h:'事故：偏心工件高速甩出',what:'工件的重心不在主軸中心，高速旋轉時離心力把夾爪扳鬆，工件從夾頭甩出去，主軸立即停止。',
+    why:'離心力和轉速的平方成正比：轉速變成 2 倍，離心力是 4 倍。四爪夾頭沒有找正，或工件形狀不對稱又沒加配重，低速時看起來沒事，高速時就抓不住。',
+    fix:'四爪夾頭先用百分表找正；形狀不對稱的工件要加配重，並從最低轉速開始試，機台一震動就停車。',
+    man:'飛出的工件又重又快，站在夾頭正前方的人最危險。機台劇烈震動時不要靠近，直接按緊急停止。',d:[3,3,0,3],stock:1,
+    cost:'夾爪修整、工件報廢：NT$5,000；主軸軸承更換：約 NT$40,000',ok:'重新裝料'},
   pinch:{h:'事故：頂著尾座切斷，工件夾死切刀',what:'快切斷時，尾座頂心還頂著工件。切縫被擠閉，夾住切斷刀，刀身折斷，工件從夾頭和頂心之間彈出去。',
     why:'工件兩端都被固定，最後一點材料撐不住就會往切縫倒，把刀夾死。',
     fix:'切斷前一定要退開尾座；切斷位置盡量靠近夾頭，進給要小而穩定。',
@@ -151,6 +162,9 @@ export function triggerAccident(type,t,o={}){
     case 'apron':{const z=geom().az;shards([z+40,-270,200],'#c08a3a');fxSparks([z+40,-260,200],50,700,'#e0a94a');fxEmit([z+20,-240,200],'smoke',1.5,7,0.8);camTo([z+260,-60,900],[z,-220,180]);break;}
     case 'motor':fxEmit([-190,-600,192],'dark',5,40,2.2);fxEmit([-190,-690,186],'fire',2.6,60,2.4);fxSparks([-190,-640,190],70,900);scorch();camTo([160,-250,1250],[-170,-520,120]);break;
     case 'bend':ACC.broken=true;ST.bent=Math.min(0.4,38/endZ())/endZ();shards(tip);fxSparks(tip,25);keep=0.6;camTo([endZ()+330,260,560],[endZ()*0.6,0,0]);break;
+    case 'whip':keep=0.6;if(o.rear){WH.bend=1.2;camTo([-1150,420,1450],[-640,-40,40]);}
+      else{ST.bent=Math.min(0.5,60/endZ())/endZ();camTo([endZ()+330,260,560],[endZ()*0.6,0,0]);}break;
+    case 'unbal':work();chuck();break;
     case 'pinch':ACC.broken=true;shards(tip);fxSparks(tip,40,1000);work();chuck();break;
     case 'caliper':{const c=caliper();fly(c,{v:[160,850,900],w:[6,11,8],own:true});fxSparks([endZ()*0.6,maxR(),6],18,700);chuck();break;}
     case 'wrap':glove(o.at==='work');keep=0.45;chuck();break;
@@ -187,6 +201,7 @@ function report(type,t){
   ok.onclick=()=>{$('#mAcc').classList.remove('on');
     if(r.tool)repairTool();
     if(r.dam)repairMachine();
+    if(type==='whip')S.rear=0;   // 棒料鋸短，不再伸出主軸後方
     if(r.stock){newStock();msg('已重新裝夾新料。記得先用夾頭扳手鎖緊，取下扳手再開車。','ok');}
     else if(r.tool)msg('已換上新刀片，可以繼續切削。','ok');
     updToolbar();};

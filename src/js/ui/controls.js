@@ -35,6 +35,7 @@ import {plugging} from '../sim/hazard.js';
 import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ,fjRunout,fjTrue} from '../sim/fourjaw.js';
+import {BORE,rearRpm,spinRisk} from '../sim/whirl.js';
 export function updStart(){const b=$('#bStart');if(S.running){b.innerHTML='❚❚ 暫停進給 <kbd>Space</kbd>';b.classList.add('pause');}else{b.innerHTML=(S.prog?'▶ 繼續自動切削':'▶ 自動車一刀（示範）')+' <kbd>Space</kbd>';b.classList.remove('pause');}}
 export function updToolbar(){
   $('#bPower').classList.toggle('on',S.power);
@@ -68,6 +69,7 @@ export function setSpindle(v){
     if(!S.demo&&spinLoad()>1){   // 夾頭放鬆了（夾緊 0%）：主軸一起動工件就打滑
       if(acc){triggerAccident('grip','夾頭沒有鎖緊，主軸一起動，工件就在夾爪裡打滑、飛出！');updToolbar();syncManualUI();return;}
       msg('夾頭沒有鎖緊，主軸起動時工件會打滑飛出！請用夾頭扳手鎖緊夾頭（點夾頭上的扳手或「夾頭」按鈕）。','danger');return;}
+    if(!acc&&!S.demo){const w=spinRisk(S.N);if(w){msg(w,'danger');return;}}
     if(v<0&&S.op==='ream'&&ST&&S.tz<endZ()){if(acc&&!ACC.dBroken){triggerAccident('drill','鉸刀在孔內反轉，刃口崩斷、卡死在孔裡！');return;}msg('鉸刀在孔內不可反轉！反轉會使刃口崩損、孔壁刮傷。請在正轉中把鉸刀退出孔外。','danger');return;}
   }
   if(v&&v*S.rpm<0&&Math.abs(S.rpm)>200&&accidentMode()&&!plugging())return;
@@ -159,9 +161,11 @@ export function bind(){
   $$('.modal').forEach(m=>m.addEventListener('pointerdown',e=>{if(e.target===m)m.classList.remove('on');}));
   $('#mPre').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('#mD').value=b.dataset.d;$('#mL').value=b.dataset.l;};
   $('#mStockOk').onclick=()=>{const D=clamp(Math.round(+$('#mD').value||50),10,100),L=clamp(Math.round(+$('#mL').value||100),20,250);
-    S.mat=$('#mMat').value;S.D=D;S.L=L;FJ.on=$('#mChuck').value==='4';$('#mStock').classList.remove('on');newStock();updVals();updReadouts();if(R3&&R3.camMode==='pan')setCam('op');
+    S.mat=$('#mMat').value;S.D=D;S.L=L;FJ.on=$('#mChuck').value[0]==='4';FJ.rough=$('#mChuck').value==='4r';S.rear=D<BORE?+$('#mRear').value:0;$('#mStock').classList.remove('on');newStock();updVals();updReadouts();if(R3&&R3.camMode==='pan')setCam('op');
     msg(`已裝夾新料：${MAT[S.mat].name} Ø${D} × ${L} mm。`,'ok');
     if(FJ.on)msg(`四爪夾頭：工件裝上後偏心，轉一圈跳動約 ${fjRunout().toFixed(2)} mm。開車前先用百分表找正（點夾頭選「百分表找正」）。`,'warn');
+    if(S.rear)msg(`棒料從主軸後方伸出 ${S.rear} mm，後端沒有支撐：臨界轉速約 ${Math.round(rearRpm())} rpm，開車前先看清楚後方，轉速要低很多。`,'warn');
+    else if(+$('#mRear').value)msg(`Ø${D} 的棒料穿不過主軸孔（Ø${BORE}），不能從後方伸出。`,'info');
     if(MAT[S.mat].hard)msg('熱處理鋼需用 CBN 刀片，傳統車床不建議車削。高速鋼車刀一切就會崩刃；碳化鎢車刀只能低轉速（V 約 40 m/min）、小吃刀量輕切。','warn');};
   $('#bSound').onclick=()=>{AU.on=!AU.on;if(AU.on){audioStart();AU.ctx&&AU.ctx.resume();}$('#bSound').classList.toggle('on',AU.on);};
   $('#bInsert').onclick=()=>{

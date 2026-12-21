@@ -11,6 +11,7 @@ import {gripLoad,overhangLD,workMass} from '../sim/grip.js';
 import {ctrDepth,drillTip,isTailOp,reamAllow,reamFeed,reamOut,reamVc,tailTool} from '../sim/tailstock.js';
 import {WEAR,wearOn,wearRaK} from '../sim/toolwear.js';
 import {ACC} from '../sim/accident.js';
+import {rearRpm,spinRisk} from '../sim/whirl.js';
 /* ---------- 讀數 ---------- */
 export function calc(){
   const m=MAT[S.mat],N=S.N,e=endZ();let R=maxR()||S.D/2,D=2*R,a=S.a,f=S.f,len,n=1;
@@ -66,6 +67,9 @@ export function updReadouts(){
   const ld=overhangLD();
   if(ld>4&&tailNeeded&&!S.tail) W.push(['d',`伸出過長：伸出 ${e.toFixed(0)} mm，約直徑的 ${ld.toFixed(1)} 倍，請用尾座活頂心頂住。`]);
   else if(ld>3&&tailNeeded&&!S.tail) W.push(['w',`伸出長度 ${e.toFixed(0)} mm 超過直徑 3 倍，建議使用尾座活頂心支撐。`]);
+  {const risk=spinRisk(S.N);
+    if(risk) W.push(['d',risk]);
+    else if(S.rear>0) W.push(['w',`棒料從主軸後方伸出 ${S.rear} mm：臨界轉速約 ${Math.round(rearRpm())} rpm，轉速不可接近它。`]);}
   if(e>0&&S.grip<100) W.push(['w',`夾頭只鎖到 ${S.grip}%：開車切削前用夾頭扳手鎖緊到 100%。`]);
   if(c.load>100) W.push(['d',`夾持負載約 ${c.load.toFixed(0)}%：夾爪抓不住這一刀的切削力，工件會鬆脫！請鎖緊夾頭，或減少切削深度、進給量${S.tail?'':'，伸出長時用尾座頂住'}。`]);
   else if(c.load>80) W.push(['w',`夾持負載約 ${c.load.toFixed(0)}%，接近夾持力上限：${S.grip<100?'請鎖緊夾頭，或':''}減少切削深度、進給量。`]);

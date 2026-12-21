@@ -335,7 +335,7 @@
   <div class="tjbtns"><button class="btn sm" data-j="0">第 1 爪朝上</button><button class="btn sm" data-j="1">第 2 爪朝上</button><button class="btn sm" data-j="2">第 3 爪朝上</button><button class="btn sm" data-j="3">第 4 爪朝上</button><button class="btn sm" id="tjZero">百分表歸零</button></div>
   <div class="tjread" id="tjRead"></div>
   <label>調整 <b id="tjSel">第 1 爪</b></label>
-  <div class="tjbtns"><select id="tjStep"><option value="0.5">0.5 mm</option><option value="0.1">0.1 mm</option><option value="0.05" selected>0.05 mm</option><option value="0.01">0.01 mm</option></select><button class="btn" id="tjIn">鎖緊這一爪（工件推離這一爪）</button><button class="btn" id="tjOut">放鬆這一爪（工件往這一爪靠）</button></div>
+  <div class="tjbtns"><select id="tjStep"><option value="2">2 mm</option><option value="0.5">0.5 mm</option><option value="0.1">0.1 mm</option><option value="0.05" selected>0.05 mm</option><option value="0.01">0.01 mm</option></select><button class="btn" id="tjIn">鎖緊這一爪（工件推離這一爪）</button><button class="btn" id="tjOut">放鬆這一爪（工件往這一爪靠）</button></div>
   <div class="mact"><button class="btn" data-close>關閉</button><button class="big" id="tjDone">完成找正</button></div>
 </div></div>
 <div class="modal" id="mStock"><div class="mbox">
@@ -344,7 +344,8 @@
   <label>材料</label><select id="mMat"></select>
   <label>材料直徑 D（mm，10～100）</label><input type="number" id="mD" min="10" max="100" step="1">
   <label>伸出長度 L（夾頭外，mm，20～250）</label><input type="number" id="mL" min="20" max="250" step="5">
-  <label>夾頭</label><select id="mChuck"><option value="3">三爪自動定心夾頭（裝上就在中心）</option><option value="4">四爪單動夾頭（要用百分表找正）</option></select>
+  <label>夾頭</label><select id="mChuck"><option value="3">三爪自動定心夾頭（裝上就在中心）</option><option value="4">四爪單動夾頭（要用百分表找正）</option><option value="4r">四爪單動夾頭（隨手放上，偏心好幾 mm）</option></select>
+  <label>主軸後方伸出長度（長棒料穿過主軸孔，後端沒有支撐）</label><select id="mRear"><option value="0">不伸出（料已鋸短）</option><option value="300">300 mm</option><option value="600">600 mm</option><option value="900">900 mm</option></select>
   <div class="presets" id="mPre"><button data-d="20" data-l="60">Ø20 × 60</button><button data-d="25" data-l="90">Ø25 × 90</button><button data-d="30" data-l="80">Ø30 × 80</button><button data-d="40" data-l="100">Ø40 × 100</button><button data-d="50" data-l="120">Ø50 × 120</button><button data-d="80" data-l="150">Ø80 × 150</button></div>
   <div class="mact"><button class="btn" data-close>取消</button><button class="big" id="mStockOk">裝夾</button></div>
 </div></div>

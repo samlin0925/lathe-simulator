@@ -14,6 +14,7 @@ import {isTailOp,tailHome} from './tailstock.js';
 import {recReset} from '../features/gallery.js';
 import {GRIP_HAND} from './grip.js';
 import {FJ,fjLoad} from './fourjaw.js';
+import {whirlReset} from './whirl.js';
 export let ST=null;
 
 /* ---------- 工件 ---------- */
@@ -26,7 +27,7 @@ export function newStock(silent){
   if(S.op==='bore') predrill(true);
   abortProg();S.autoFeed=0;S.halfNut=S.hnWait=false;S.cutTime=0;S.passes=0;S.falling=null;S.chips=[];
   S.grip=(S.demo||TASK)?100:GRIP_HAND;
-  if(S.demo||TASK)FJ.on=false;if(FJ.on)fjLoad();   // 四爪夾頭：新料偏心，要用百分表找正（DEMO 與任務用三爪）   // 新料只用手轉緊，要用扳手鎖緊；DEMO 與任務視為已鎖緊
+  if(S.demo||TASK){FJ.on=false;S.rear=0;}whirlReset();if(FJ.on)fjLoad();   // 四爪夾頭：新料偏心，要用百分表找正（DEMO 與任務用三爪）   // 新料只用手轉緊，要用扳手鎖緊；DEMO 與任務視為已鎖緊
   homeTool();syncManualUI();ST.dirty=true;recReset();S.dro.x0=0;S.dro.z0=ST.L0;S.dro.inc=false;
   if(typeof R3!=='undefined'&&R3){rebuildJaws();R3.chips=[];R3.pieces.forEach(p=>R3.pieceGroup.remove(p.mesh));R3.pieces=[];R3.toolKey='';}
   if(!silent) log(`重新裝夾：${MAT[S.mat].name}，Ø${S.D} × 伸出 ${S.L} mm${FJ.on?'（四爪夾頭）':''}`,'info');

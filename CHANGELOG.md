@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [未發布 Unreleased]
 
 ### 新增 Added
+- **細長棒料高速甩彎**：裝夾新料時可選「主軸後方伸出長度」（300～900 mm），棒料穿過主軸孔、後端沒有支撐。轉速接近臨界轉速會先提醒，超過就甩彎（新事故）。臨界轉速用懸臂梁的自然頻率計算：Ø12 鋼棒伸出 900 mm 約 635 rpm。夾頭前方的工件依目前輪廓計算，細頸後面留著大頭時最危險；Ø12×250 的直棒約 8,200 rpm，在這台車床上不會發生。
+  **Slender bars whip at speed**: when clamping new stock you can choose how far the bar sticks out behind the spindle (300–900 mm, unsupported). Near the critical speed a warning appears; past it the bar whips and bends (new accident). The critical speed is the natural frequency of a cantilever: about 635 rpm for a Ø12 steel bar sticking out 900 mm. Work in front of the chuck is checked from its current profile, and a heavy end behind a thin neck is the worst case; a plain Ø12×250 bar is good for about 8,200 rpm, so it does not happen on this lathe.
+- **偏心工件高速甩出**：四爪夾頭可選「隨手放上」（偏心 6～9 mm）。離心力超過 200 N 時提醒、機台震動；力矩超過夾持容量的一半，約 3 秒後夾爪鬆脫，工件甩出（新事故，「一半」與「3 秒」是教學用的概略值）。後果模式關閉時，連鎖會擋下這兩種開車。事故共 21 種。
+  **Off-centre work is thrown out**: the 4-jaw chuck can be loaded "by eye" (6–9 mm off centre). Above 200 N of centrifugal force a warning appears and the machine shakes; when its moment passes half the grip capacity the jaws let go after about 3 s and the work flies out (new accident; "half" and "3 s" are rough teaching values). With consequence mode off, the interlock refuses to start in both cases. There are now 21 kinds of accident.
 - **畫面導覽**：從「教學」分頁的「畫面導覽」打開，用 7 張說明卡依序指出 3D 車床、DRO、手輪、緊急停止、右側分頁，最後建議從第 1 課開始（可直接開始）。外框與變暗不擋操作，隨時可以略過。打開網站時不會自動出現，一進來就能直接操作車床。手機上看不到的目標會改成置中說明。
   **Screen tour**: opened with "Screen tour" on the Lessons tab, seven cards point out the 3D lathe, the DRO, the handwheels, the E-stop and the tabs, and end by suggesting lesson 1 (with a button to start it). The highlight and dimming do not block anything and the tour can be skipped at any time. It never opens by itself, so the lathe is ready to operate as soon as the page loads. On a phone, cards whose target is hidden are shown centred.
 - **手輪微調開關**：「機台」分頁「開關」區新增「手輪微調」（預設關，存在本機）。開啟後拖曳手輪（3D 手輪與觸控手輪）的轉動量變成 1/5，用滑鼠或手指也能精確進刀；滾輪不受影響。第 3 課也會提到。

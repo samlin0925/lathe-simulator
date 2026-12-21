@@ -16,7 +16,7 @@ import {openModal} from '../ui/dialogs.js';
    百分表測頭壓在工件外徑正上方；用滑桿或按鈕用手轉動夾頭，看讀值。轉到某一爪朝上時讀值最大，表示工件偏向那一爪：
    鎖緊那一爪（對面放鬆）調整讀值差的一半。seen：歸零或調整後已轉過的 8 個扇區（要轉滿一圈才算量過跳動）。 */
 let seen=0;
-const TJ_X=25;   // 示意圖的偏心放大倍數
+const tjX=()=>Math.min(25,30/Math.max(0.01,Math.hypot(...FJ.e)));   // 示意圖的偏心放大倍數（偏心很大時縮小，工件才不會畫到夾頭外）
 export function openTrue(){
   if(!FJ.on){msg('目前裝的是三爪自動定心夾頭，不需要找正。','info');return;}
   if(S.running||spinning()||Math.abs(S.rpm)>1){msg('找正要停車、用手轉動夾頭：請先停止主軸（等主軸完全停止）。','warn');return;}
@@ -31,7 +31,7 @@ function trueDraw(){
   // 夾頭正視圖（從尾座看），百分表在上方
   const P=(ang,R)=>[Math.sin(ang-phi)*R,-Math.cos(ang-phi)*R];
   const ey=FJ.e[0]*Math.cos(phi)+FJ.e[1]*Math.sin(phi),ez=-FJ.e[0]*Math.sin(phi)+FJ.e[1]*Math.cos(phi);
-  const cx=ez*TJ_X,cy=-ey*TJ_X,Rw=42;
+  const TJ_X=tjX(),cx=ez*TJ_X,cy=-ey*TJ_X,Rw=42;
   let s=`<circle r="98" fill="#c9ced2" stroke="#8d969c"/><circle r="12" fill="#8d969c"/>`;
   for(let k=0;k<4;k++){const a=fjAng(k),[x,y]=P(a,Rw+fjJawOff(k)*TJ_X+14),rot=(a-phi)*180/PI,on=k===FJ.sel;
     s+=`<g data-k="${k}" style="cursor:pointer" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})"><rect x="-11" y="-14" width="22" height="34" rx="3" fill="${on?'#e0a43a':'#6c757b'}" stroke="${on?'#a8720f':'#3c454b'}" stroke-width="2"/>`
