@@ -21,6 +21,7 @@ import {TW,isTailOp} from '../sim/tailstock.js';
 import {FJ} from '../sim/fourjaw.js';
 import {openTrue,trueText} from '../features/truing.js';
 import {rearRpm} from '../sim/whirl.js';
+import {nestClear} from '../sim/nest.js';
 import {accidentMode,feedDead,triggerAccident} from '../sim/accident.js';
 /* ---------- 直接操作：滑鼠點擊與拖曳 ---------- */
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
@@ -145,6 +146,7 @@ function clickPart(id,e,uv){
     case 'chuck':popMenu(e,FJ.on?'四爪夾頭':'三爪夾頭',[{t:'重新裝夾新料',f:()=>$('#bNew').click()},...(FJ.on?[{t:trueText(),on:FJ.done,f:openTrue}]:[]),{t:S.grip>=100?'夾頭扳手｜已鎖緊':`夾頭扳手｜鎖緊（目前 ${S.grip}%）`,on:S.grip>=100,f:gripTighten},{t:'游標卡尺量測工件',f:measure}]);break;
     case 'work':measure();break;
     case 'bar':msg(`棒料從主軸後方伸出 ${S.rear} mm，臨界轉速約 ${Math.round(rearRpm())} rpm。實際工作時要鋸短，或用支撐架、導料管托住。`,'warn');break;
+    case 'nest':popMenu(e,'長切屑',[{t:'用鉤子清掉',f:()=>nestClear('hook')},{t:'用手拉掉',f:()=>nestClear('hand')}]);break;
     case 'td':msg(`牙標：${tdRule()}「自動車一刀」會自動對準。`,'info');break;
   }
 }

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import {S} from '../sim/state.js';
 import {ST} from '../sim/workpiece.js';
+import {nestReset} from '../sim/nest.js';
 import {R3} from '../render/three/machine.js';
 import {wake3D} from '../render/three/power.js';
 import {log,msg} from '../ui/notify.js';
@@ -38,7 +39,7 @@ export function scatterChips(){
   wake3D();
 }
 export function clearChips(){
-  S.chips=[];if(R3)R3.chips=[];wake3D();CARE.chips=true;
+  nestReset();S.chips=[];if(R3)R3.chips=[];wake3D();CARE.chips=true;
   msg('切屑清乾淨了。用刷子把床軌上的切屑掃進切屑盤，再用鉤子把長切屑撈起來。','ok');
 }
 export function wipeDown(){CARE.wipe=true;msg('床軌、往復台和橫向滑座都擦乾淨了。','ok');}

@@ -12,6 +12,7 @@ import {ctrDepth,drillTip,isTailOp,reamAllow,reamFeed,reamOut,reamVc,tailTool} f
 import {WEAR,wearOn,wearRaK} from '../sim/toolwear.js';
 import {ACC} from '../sim/accident.js';
 import {rearRpm,spinRisk} from '../sim/whirl.js';
+import {NEST,nestOn} from '../sim/nest.js';
 /* ---------- 讀數 ---------- */
 export function calc(){
   const m=MAT[S.mat],N=S.N,e=endZ();let R=maxR()||S.D/2,D=2*R,a=S.a,f=S.f,len,n=1;
@@ -67,6 +68,7 @@ export function updReadouts(){
   const ld=overhangLD();
   if(ld>4&&tailNeeded&&!S.tail) W.push(['d',`伸出過長：伸出 ${e.toFixed(0)} mm，約直徑的 ${ld.toFixed(1)} 倍，請用尾座活頂心頂住。`]);
   else if(ld>3&&tailNeeded&&!S.tail) W.push(['w',`伸出長度 ${e.toFixed(0)} mm 超過直徑 3 倍，建議使用尾座活頂心支撐。`]);
+  if(nestOn()) W.push(['d',`長切屑纏在刀座旁，約 ${Math.round(NEST.len)} m：退刀、停主軸，再用鉤子清掉（機台頁「用鉤子清長切屑」，或點 3D 畫面上的切屑）。`]);
   {const risk=spinRisk(S.N);
     if(risk) W.push(['d',risk]);
     else if(S.rear>0) W.push(['w',`棒料從主軸後方伸出 ${S.rear} mm：臨界轉速約 ${Math.round(rearRpm())} rpm，轉速不可接近它。`]);}

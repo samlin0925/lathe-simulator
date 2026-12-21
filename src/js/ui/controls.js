@@ -35,6 +35,7 @@ import {plugging} from '../sim/hazard.js';
 import {GRIP_STEP,spinLoad} from '../sim/grip.js';
 import {WEAR} from '../sim/toolwear.js';
 import {FJ,fjRunout,fjTrue} from '../sim/fourjaw.js';
+import {nestClear,nestOn} from '../sim/nest.js';
 import {BORE,rearRpm,spinRisk} from '../sim/whirl.js';
 export function updStart(){const b=$('#bStart');if(S.running){b.innerHTML='❚❚ 暫停進給 <kbd>Space</kbd>';b.classList.add('pause');}else{b.innerHTML=(S.prog?'▶ 繼續自動切削':'▶ 自動車一刀（示範）')+' <kbd>Space</kbd>';b.classList.remove('pause');}}
 export function updToolbar(){
@@ -46,6 +47,7 @@ export function updToolbar(){
   $$('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.spindle));
   $('#bEstop').classList.toggle('on',S.estop);$('#bEstop').textContent=S.estop?'解除急停':'緊急停止';
   $('#bLabels').classList.toggle('on',S.labels);
+  for(const id of ['#bHook','#bPull'])$(id).classList.toggle('hide',!nestOn());   // 有長切屑才出現
   $('#bCare').disabled=S.power||S.spindle!==0;   // 收工：主軸停止、電源關閉後才能按
   const items=[[S.power&&!S.estop,'開啟電源，急停未按下'],[S.grip>=100,'用夾頭扳手鎖緊工件'],[!S.keyIn,'取下夾頭扳手'],[S.guard,'關上夾頭護罩'],[spinning()&&S.spindle>0,'主軸操作桿扳至「正轉」'],[S.coolant||S.mat==='fc250','開啟切削液（鑄鐵乾切免）'],[S.passes>0||S.cutTime>0||ST.cut.some(v=>v)||ST.cutIn.some(v=>v),'切削工件（轉手輪或按自動車一刀）']];
   updNext();
@@ -143,6 +145,7 @@ export function bind(){
     syncManualUI();msg('刀具已退回原點。','info');};
   $('#bNew').onclick=openStock;$('#bStock').onclick=openStock;
   $('#bMeasure').onclick=measure;
+  $('#bHook').onclick=()=>nestClear('hook');$('#bPull').onclick=()=>nestClear('hand');
   $('#bLabels').onclick=()=>{S.labels=!S.labels;updToolbar();};
   $('#bPrep').onclick=()=>{S.estop=false;S.power=true;if(!spinning()&&endZ()>0)S.grip=100;if(S.keyIn){S.keyIn=false;}S.guard=true;if(S.mat!=='fc250')S.coolant=true;setSpindle(1);updToolbar();msg('已完成開機準備：電源開、夾頭鎖緊、扳手取下、護罩關、主軸正轉。','ok');};
   $('#selSim').onchange=e=>S.sim=+e.target.value;

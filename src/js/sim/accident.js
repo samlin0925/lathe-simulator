@@ -21,6 +21,8 @@ import {geom} from './geometry.js';
 import {updToolbar} from '../ui/controls.js';
 import {hazReset} from './hazard.js';
 import {WH} from './whirl.js';
+import {nestReset} from './nest.js';
+import {chipCoil} from '../render/three/extras.js';
 /* ---------- 後果模式（只呈現機器、工件、刀具的損壞，不做人員受傷畫面；對人的危險寫在事故報告）----------
    on：預設開啟；broken：車刀崩損、dBroken：尾座刀具折斷，換刀前不能切削；dam：機台損壞的部位（要維修才能再用）；
    fx：飛出的物件；props：事故期間的道具；busy：事故正在演出（報告出現前不再觸發下一件）；open：報告開著；slow：慢動作剩餘秒數；
@@ -133,6 +135,11 @@ const REP={
     fix:'先退刀、停主軸，等工件完全停下來再量。',
     man:'手就在卡尺旁邊，會一起被帶向旋轉的工件和夾頭，手指可能骨折甚至截斷。',d:[0,1,0,3],
     cost:'游標卡尺：NT$2,500；工件表面刮傷',ok:'繼續'},
+  snarl:{h:'事故：拉長切屑，被捲進旋轉的工件',what:'長切屑的一端還連在旋轉的工件上。一去拉它，切屑立刻繞緊，把拉的東西一起扯進去，纏在工件上跟著轉。畫面上只演出空手套或鉤子。',
+    why:'想省時間，沒停主軸就清切屑。長切屑又韌又利，像鋼索一樣會勾住手套和袖口，人的力量拉不回來。',
+    fix:'先退刀、停主軸，等工件完全停下來，再用鉤子或鉗子清切屑，不可以用手。平時把進給量加大到 0.2 mm/rev 以上，或用有斷屑槽的刀片，讓切屑自己折斷。',
+    man:'切屑會割斷肌腱，勾住手套時整隻手臂會被捲進去。國內有手臂被扯斷的案例。',d:[1,2,1,3],
+    cost:'工件表面刮傷、鉤子報廢：NT$500；人受的傷無法用錢修復',ok:'繼續'},
   wrap:{h:'事故：手套被捲進旋轉的機台',what:'手套碰到旋轉中的部位，一瞬間就被捲進去，纏在上面跟著轉。畫面上只演出空手套。',
     why:'沒有先完成個人防護檢查、護罩又開著，或主軸還在轉就把手伸進去。布料被勾住後，人的力量拉不回來。',
     fix:'操作車床不戴手套，袖口扣好、長髮盤起；護罩關上再開車；要伸手進去之前，先停主軸。',
@@ -145,7 +152,7 @@ export function triggerAccident(type,t,o={}){
   if(ACC.busy)return false;
   const r=REP[type],rpm=Math.abs(S.rpm);t=t||r.h;
   ACC.busy=true;ACC.slow=2;$('#stage').classList.add('acc');ACC.push=ACC.rub=0;ST.dirty=true;clearProps();hazReset();
-  const tip=[S.tz+1,3,S.tx+1],chuck=()=>camTo([560,330,1250],[90,-90,110]);
+  const tip=[S.tz+1,3,S.tx+1],chuck=()=>camTo([560,330,1250],[90,-90,110]),near=()=>camTo([endZ()*0.5+230,300,470],[endZ()*0.5,10,20]);
   /* 工件飛出：離開夾頭的速度 = 工件表面的圓周速度 */
   const work=()=>{const v=clamp(rpm*PI/30*(maxR()||ST.R0),350,3200);fly(R3&&R3.workG,{v:[120,300+v*0.35,350+v],w:[Math.min(30,8+rpm/60),1,4],geo:true});emptyChuck();};
   let keep=0.2;
@@ -167,6 +174,8 @@ export function triggerAccident(type,t,o={}){
     case 'unbal':work();chuck();break;
     case 'pinch':ACC.broken=true;shards(tip);fxSparks(tip,40,1000);work();chuck();break;
     case 'caliper':{const c=caliper();fly(c,{v:[160,850,900],w:[6,11,8],own:true});fxSparks([endZ()*0.6,maxR(),6],18,700);chuck();break;}
+    case 'snarl':{const R=Math.max(8,maxR()),x=clamp(endZ()*0.45,15,90);prop(R3&&R3.chuckG,chipCoil(R,x,60));nestReset();keep=0.45;
+      if(o.how==='hand')glove(true);else fly(hook(),{v:[220,900,800],w:[9,4,11],own:true});near();break;}
     case 'wrap':glove(o.at==='work');keep=0.45;chuck();break;
     default:ACC.broken=true;shards(tip);fxSparks(tip,type==='rub'?70:type==='static'?0:30);
       if(type==='rub')fxEmit(tip,'dark',1.6,14,0.7);else if(type==='chip')fxEmit(tip,'smoke',1,9,0.5);
@@ -227,7 +236,7 @@ function shards(p,color='#3a3d42'){
 }
 function add(m,v,w,own){R3.pieceGroup.add(m);ACC.fx.push({m,v:new THREE.Vector3(...v),w:new THREE.Vector3(...w),t:0,own});}
 /* 事故期間的道具（透視齒輪、手套）：關閉報告或維修後移除 */
-function prop(parent,g,step){parent.add(g);ACC.props.push({g,step});}
+function prop(parent,g,step){if(!parent||!g)return;parent.add(g);ACC.props.push({g,step});}
 function clearProps(){for(const {g} of ACC.props){g.removeFromParent();g.traverse(c=>{if(c.isMesh)c.geometry.dispose();});}ACC.props=[];}
 /* 頭座透視：兩個嚙合的齒輪，畫在外殼前面；缺的齒就是被打斷的 */
 function gearXray(){
@@ -255,6 +264,12 @@ function caliper(){
   if(!R3)return null;const g=new THREE.Group(),M=R3.M,D=2*maxR();
   box(g,M.steel,-8,8,-10,150,-2,2);box(g,M.steel,-8,8,-12,-2,-48,2);box(g,M.steel,-8,8,D,D+9,-48,2);box(g,M.black,-11,11,D+8,D+48,-4,5,1);
   g.position.set(Math.max(15,endZ()*0.6),4-maxR(),maxR()+10);return g;
+}
+/* 清切屑的鉤子：長桿、前端彎鉤、紅色握把 */
+function hook(){
+  if(!R3)return null;const g=new THREE.Group(),M=R3.M;
+  cylZ(g,M.steel,0,230,2.6,0,0,10);cylZ(g,M.red,230,320,9,0,0,16);addMesh(g,new THREE.TorusGeometry(9,2.6,8,16,PI*1.2),M.steel,0,-9,0).rotation.y=PI/2;
+  g.position.set(clamp(endZ()*0.45,15,90),maxR()+6,20);return g;
 }
 /* 空手套捲在夾頭（或工件）上跟著轉 */
 function glove(onWork){

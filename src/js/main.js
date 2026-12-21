@@ -23,6 +23,7 @@ import './sim/motion.js';
 import './sim/accident.js';
 import './sim/hazard.js';
 import './sim/whirl.js';
+import './sim/nest.js';
 import './sim/programs.js';
 import './sim/particles.js';
 import './sim/geometry.js';

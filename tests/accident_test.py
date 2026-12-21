@@ -22,12 +22,12 @@ import smoke_test as smoke
 
 JS = """async () => {
   const at = p => import('/src/js/' + p);
-  const [st, ac, wp, mo, pt, hz, r3, wh] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
-      'input/pointer.js', 'sim/hazard.js', 'render/three/machine.js', 'sim/whirl.js'].map(at));
+  const [st, ac, wp, mo, pt, hz, r3, wh, ne] = await Promise.all(['sim/state.js', 'sim/accident.js', 'sim/workpiece.js', 'sim/motion.js',
+      'input/pointer.js', 'sim/hazard.js', 'render/three/machine.js', 'sim/whirl.js', 'sim/nest.js'].map(at));
   const $ = s => document.querySelector(s), S = st.S;
   const R = r3.R3.renderer, draw = R.render.bind(R);   // software rendering is slow: draw only while a picture is taken
   R.render = (...a) => { if (window.DRAW) draw(...a); };
-  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh,
+  window.L = {S, ACC: ac.ACC, HZ: hz.HZ, $, wp, mo, pt, ac, r3, wh, ne,
     restart() { $('#bRestart').click(); $('#mcOk').click(); $('#mAcc').classList.remove('on'); S.ppe = true; },
     pick(id, v) { const e = $(id); e.value = v; e.dispatchEvent(new Event('change')); if (e.oninput) e.oninput({target: e}); },
     stock(D, L_, mat = 's45c', chuck = '3', rear = 0) { $('#bNew').click(); $('#mRear').value = rear; $('#mMat').value = mat; $('#mD').value = D; $('#mL').value = L_; $('#mChuck').value = chuck; $('#mStockOk').click(); },
@@ -81,6 +81,8 @@ CASES = {
     'whip_rear': ('whip', ['L.stock(12, 60, "s45c", "3", 900); L.ready(); L.pick("#selN", 1120); L.run()']),
     'whip_front': ('whip', ['L.stock(60, 250); L.ready(); L.pick("#selN", 1800); L.wp.ST.r.fill(4, 20, 480); L.wp.ST.dirty = true; L.run()']),
     'unbalance': ('unbal', ['L.stock(100, 200, "s45c", "4r"); L.ready(); L.pick("#selN", 1800); L.run()']),
+    'snarl_hand': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 45', 'L.$("#bPull").click()']),
+    'snarl_hook': ('snarl', ['L.ready(); L.pick("#selF", 0.05); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ne.NEST.len > 20', 'L.$("#bHook").click()']),
     'pinch': ('pinch', ['L.ready(); L.S.tail = true; L.op("part"); L.pick("#selF", 0.1); L.run()', SPIN, 'L.auto()']),
     'caliper': ('caliper', ['L.ready(); L.run()', SPIN, 'L.$("#bMeasure").click()']),
     'wrap_chuck': ('wrap', ['L.ready(); L.$("#bGuard").click(); L.S.ppe = false; L.run()']),
@@ -89,7 +91,7 @@ CASES = {
 DAMAGE = {'ram': 'apron', 'pin': 'pin', 'apron': 'apron', 'gear': 'gear', 'motor': 'motor'}
 EMPTY = {'unbal', 'jaw', 'eject', 'grip', 'ram', 'pinch'}
 TITLES = {'key': '扳手', 'grip': '沒鎖緊', 'eject': '工件從夾頭飛出', 'tool': '撞機', 'chip': '崩刃', 'ram': '半螺帽沒脫開', 'pin': '安全銷', 'jaw': '高速旋轉的夾爪', 'rev': '反轉', 'static': '沒在轉',
-          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
+          'rub': '崩損的刀', 'drill': '折斷', 'gear': '變速', 'apron': '兩種進給', 'motor': '馬達', 'bend': '推彎', 'pinch': '切斷', 'whip': '高速甩彎', 'snarl': '拉長切屑', 'unbal': '偏心工件', 'caliper': '卡尺', 'wrap': '手套'}
 
 
 def steps(page, todo):
@@ -172,6 +174,21 @@ def normal_spin(page):
     return fails
 
 
+def long_chips(page):
+    """Chips break at a normal feed and in brass, grow at a small one; once stopped, the hook clears them and the bare hand does not."""
+    fails = []
+    for mat, f, grows in (('s45c', 0.2, False), ('c3604', 0.05, False), ('s45c', 0.05, True)):
+        page.evaluate('() => L.restart()')
+        steps(page, [f'L.stock(50, 60, "{mat}"); L.ready(); L.pick("#rgA", 1); L.pick("#selF", {f}); L.S.sim = 20; L.run()', SPIN, 'L.auto()', '?L.ACC.busy || !L.S.running'])
+        got = page.evaluate('() => [L.ACC.busy, L.ne.nestOn()]')
+        if got != [False, grows]: fails.append(f'{mat} f{f}: {got}')
+    steps(page, ['L.run(0)', '?Math.abs(L.S.rpm) < 1', 'L.$("#bPull").click()'])
+    if page.evaluate('() => L.ACC.busy || !L.ne.nestOn()'): fails.append('pulling by hand with the spindle stopped should only warn')
+    page.evaluate('() => L.$("#bHook").click()')
+    if page.evaluate('() => L.ACC.busy || L.ne.nestOn()'): fails.append('the hook did not clear the chips')
+    return fails
+
+
 def mode_off(page):
     """Mode off: interlocks stop the same mistakes."""
     page.evaluate("() => { L.restart(); L.$('#bAcc').click(); L.S.power = true; L.run(); }")
@@ -191,7 +208,7 @@ def main():
     shots = None
     if '--shots' in args:
         i = args.index('--shots'); shots = pathlib.Path(args[i + 1]); shots.mkdir(parents=True, exist_ok=True); del args[i:i + 2]
-    jobs = [a for a in args if a in CASES] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'mode off']
+    jobs = [a for a in args if a in CASES or a in ('long chips', 'normal polishing')] or [*CASES, 'normal cutting', 'normal parting', 'normal spinning', 'long chips', 'mode off']
     if '--part' in args:
         k, n = map(int, args[args.index('--part') + 1].split('/')); jobs = jobs[k - 1::n]
     gpu = ['--ignore-gpu-blocklist'] if '--gpu' in args else smoke.LAUNCH_ARGS
@@ -208,7 +225,7 @@ def main():
         if not page.evaluate('() => L.ACC.on'): print('FAIL consequence mode is not on by default'); failed += 1
         for name in jobs:
             try:
-                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
+                fails = normal_cut(page) if name == 'normal cutting' else normal_part(page) if name == 'normal parting' else normal_spin(page) if name == 'normal spinning' else long_chips(page) if name == 'long chips' else mode_off(page) if name == 'mode off' else accident(page, name, shots)
             except Exception as e:  # noqa: BLE001
                 fails = [str(e).split('\n')[0] + ' | ' + page.evaluate("() => JSON.stringify([L.$('#nbText').textContent, L.S.rpm | 0, L.S.tx, L.S.tz, L.S.running, L.S.autoFeed, L.HZ.mot, L.HZ.P])")]
             fails += errors; errors.clear()

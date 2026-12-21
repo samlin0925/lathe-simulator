@@ -11,6 +11,7 @@ import {crossMsg,psiDiff} from './thread-dial.js';
 import {REAM_LEAD,reamOut,tailTool} from './tailstock.js';
 import {wearRaK} from './toolwear.js';
 import {ACC} from './accident.js';
+import {nestRa} from './nest.js';
 import {POST_OFF} from './geometry.js';
 import {FJ} from './fourjaw.js';
 /* ---------- 刀具與材料交互 ---------- */
@@ -78,7 +79,7 @@ export function applyTool(tx,tz,dry){
 /* 理論粗糙度 Ra = f²／(32r)；切削速度太低（積屑刃）時表面再粗 1.5 倍（純銅較黏，1.8 倍）；車刀磨耗超過 60 % 時再乘上 wearRaK() */
 function raNow(T,tx){
   const vc=PI*2*Math.max(tx,1)*S.N/1000,rn=(T==='part'||T==='thread'||T==='chamfer')?0.4:T==='radius'?RT:S.nose;
-  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK()*(ACC.broken?4:1);
+  let ra=S.f*S.f/(32*rn)*1000;const m=MAT[S.mat];if(vc<0.3*m.vc[S.toolMat])ra*=m.bue||1.5;return ra*wearRaK()*nestRa()*(ACC.broken?4:1);
 }
 /* 刀座（寬 60 mm，前緣離中心線 tx + 42）會碰到夾頭的最小刀尖位置 z；碰不到時為 -Infinity。
    夾頭本體半徑 82、端面在 z = -14；夾爪是階梯形，尺寸同 machine.js 的 rebuildJaws */
