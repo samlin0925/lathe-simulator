@@ -21,6 +21,7 @@ import {syncExtras} from './extras.js';
 import {ACC} from '../../sim/accident.js';
 import {WEAR,wearOn} from '../../sim/toolwear.js';
 import {chipCol} from '../../sim/particles.js';
+import {TC} from '../../sim/centre.js';
 /* ---------- 工件幾何（旋轉體）---------- */
 export function buildWork(){
   const m=MAT[S.mat],geo=workGeo(ST,m,true,GFX.low);
@@ -208,6 +209,7 @@ export function sync3D(){
   R3.drillG.visible=tl;
   if(tl){const k=S.op+'|'+S.dd+'|'+S.rd+'|'+ACC.dBroken;if(R3.drillKey!==k){R3.drillKey=k;buildDrill();}
     R3.drillG.position.x=S.tz-g.tsZ;R3.twheel.rotation.z=-(hwPos('z')/TW)*2*PI;}
+  else R3.twheel.rotation.z=TC.wa;   // 頂心模式：手輪轉到哪就停在哪（centre.js centreWheel）
   // 燈
   R3.bulb.material.emissiveIntensity=S.light?2.5:0;R3.spot.intensity=S.light?3.5e4:0;R3.spot.target.position.set(S.tz,0,S.tx);
   R3.scene.background.set(S.light?'#cdd5db':'#9aa3aa');

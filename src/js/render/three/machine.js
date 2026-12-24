@@ -190,7 +190,7 @@ export function init3D(){
   box(tailG,M.paint,20,205,-166,-138,-130,130,5);
   box(tailG,M.paint,35,190,-138,45,-95,95,14);
   const twheel=handwheel(60,M);twheel.rotation.y=PI/2;twheel.position.set(232,0,0);tailG.add(twheel);
-  setIA(twheel,'tw','尾座手輪','鑽孔時拖曳轉動（或滾輪）進給套筒，1 圈 = 5 mm；順時針鑽入');
+  setIA(twheel,'tw','尾座手輪','拖曳轉動（或滾輪）。頂心頂上時：順時針頂緊、逆時針放鬆。鑽孔時：進給套筒，1 圈 = 5 mm，順時針鑽入');
   cylX(tailG,M.steel,190,230,12,0,0,16);
   const tlock=new THREE.Group();tlock.position.set(170,45,60);tailG.add(tlock);tlock.add(leverY(40,M));
   const quill=cylX(tailG,M.steel,0,40,25,0,0,32);

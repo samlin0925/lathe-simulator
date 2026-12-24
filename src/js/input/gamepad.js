@@ -10,6 +10,7 @@ import {startPause} from '../sim/programs.js';
 import {log,msg} from '../ui/notify.js';
 import {estop,jog,jogC,measure,updToolbar} from '../ui/controls.js';
 import {nextCam} from '../render/three/camera.js';
+import {wake3D} from '../render/three/power.js';
 import {HAP,rumble} from './haptics.js';
 /* ---------- 遊戲手把 ----------
    每幀由 loop.js 呼叫 padPoll(dt)。手輪一律走 jog／jogC（含背隙、刻度環、DRO），不直接改 S.tx、S.tz。
@@ -74,6 +75,7 @@ export function padPoll(dt){
   const B=gp.buttons.map(b=>b.pressed||b.value>0.5),P=PAD.prev,down=i=>B[i]&&!P[i];PAD.prev=B;
   if(S.view!=='sim'||document.querySelector('.modal.on'))return;
   const ax=gp.axes;
+  if(B.some(b=>b)||ax.some(v=>Math.abs(v)>=PAD_DZ))wake3D(300);   // 手把沒有 DOM 事件，不會自動喚醒省電繪圖：有操作就重繪，否則模型約 1 秒才跳一次
   padAnalog('z',padAxis(ax[0]||0),dt);
   padAnalog('x',padAxis(ax[3]||0),dt);   // 右搖桿往上（負值）＝進刀
   padRepeat('z-',B[14],f=>padStep('z',-1,f));padRepeat('z+',B[15],f=>padStep('z',1,f));

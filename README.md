@@ -1,12 +1,13 @@
 <h1 align="center">Conventional Lathe Simulator</h1>
 
 <p align="center">
-  <b>Learn to run a real engine lathe — in your browser.</b><br>
-  Turn the handwheels, pull the levers, watch the chips fly. No install, no server, free and open source.
+  <b>A 3D manual lathe you can learn on, get graded on, and crash on purpose — right in your browser.</b><br>
+  Turn real handwheels, pull real levers, watch the chips change color. Free, open source, no install, works offline.
 </p>
 
 <p align="center">
-  <a href="https://samlin0925.github.io/lathe-simulator/"><img src="https://img.shields.io/badge/▶%20Try%20it%20now-live%20demo-2f6b55?style=for-the-badge" alt="Live demo"></a>
+  <a href="https://samlin0925.github.io/lathe-simulator/"><img src="https://img.shields.io/badge/▶%20Try%20it%20now-free%20in%20your%20browser-2f6b55?style=for-the-badge" alt="Try it now, free in your browser"></a>
+  <a href="#-for-teachers"><img src="https://img.shields.io/badge/🎓%20For%20teachers-ready%20for%20class-1f5f8b?style=for-the-badge" alt="For teachers"></a>
 </p>
 
 <p align="center">
@@ -24,37 +25,55 @@
 
 <p align="center">
   <a href="https://samlin0925.github.io/lathe-simulator/"><img src="docs/demo-chess-pawn.gif" width="820" alt="DEMO: the lathe turns a chess pawn from brass bar stock, step by step, and parts it off into the chip tray"></a>
-  <br><sub>DEMO mode: facing, roughing, profile finishing and parting off a brass chess pawn (sped up).</sub>
+  <br><sub>From bar stock to chess pawn: facing, roughing, profile finishing and parting off in brass (DEMO mode, sped up). <a href="https://samlin0925.github.io/lathe-simulator/">Try it yourself →</a></sub>
 </p>
+
+<table align="center">
+<tr>
+<td align="center"><b>14</b><br><sub>operations</sub></td>
+<td align="center"><b>8</b><br><sub>materials</sub></td>
+<td align="center"><b>25</b><br><sub>accidents to cause</sub></td>
+<td align="center"><b>11</b><br><sub>graded tasks</sub></td>
+<td align="center"><b>7</b><br><sub>step-by-step lessons</sub></td>
+<td align="center"><b>9</b><br><sub>automatic DEMOs</sub></td>
+<td align="center"><b>3</b><br><sub>languages</sub></td>
+<td align="center"><b>0</b><br><sub>installs or accounts</sub></td>
+</tr>
+</table>
 
 ---
 
-### Why?
+### 🚀 Try these in your first five minutes
 
-A real lathe is expensive, unforgiving and shared by a whole class, so beginners get only a few hours on one, and the classic mistakes (a chuck key left in, a cut too deep, a split thread) are exactly the ones you can't afford to learn from on a real machine. This simulator lets you practice the procedure as often as you like, make those mistakes on purpose, and see what would have happened.
+1. **Watch a part being made.** Open the DEMO tab and pick the chess pawn or the spinning top. The lathe cuts it from bar stock and drops it into the chip tray.
+2. **Do the thing your instructor warned you about.** Leave the chuck key in the chuck and start the spindle. Watch the key fly out, then read the accident report.
+3. **Cut it yourself.** Drag the carriage handwheel while the spindle runs and watch the DRO and the part change with every turn.
+4. **Get graded.** Start task 1, turn the part to the drawing, press "Submit for grading" and see what an old master machinist thinks of your work.
 
-### What is it?
+**[▶ Open the simulator](https://samlin0925.github.io/lathe-simulator/)**. It runs on desktop, tablet and phone, and nothing is installed or uploaded.
 
-A **3D conventional (engine) lathe simulator** for machining students, vocational trainees, teachers and anyone curious about how parts are turned. Every control on the machine works: handwheels, spindle lever, auto feed, half-nut, thread dial, compound rest, tailstock, chuck key, E-stop. Make mistakes safely, see why they matter, and get graded on real drawings with tolerances.
+### Why does this exist?
 
-It is a single HTML file that runs on desktop, tablet and phone. **[Open it in your browser →](https://samlin0925.github.io/lathe-simulator/)**
+A real lathe is expensive and unforgiving, and a whole class shares it, so beginners often get only a few hours on one. The classic mistakes (a chuck key left in, a cut too deep, a split thread) are exactly the ones you can't afford to learn from on a real machine.
 
-### Highlights
+This simulator lets you practice the procedure as often as you like, make those mistakes on purpose, and see what would have happened. It is a **3D conventional (engine) lathe**, not a CNC or G-code simulator: every control works by hand, the way it does on the shop floor.
+
+### ✨ Highlights
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**🎛️ Hands-on handwheels**<br>
-Turn the carriage and cross-slide wheels yourself; the DRO, dial ring and the part change as you cut.
+**🎛️ Real handwheels, real feel**<br>
+Turn the carriage and cross-slide wheels yourself. The DRO, the dial ring and the part follow every move, including backlash when you reverse.
 
 <img src="docs/handwheel-turning.gif" alt="Turning the carriage handwheel with the mouse while the spindle runs; the DRO Z value counts down as the tool cuts along the bar">
 
 </td>
 <td width="50%" valign="top">
 
-**💥 Consequence mode**<br>
-Leave the chuck key in and start the spindle? Watch it fly out, then read the accident report: cause, the right habit and an illustrative repair bill.
+**💥 Consequence mode: 25 ways to wreck a lathe**<br>
+Unsafe moves aren't blocked; they play out in 3D. The chuck key flies out, the power feed runs into the chuck, a glove gets caught. Each accident comes with a report: the cause, the right habit and an illustrative repair bill.
 
 <img src="docs/consequence-mode.gif" alt="Consequence mode: the spindle starts with the chuck key still in the chuck, the key is flung out and an accident report opens">
 
@@ -63,16 +82,16 @@ Leave the chuck key in and start the spindle? Watch it fly out, then read the ac
 <tr>
 <td width="50%" valign="top">
 
-**🏆 Machining tasks with grading**<br>
-11 tasks from a drawing with tolerances. Submit the part and get a score for every dimension, safety deductions and a verdict from an old master machinist.
+**🏆 Graded tasks from real drawings**<br>
+11 tasks with tolerances, from a first OD cut to threads, H7 reamed holes and radius profiles. Every dimension is scored, handling errors are listed apart from machining errors, and a master machinist gives you a one-line verdict.
 
 <img src="docs/task-grading-en.png" alt="Task grading dialog with points per dimension and a verdict">
 
 </td>
 <td width="50%" valign="top">
 
-**🧩 Parts gallery and replay**<br>
-Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, export STL for 3D printing or share a link.
+**🧩 Keep, replay and 3D-print your parts**<br>
+Every pass is recorded. Keep the part, spin it in 3D, replay how it was cut, export it as STL for a 3D printer or send someone a link that opens it.
 
 <img src="docs/parts-gallery.gif" alt="Parts gallery: a chess pawn is replayed pass by pass from raw stock, then rotated in a 3D viewer">
 
@@ -80,12 +99,40 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 </tr>
 </table>
 
-- **14 operations** on one workpiece: OD turning, facing, boring, threading, taper, knurling, profiling, radius forming, parting, center drilling, drilling, reaming, chamfering, emery polishing.
-- **8 materials** (S20C, S45C, SUS304, aluminium 6061, brass C3604, cast iron FC250, copper C1100, hardened steel 58 HRC), each with its own cutting force, speed, density, color and chip form.
-- **Real shop-floor physics, simplified**: spindle inertia, backlash in the handwheels, thread dial and split threads, clamping force, tool temperature and Taylor tool wear, four-jaw chuck truing with a dial indicator.
-- **Interactive lessons** that start from zero: lathe parts, safety and start-up, handwheels and dials, speeds and feeds, facing, OD turning to a tolerance, end-of-day care.
-- **9 automatic DEMOs**: stepped shaft, M20 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob, spinning top.
-- **Runs anywhere**: one HTML file, works without a connection, installable as a PWA; mouse, touch, keyboard and gamepad (with rumble); English, Traditional Chinese and Simplified Chinese.
+### 🔬 Physics that behaves like a shop floor
+
+It doesn't only look like a lathe. The work responds to how you cut it, with simplified versions of the models used in machining textbooks:
+
+| You do this… | …and the simulator does this | Model behind it |
+|---|---|---|
+| Take a deep cut on a long, thin bar | The part comes out tapered: thicker at the free end | Cantilever deflection |
+| Cut too wide, too fast, with too much overhang | It chatters, squeals and leaves slanted marks | Regenerative chatter stability limit |
+| Push hard and run without coolant | The tip heats up, wears, crackles, then chips | Taylor tool life |
+| Measure right after a heavy cut | It reads large, then shrinks as it cools | Thermal expansion |
+| Tighten the tailstock center too hard | The center smokes, or slender work bows | Fixed–pinned buckling |
+| Spin a long bar sticking out behind the spindle | It whips and bends past the critical speed | Cantilever natural frequency |
+| Close the half-nut on the wrong dial line | The thread splits | Thread dial logic |
+
+Steel chips turn from silver to straw, purple and blue as they heat, long chips tangle at low feeds, and deep holes need more frequent pecks. Turn on **Master mode** to hide the gauges and judge by eye and ear alone. The numbers are rough teaching values, not calibrated on a real machine (see the [disclaimer](#disclaimer)).
+
+### Everything in one sentence each
+
+- **14 operations** on one workpiece: OD turning, facing, boring, threading, taper, knurling, profiling, radius forming, parting, center drilling, drilling, reaming, chamfering and emery polishing.
+- **8 materials**: S20C, S45C, SUS304, aluminium 6061, brass C3604, cast iron FC250, copper C1100 and hardened steel 58 HRC, each with its own cutting force, speed, density, color and chip form.
+- **Three-jaw and four-jaw chucks**: true the four-jaw with a dial indicator to under 0.02 mm before you cut.
+- **7 interactive lessons from zero**: lathe parts, safety and start-up, handwheels and dials, speeds and feeds, facing, OD turning to a tolerance, and end-of-day care.
+- **9 automatic DEMOs**: stepped shaft, M20 threaded rod, knurled handle, lathe center, chess pawn, bushing, V-belt pulley, ball knob and spinning top.
+- **Learn and practice**: a 3D guide to 37 lathe parts, calculation practice with 9 problem types, and a quiz.
+- **Runs anywhere**: one HTML file that works offline and installs as a PWA. Mouse, touch, keyboard and gamepad (with rumble). English, Traditional Chinese and Simplified Chinese.
+
+### 🆕 New in v1.4
+
+- Realistic cutting physics: chatter, deflection of slender work, thermal growth, center pressure and harder deep holes.
+- 25 kinds of accident in consequence mode, up from 5 in v1.3.
+- The grading report separates handling errors from machining errors, and every submission can be exported as CSV.
+- Fully offline: three.js and the fonts are inside `index.html`, so one file on a USB stick runs a whole classroom.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 <details>
 <summary><b>Full feature list (click to expand)</b></summary>
@@ -116,15 +163,52 @@ Every pass is recorded. Keep your part, spin it in 3D, replay how it was cut, ex
 
 </details>
 
-### For teachers
+### 🎓 For teachers
 
-- **Free, no accounts, nothing to install**: send students one link. Works on classroom PCs, Chromebooks, tablets and phones; in a room with no internet, copy `index.html` from a USB stick.
-- **Ready-made structure**: step-by-step lessons for complete beginners, then 11 graded tasks from real drawings with tolerances, plus calculation practice and a quiz.
+- **Free, no accounts, nothing to install**: send students one link. It works on classroom PCs, Chromebooks, tablets and phones. In a room with no internet, copy `index.html` from a USB stick.
+- **A ready-made course**: step-by-step lessons for complete beginners, then 11 graded tasks from real drawings with tolerances, plus calculation practice and a quiz.
 - **Safe failure**: use consequence mode to show what a careless habit costs, without anyone getting hurt.
-- **Easy records**: students enter a name or ID, save the graded report as PDF and export all submissions as CSV. Nothing is uploaded, so ask them to hand you the files.
-- **Show the result**: students can keep their part, replay it pass by pass and share a link with you.
+- **Easy records**: students enter a name or ID, save the graded report as PDF and export all their submissions as CSV. Nothing is uploaded, so ask them to hand you the files.
+- **Visible results**: students can keep their part, replay it pass by pass and send you a link to it.
 
-Using it in class? Please tell us how in [Discussions](https://github.com/samlin0925/lathe-simulator/discussions): your feedback decides what gets built next.
+Using it in class? Please tell us how in [Discussions](https://github.com/samlin0925/lathe-simulator/discussions). Your feedback decides what gets built next.
+
+### ❓ FAQ
+
+<details>
+<summary><b>Is it really free?</b></summary>
+
+Yes. It is MIT licensed, with no ads, no accounts and no tracking. Your scores and parts stay in your own browser.
+
+</details>
+
+<details>
+<summary><b>Is this a CNC or G-code simulator?</b></summary>
+
+No. It simulates a manual (conventional, engine) lathe: you move the tool with handwheels and levers. That is where most machinists start, and where safety habits are formed.
+
+</details>
+
+<details>
+<summary><b>Does it work without internet, or on a phone?</b></summary>
+
+Yes to both. Everything, including three.js and the fonts, is inside one `index.html`, so you can run it from a USB stick or install it as an app. The layout adapts to phones and tablets in portrait and landscape.
+
+</details>
+
+<details>
+<summary><b>Can it replace time on a real lathe?</b></summary>
+
+No. It is good for procedure, judgment and safety habits, but a screen can't give you the feel, force, sound and danger of a real machine. Use it before and between real shop sessions, with a qualified instructor for the real thing.
+
+</details>
+
+<details>
+<summary><b>Can I add my language?</b></summary>
+
+Please do. All English text is in one file, `src/locales/en.json`; see [Editing text and translations](#editing-text-and-translations) and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+</details>
 
 ### Quick start
 
@@ -247,11 +331,17 @@ Plain HTML/CSS/JavaScript (ES modules). 3D with [three.js](https://threejs.org/)
 
 </details>
 
-### Contributing
+### 🤝 Contributing
 
-Bug reports, ideas from the shop floor, translations and pull requests are all welcome, and you don't need to code to help. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to get started, and pick an [issue](https://github.com/samlin0925/lathe-simulator/issues) or [start a discussion](https://github.com/samlin0925/lathe-simulator/discussions). Planned work is in [ROADMAP.md](ROADMAP.md) and the history in [CHANGELOG.md](CHANGELOG.md).
+Bug reports, ideas from the shop floor, translations and pull requests are all welcome, and you don't need to code to help: telling us what a real lathe does differently is just as valuable. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started, then pick an [issue](https://github.com/samlin0925/lathe-simulator/issues) or [start a discussion](https://github.com/samlin0925/lathe-simulator/discussions). Planned work is in [ROADMAP.md](ROADMAP.md) and the history in [CHANGELOG.md](CHANGELOG.md).
 
-**If this is useful for your class or your own learning, please give it a ⭐ — it helps other teachers and students find it.**
+### ⭐ Help others find it
+
+If this is useful for your class or your own learning:
+
+- **Give it a star** — it is the main way other teachers and students find the project.
+- **Share the link** with a teacher, a machining forum or a maker group: <https://samlin0925.github.io/lathe-simulator/>
+- **Tell us** how you use it in [Discussions](https://github.com/samlin0925/lathe-simulator/discussions).
 
 ### License and author
 

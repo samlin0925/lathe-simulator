@@ -2,7 +2,7 @@
  * Direct manipulation: picking, dragging handwheels, clicking levers.
  * Conventional Lathe Simulator · Copyright (c) 2026 Sam Lin · MIT License (see LICENSE)
  */
-import {centreOn} from '../sim/centre.js';
+import {centreOn,centreWheel} from '../sim/centre.js';
 import * as THREE from 'three';
 import {$} from '../core/dom.js';
 import {PI} from '../core/math.js';
@@ -15,7 +15,8 @@ import {compAngle} from '../sim/geometry.js';
 import {IA} from '../render/three/builders.js';
 import {R3} from '../render/three/machine.js';
 import {msg} from '../ui/notify.js';
-import {estop,gripLoosen,gripTighten,jog,jogC,measure,setOp,setSpindle,syncManualUI} from '../ui/controls.js';
+import {estop,gripLoosen,gripTighten,jog,jogC,measure,setOp,setSpindle,syncManualUI,updToolbar} from '../ui/controls.js';
+import {updReadouts} from '../ui/readouts.js';
 import {DROBTN,droKey} from '../ui/dro.js';
 import {clunk,wheelTick} from '../audio/audio.js';
 import {TW,isTailOp} from '../sim/tailstock.js';
@@ -61,8 +62,14 @@ export function turnWheel(id,dAng){ // dAng>0：順時針（由操作者看）�
 }
 const WHEELS=['aw','cw','cmw','tw'];
 const tailHint=()=>msg('鑽孔時往復台停在一旁：請轉尾座手輪（或操作台的「尾座手輪」）進給鑽頭。','info');
-/* 尾座手輪：只有中心孔／鑽孔時才帶動鑽頭 */
-function twJog(dz){if(!isTailOp()){msg('尾座手輪轉動套筒：先在尾座選擇中心鑽、鑽頭或鉸刀，才能鑽孔、鉸孔。','info');return;}jog(0,dz);}
+/* 尾座手輪：中心孔／鑽孔時帶動鑽頭；頂心頂上時調頂心鬆緊（順時針頂緊）。dz < 0 = 順時針（套筒往夾頭） */
+let twTold=0;
+function twJog(dz){
+  if(isTailOp()){jog(0,dz);return;}
+  if(S.tail){if(centreWheel(-dz/TW)){updToolbar();updReadouts();}return;}
+  const now=performance.now();if(now-twTold<3000)return;twTold=now;   // 拖曳時每次移動都會呼叫，不要洗訊息
+  msg('尾座手輪：頂心頂上工件後（工具列「尾座頂心」），順時針轉頂緊、逆時針放鬆；選了中心鑽、鑽頭或鉸刀時，轉它進給鑽頭。','info');
+}
 export function bindPointer(cv){
   const tip=$('#tip');
   cv.addEventListener('pointerdown',e=>{

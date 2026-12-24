@@ -18,18 +18,32 @@ import {log,msg} from '../ui/notify.js';
    太緊：頂心軸承發熱，heat 1 = 燒壞；或超過工件的挫曲力 Pcr，rho = F／Pcr，撓度放大 amp = 1／(1 − rho)。
    推力檔位、尾座剛性、軸承發熱都是教學用的概略值。教學課程與 DEMO 不算 */
 const TP=[200,500,1000,1500,2200,3200,4500,6500,9000],TP0=1000,K_TS=30e3;   // K_TS：尾座剛性 N/mm
-export const TC={set:TP0,ref:0,F:TP0,heat:0,warn:0,sup:1,t:0,amp:1,rho:0,pcr:Infinity,next:0,puff:0};
+export const TC={set:TP0,ref:0,F:TP0,heat:0,warn:0,sup:1,t:0,amp:1,rho:0,pcr:Infinity,next:0,puff:0,wa:0,acc:0};   // wa：3D 尾座手輪轉角（弧度）；acc：還不到一檔的手輪轉量（圈）
 /* 頂上工件、換新料：回到適中的壓力 */
-export function centreReset(){Object.assign(TC,{set:TP0,ref:TH.dT,F:TP0,warn:0,sup:1,amp:1,rho:0,pcr:Infinity,next:0});}
+export function centreReset(){Object.assign(TC,{set:TP0,ref:TH.dT,F:TP0,warn:0,sup:1,amp:1,rho:0,pcr:Infinity,next:0,acc:0});}
 export const centreOn=()=>S.tail&&!S.lesson&&!S.demo&&endZ()>0;
 /* 轉尾座手輪：dir 1 頂緊、-1 放鬆，從目前的推力跳到上一檔或下一檔 */
-export function centreTurn(dir){
-  if(!S.tail){msg('頂心還沒有頂上工件：先按「尾座頂心」。','info');return;}
-  if(S.lesson)return;
-  const to=dir>0?TP.find(v=>v>TC.F+20):[...TP].reverse().find(v=>v<TC.F-20);
-  if(!to){msg(dir>0?'尾座手輪已經轉不動了，不能再頂緊。':'頂心只剩輕輕碰著工件；要完全退開請按「尾座頂心」。','warn');return;}
-  TC.set=TC.F=to;TC.ref=TH.dT;TC.next=0;
+const CW_STEP=0.25;   // 尾座手輪每轉 1/4 圈跳一檔推力
+const centreNext=dir=>dir>0?TP.find(v=>v>TC.F+20):[...TP].reverse().find(v=>v<TC.F-20);
+export function centreTurn(dir,wheel=false){   // wheel：從手輪來的，手輪已經自己轉過
+  if(!S.tail){msg('頂心還沒有頂上工件：先按「尾座頂心」。','info');return false;}
+  if(S.lesson)return false;
+  const to=centreNext(dir);
+  if(!to){msg(dir>0?'尾座手輪已經轉不動了，不能再頂緊。':'頂心只剩輕輕碰著工件；要完全退開請按「尾座頂心」。','warn');return false;}
+  TC.set=TC.F=to;TC.ref=TH.dT;TC.next=0;if(!wheel)TC.wa+=dir*CW_STEP*2*PI;   // 按鈕：等於把手輪轉一檔
   const t=dir>0?'頂心頂緊一點':'頂心放鬆一點';log(t,'info');msg(`${t}。壓力要剛好：太鬆工件會晃，太緊頂心會發燙。`,'info');
+  return true;
+}
+/* 頂心頂上時直接轉尾座手輪（3D 手輪拖曳或滾輪）：turns > 0 順時針 = 頂緊。每轉 CW_STEP 圈跳一檔；
+   已經到最緊／最鬆那一側時手輪不轉，再轉滿一檔才提示一次（拖曳時不洗訊息）。回傳 true = 推力有變 */
+export function centreWheel(turns){
+  if(!turns||!S.tail||S.lesson)return false;
+  const d=Math.sign(turns);
+  if(centreNext(d))TC.wa+=turns*2*PI;
+  if(Math.sign(TC.acc)===-d)TC.acc=0;   // 換向：重新累計
+  TC.acc+=turns;let hit=false;
+  while(Math.abs(TC.acc)>=CW_STEP){TC.acc-=d*CW_STEP;if(!centreTurn(d,true)){TC.acc=0;break;}hit=true;}
+  return hit;
 }
 /* 切削力 Fc（N）作用在 z 時，頂心至少要多少推力：反力用一端固定、一端頂住的梁計算 */
 export function centreNeed(Fc,z){const e=endZ(),u=e>0?clamp(z/e,0,1):0;return 0.6*1.04*Fc*u*u*(3-u)/2;}

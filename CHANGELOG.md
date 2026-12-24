@@ -7,6 +7,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [未發布 Unreleased]
 
+### 變更 Changed
+- **用尾座手輪調頂心鬆緊**：頂心頂上工件後，拖曳 3D 尾座手輪（或用滾輪）順時針頂緊、逆時針放鬆，每 1/4 圈一檔；到最緊或最鬆時手輪轉不動。原本的「頂心頂緊／放鬆一點」按鈕保留，按下時手輪也會跟著轉。
+  **Set the centre pressure with the tailstock handwheel**: with the centre against the work, drag the 3D tailstock handwheel (or scroll) clockwise to tighten and counter-clockwise to loosen, one step per quarter turn; at either end the wheel stops turning. The "tighten / loosen a little" buttons stay and now turn the wheel too.
+
+### 修正 Fixed
+- 用遊戲手把轉手輪（特別是複式刀座）時，3D 模型約 1 秒才跳一次，DRO 卻一直在變；現在模型會即時跟著動。
+  Turning a handwheel with a gamepad (notably the compound rest) moved the 3D model only about once a second while the DRO kept changing; the model now follows at once.
+
 ## [1.4.0] - 2026-12-21
 
 ### 新增 Added
